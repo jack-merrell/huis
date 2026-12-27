@@ -3,7 +3,7 @@ import {setupLighting} from './lighting.js'
 import { createLinework, surface, furnitureContours } from './linework.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import {wallTest,batches,read,write} from './twin.js'
+import {wallTest,batches,blenderColors,read,write} from './twin.js'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 const $=id=>document.getElementById(id)
@@ -56,6 +56,7 @@ function addFurniture({positions,indices,centers,seams},batch){
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
  geometry.setIndex(indices)
+ geometry.setAttribute("color",new T.BufferAttribute(batch.colors,3))
  const addContour=furnitureContours(geometry,ink.border.material,seams)
  const material=surface()
  for(const center of centers){
@@ -102,7 +103,7 @@ function animateDoors(){
  if(t===1)transition=null
 }
 async function load(){
- const model=await fetch('./model.json').then(r=>r.json())
+ const model=await fetch('./model.json?format=2').then(r=>r.json())
  // Preserve the source name as a stable key across layer splits and exports.
  scene.userData.objects=model.catalog
  scene.userData.units='m'
@@ -115,6 +116,7 @@ async function load(){
  blocked=wallTest(model.wall01)
  for(const batch of batches(model)){
   const {key,data:values,ids,layer}=batch
+  batch.colors=blenderColors(model,batch)
   if(values.indices){addFurniture(values,batch);continue}
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(values,3))
@@ -158,6 +160,7 @@ async function load(){
    const indexed=mergeVertices(geo,1e-6)
    contours.push(furnitureContours(indexed,ink.border.material)(mesh))
   }else ink.outline(mesh)
+  if(batch.colors)geo.setAttribute("color",new T.BufferAttribute(batch.colors,3))
   parent.add(mesh)
   parts.push(mesh)
  }
@@ -272,7 +275,7 @@ function applyStyle(){
  for(const mesh of parts){
   const baseColor=mesh.userData.paperColor??mesh.material.color
   baseColor.set(mesh.userData.cord?color:paper)
-  if(mesh.userData.weave==='dark')mesh.material.color.lerp(new T.Color(color),.59)
+  if(mesh.userData.weave==='dark')baseColor.lerp(new T.Color(color),.59)
  }
  ink.setStyle(color,stroke,paper)
  dirty=true

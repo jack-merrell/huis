@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {wallTest,batches} from '../src/twin.js'
+import {wallTest,batches,blenderColors} from '../src/twin.js'
 
 const model=JSON.parse(readFileSync('public/model.json'))
 const parts=batches(model)
@@ -81,3 +81,20 @@ const globe=parts.find(p=>p.ids.includes('GULLSUDARE | paper small'))
 assert.equal(globe.layer,'lighting')
 const x=globe.data.indices.map(i=>globe.data.positions[i*3])
 assert(Math.abs(Math.max(...x)-Math.min(...x)-.5)<.001)
+
+// Confirm Blender colours survive both indexed furniture and split surface batches.
+for(const [id,key] of [['Kitchen | Keuken','fixed03'],['Waterfall seat','dining']]){
+ const batch=parts.find(b=>b.key===key&&b.ids.includes(id))
+ const colors=blenderColors(model,batch)
+ const i=batch.ids.indexOf(id)
+ const start=batch.data===model[key]?batch.runs[i][0]:batch.runs.slice(0,i).reduce((n,r)=>n+r[1],0)
+ const offset=3*(batch.data.indices?.[start]??start)
+ const [r,g,b]=colors.slice(offset,offset+3)
+ assert(key==='dining'?r>.8&&g>.4&&b<.05:r>.3&&g<.1&&b<.05,id)
+}
+for(const item of Object.values(model.catalog)){
+ for(const [key,,count] of item.ranges){
+  if(key!=='floor')assert.equal(item.tints[key].reduce((n,run)=>n+run[0],0),count)
+ }
+}
+console.log('Blender colour coverage, russet kitchen and ochre chair passed')

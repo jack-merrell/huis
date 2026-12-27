@@ -80,6 +80,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   diagramMode:{value:true}
  }
  const compile=diagramShader(uniforms)
+ const plaster=new T.Color(), white=new T.Color()
  const faces=[]
  function prepare(parts){
   for(const mesh of parts){
@@ -106,14 +107,17 @@ export function setupLighting(scene,renderer,bearing,redraw){
     lit.map.colorSpace=T.SRGBColorSpace
     lit.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
    }
-   const redFinish=/^Compass 260 \| (Pompeian red|canopy)$/.test(mesh.userData.ids[0]) ? new T.Color(.38,.035,.018) : null
-   if(redFinish)mesh.userData.paperColor=flat.color
-   lit.color=flat.color
+   const tinted=mesh.geometry.hasAttribute('color')&&!mesh.userData.textile&&mesh.userData.group!=='floor'
+   if(tinted){
+    lit.vertexColors=true
+    mesh.userData.paperColor=flat.color
+    if(mesh.userData.ids.includes('Walls | unified shell'))plaster.fromBufferAttribute(mesh.geometry.attributes.color,0)
+   }else lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
    if(fixture)lit.emissive.set(fixture[3])
    mesh.receiveShadow=true
    mesh.castShadow=mesh.userData.layer!=='lighting'
-   faces.push({mesh,flat,lit,redFinish})
+   faces.push({mesh,flat,lit,tinted})
    // Keep a shadow caster when the ceiling is hidden for inspection.
    if(mesh.userData.group==='roof'){
     const cover=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}))
@@ -197,8 +201,8 @@ export function setupLighting(scene,renderer,bearing,redraw){
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
   for(const b of bulbs)b.lamp.intensity=lamps?b.power*power:0
-  for(const {mesh,flat,lit,redFinish} of faces){
-   if(redFinish)lit.color=uniforms.diagramMode.value?flat.color:redFinish
+  for(const {mesh,flat,lit,tinted} of faces){
+   if(tinted)lit.color=uniforms.diagramMode.value?flat.color:white
    mesh.material=active?lit:flat
    lit.emissiveIntensity=lamps?power:0
   }
@@ -211,7 +215,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   // The exposed face points opposite the clipping plane normal.
   const skyWeight=(1-normal.y)*.5
   color.copy(sky.groundColor).lerp(sky.color,skyWeight)
-   .multiply(paper).multiplyScalar(sky.intensity/Math.PI)
+   .multiply(plaster).multiplyScalar(sky.intensity/Math.PI)
  }
  return {prepare,update,tintSection,reset(){
   style.value='default'

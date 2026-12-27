@@ -49,3 +49,25 @@ export function read(key,fallback){
 export function write(key,value){
  try{localStorage.setItem('apt.v1.'+key,JSON.stringify(value))}catch{}
 }
+
+// Runs count index entries for furniture and vertices for triangle soup.
+// Split batches are repacked in catalog order. Whole batches keep source offsets.
+export function blenderColors(model,batch){
+ const {key,ids,data,runs,glazing}=batch
+ if(glazing||key==='floor'||model.catalog[ids[0]].textile||model.catalog[ids[0]].wool)return
+ const colors=new Float32Array((data.positions||data).length)
+ let offset=0
+ for(let i=0;i<ids.length;i++){
+  if(data===model[key])offset=runs[i][0]
+  for(const [count,r,g,b] of model.catalog[ids[i]].tints[key]){
+   const end=offset+count
+   for(;offset<end;offset++){
+    const j=3*(data.indices?data.indices[offset]:offset)
+    colors[j]=r
+    colors[j+1]=g
+    colors[j+2]=b
+   }
+  }
+ }
+ return colors
+}

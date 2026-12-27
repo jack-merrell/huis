@@ -27,7 +27,7 @@ def web_point(p):
 
 
 catalog={}
-def record(obj,key,start,count):
+def record(obj,key,start,count,slots=None):
     if not count: return
     collection=obj.users_collection[0].name
     category='architecture'
@@ -40,6 +40,15 @@ def record(obj,key,start,count):
     if key.startswith(('roof','wall')): category='architecture'
     entry=catalog.setdefault(obj.name,dict(layer=category,source=collection,accuracy='estimated',ranges=[]))
     entry['ranges'].append([key,start,count])
+    # Preserve linear Blender colours in triangle order, including object overrides.
+    if key!='floor' and obj.material_slots:
+        from itertools import groupby
+        runs=[]
+        for slot, triangles in groupby(slots if slots is not None else [0]*(count//3)):
+            mat=obj.material_slots[slot].material
+            rgb=mat.diffuse_color[:3] if mat else (1,1,1)
+            runs.append([3*sum(1 for _ in triangles),*[round(c,5) for c in rgb]])
+        entry.setdefault('tints',{})[key]=runs
     if obj.name.startswith('TESAMMANS |'):
         entry['textile'] = 'tesammans.png'
         ink=obj.data.attributes['ink'].data
@@ -123,19 +132,21 @@ for obj in layer.objects:
         start = len(target['positions']) // 3
         target['positions'].extend(x for v in vertices for x in v)
         name=next(k for k,v in [('bed',bed),('dining',dining),('lounge',lounge),('posts',posts)] if v is target)
-        record(obj,name,len(target['indices']),3*len(mesh.loop_triangles))
+        record(obj,name,len(target['indices']),3*len(mesh.loop_triangles), (t.material_index for t in mesh.loop_triangles))
         target['indices'].extend(start+i for t in mesh.loop_triangles for i in t.vertices)
         evaluated.to_mesh_clear()
         continue
     starts={}
+    slots=defaultdict(list)
     for triangle in mesh.loop_triangles:
         material = mesh.materials[triangle.material_index] if mesh.materials else None
         code = material.name[:2] if material else ''
         if code not in {f'{i:02}' for i in range(1,28)} or obj.name.startswith(('Structural','Ceiling')):
             code = '01'
+        slots[group+code].append(triangle.material_index)
         starts.setdefault(group+code,len(groups[group+code])//3)
         groups[group + code].extend(x for index in triangle.vertices for x in vertices[index])
-    for key,start in starts.items():record(obj,key,start,len(groups[key])//3-start)
+    for key,start in starts.items():record(obj,key,start,len(groups[key])//3-start,slots[key])
     evaluated.to_mesh_clear()
 
 if bed['indices']: groups['bed'] = bed
