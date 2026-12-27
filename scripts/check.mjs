@@ -137,3 +137,17 @@ for(const name of ['WC bowl','WC seat','PS mirror','Paper roll','WC hand basin',
 assert.equal(Object.keys(model.catalog).filter(n=>n.startsWith('WC tile')).length,104)
 assert(!model.catalog['CV  Equipment envelope'])
 assert(!model.catalog['WC  Pan & seat'])
+
+// The bedroom store opens into the bedroom and closes between the jambs.
+const storeDoor = parts.filter(p=>p.door==='D08').flatMap(p=>p.ids)
+assert.equal(storeDoor.length,9)
+assert(!storeDoor.some(id=>/jamb|frame|threshold/.test(id)))
+assert.equal(Object.keys(model.catalog).filter(id=>/^Berging \| (left|end) shelf/.test(id)).length,6)
+const [key,start,count]=model.catalog['D08  Store | open leaf'].ranges[0]
+const angle=-81*Math.PI/180
+for(let i=start*3;i<(start+count)*3;i+=3){
+ const x=model[key][i]-2.73,z=model[key][i+2]+.03
+ const closedZ=z*Math.cos(angle)-x*Math.sin(angle)-.03
+ assert(closedZ<-.025 && closedZ>-.835)
+ assert(Math.abs(x*Math.cos(angle)+z*Math.sin(angle))<.019)
+}

@@ -25,7 +25,7 @@ export function batches(model){
  for(const [id,{layer,ranges}] of Object.entries(model.catalog)){
   for(const [key,start,count] of ranges){
    const groups=byKey[key]??={}
-   const door=/^D0[2-7] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
+   const door=/^D0[2-8] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
    const glazing=key==='wall12'
    const separate=/^(Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
    const group=groups[(separate||model.catalog[id].wool||model.catalog[id].textile)?id:door||layer]??={key,layer,door,glazing,ids:[],runs:[]}

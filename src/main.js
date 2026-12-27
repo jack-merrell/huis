@@ -77,7 +77,7 @@ function addFurniture({positions,indices,centers,seams},batch){
 const hinges={
  D02:[2.92841,-4.36,-34], D03:[2.795,-4.19818,32],
  D04:[3.59754,-3.11,-33], D05:[6.18474,-.21384,32],
- D06:[6.91786,-4.261405,-31], D07:[5.904675,-8.18617,-84]
+ D06:[6.91786,-4.261405,-31], D07:[5.904675,-8.18617,-84], D08:[2.73,-.03,-81]
 }
 let closed=false,doorPose=0,transition=null
 const swings=Object.entries(hinges).map(([id,[x,z,degrees]])=>{
