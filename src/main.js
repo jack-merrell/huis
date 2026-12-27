@@ -146,6 +146,12 @@ async function load(){
   else if(key==='floor'){
    mesh.userData.group='floor'
    floorJoints=ink.floorFinish(mesh,ids.map(id=>model.catalog[id].finish))
+  }else if(ids[0]==='Compass 260 | cord'){
+   // Round cords have no longitudinal crease. Keep a stroke at subpixel scales.
+   mesh.userData.cord=true
+   geo.computeBoundingBox()
+   const box=geo.boundingBox, center=box.getCenter(new T.Vector3())
+   mesh.add(ink.guide([center.clone().setY(box.min.y),center.setY(box.max.y)]))
   }else ink.outline(mesh)
   parent.add(mesh)
   parts.push(mesh)
@@ -260,7 +266,7 @@ function applyStyle(){
  cap.material.color.set(paper)
  for(const mesh of parts){
   const baseColor=mesh.userData.paperColor??mesh.material.color
-  baseColor.set(paper)
+  baseColor.set(mesh.userData.cord?color:paper)
   if(mesh.userData.weave==='dark')mesh.material.color.lerp(new T.Color(color),.59)
  }
  ink.setStyle(color,stroke,paper)
