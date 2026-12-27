@@ -259,6 +259,16 @@ if Path(bpy.data.filepath).resolve() != source.resolve():
     raise RuntimeError('Open the tracked blender/apartment.blend before exporting')
 output.write_text(json.dumps(groups, separators=(',', ':')))
 # Pair the saved scene, exporter and output so stale builds fail before deployment.
-paths = [source, Path(__file__).resolve(), output]
+# Keep the street mesh out of the initial apartment download.
+street = {}
+for obj in bpy.data.collections['Street elevation'].objects:
+    mesh = obj.data
+    street[obj.name.split(' | ')[1]] = dict(
+        tint=[round(c,5) for c in obj.active_material.diffuse_color[:3]],
+        positions=[x for v in mesh.vertices for x in web_point(obj.matrix_world @ v.co)],
+        indices=[i for tri in mesh.loop_triangles for i in tri.vertices])
+outside = output.with_name('outside.json')
+outside.write_text(json.dumps(street, separators=(',', ':')))
+paths = [source, Path(__file__).resolve(), output, outside]
 lock = {p.relative_to(root).as_posix():sha256(p.read_bytes()).hexdigest() for p in paths}
 (root / 'blender/model-lock.json').write_text(json.dumps(lock, indent=2) + chr(10))

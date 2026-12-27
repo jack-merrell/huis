@@ -33,7 +33,7 @@ jobs:
       - run: npm run build
       - name: Verify stale geometry is rejected
         run: |
-          for path in public/model.json blender/apartment.blend blender/export_model.py; do
+          for path in public/model.json public/outside.json blender/apartment.blend blender/export_model.py; do
             cp "$path" "$RUNNER_TEMP/original"
             echo ' ' >> "$path"
             if node scripts/check-model.mjs > "$RUNNER_TEMP/test.log" 2>&1; then exit 1; fi
@@ -46,5 +46,6 @@ jobs:
           name: blender-export
           path: |
             public/model.json
+            public/outside.json
             blender/model-lock.json
           retention-days: 7

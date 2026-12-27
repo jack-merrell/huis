@@ -173,3 +173,11 @@ for(const id of ['Cogumelo | dome','Cogumelo | base','Kitchen downlight | lens',
  assert.equal(part.layer,'lighting')
  assert.deepEqual(part.ids,[id])
 }
+
+const street=JSON.parse(readFileSync('public/outside.json'))
+for(const key of ['Brick','Bark','Road','Frame','Petrol','Glass'])assert(street[key])
+for(const {positions,indices} of Object.values(street)){
+ assert(positions.length>0&&positions.length%3===0&&positions.every(Number.isFinite))
+ assert(indices.length>0&&indices.length%3===0)
+ assert(indices.every(i=>Number.isInteger(i)&&i>=0&&3*i<positions.length))
+}

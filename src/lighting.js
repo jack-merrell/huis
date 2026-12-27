@@ -101,6 +101,10 @@ export function setupLighting(scene,renderer,bearing,redraw){
     polygonOffset:true,polygonOffsetFactor:flat.polygonOffsetFactor,polygonOffsetUnits:2,
     clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
    lit.onBeforeCompile=compile
+   if(mesh.userData.street){
+    lit.map=flat.map
+    lit.defines={...lit.defines,STREET:1}
+   }
    // The drawing keeps the paper colour. Shaded uses linear Blender tints.
    if(mesh.userData.group==='floor')lit.vertexColors=true
    if(mesh.userData.ids.some(id=>id.startsWith('Lobi | '))){

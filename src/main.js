@@ -1,3 +1,4 @@
+import {streetMeshes} from './outside.js'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {setupLighting} from './lighting.js'
 import { createLinework, surface, furnitureContours } from './linework.js'
@@ -171,14 +172,31 @@ async function load(){
  applyStyle()
  updateLayers()
 }
-const presets={iso:2430,plan:1180,fps:2430}
+const street=new T.Group()
+scene.add(street)
+let streetRequest
+function showStreet(active){
+ street.visible=active
+ if(!active||streetRequest)return
+ streetRequest=streetMeshes(ink).then(meshes=>{
+  street.add(...meshes)
+  lights.prepare(meshes)
+  applyStyle()
+ }).catch(error=>{
+  streetRequest=null
+  $('message').textContent='Outside unavailable. Select Outside to retry.'
+  $('prompt').hidden=false
+  console.error(error)
+ })
+}
+const presets={outside:2430,iso:2430,plan:1180,fps:2430}
 function resetSection(){
  $('cutRow').hidden=mode!=='iso'
  $('follow').checked=mode==='iso'
  $('height').value=presets[mode]
  $('tilt').value=0
  $('bearing').value=0
- $('roof').checked=mode==='fps'
+ $('roof').checked=mode==='fps'||mode==='outside'
  $('section').hidden=mode==='fps'
 }
 // Project the view direction onto the floor so orbit elevation never tilts the cut.
@@ -279,6 +297,12 @@ function applyStyle(){
   baseColor.set(mesh.userData.cord?color:paper)
   if(mesh.userData.weave==='dark')baseColor.lerp(new T.Color(color),.59)
  }
+ for(const mesh of street.children){
+  const id=mesh.userData.street
+  const tone={Glass:.46,Sky:.28,Bark:.76,Brick:.13,Graphite:.52,Petrol:.38,
+   Rail:.63,Aqua:.22,Road:.19,Iron:.64,Paving:.08,Tile:.18,Zinc:.15}[id]??0
+  mesh.userData.paperColor.set(paper).lerp(new T.Color(color),tone)
+ }
  ink.setStyle(color,stroke,paper)
  dirty=true
 }
@@ -299,7 +323,7 @@ function draw(){
   const [a,b]=[project(d.a),project(d.b)]
   let angle=Math.atan2(b.y-a.y,b.x-a.x)
   if(Math.abs(angle)>Math.PI/2)angle+=Math.PI
-  d.obj.visible=!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&a.distanceTo(b)>100
+  d.obj.visible=!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&mode!=='outside'&&a.distanceTo(b)>100
   d.el.hidden=!d.obj.visible
   place(d.el,a.lerp(b,.5),angle)
  }
@@ -340,7 +364,7 @@ function resize(){
   dirty=true
   return
  }
- const width=mode==='plan'?Math.max(13.6,15.5*ratio):Math.max(16.9,14.5*ratio)
+ const width=mode==='outside'?Math.max(38,21*ratio):mode==='plan'?Math.max(13.6,15.5*ratio):Math.max(16.9,14.5*ratio)
  camera.left=-width/2
  camera.right=width/2
  camera.top=width/ratio/2
@@ -353,12 +377,16 @@ function setView(next){
  if(measuring)toggleMeasure()
  const changed=mode!==next
  mode=next
- const fps=mode==='fps',iso=mode==='iso'
+ const fps=mode==='fps',iso=mode==='iso',outside=mode==='outside'
+ showStreet(outside)
+ controls.maxPolarAngle=outside?Math.PI*.55:Math.PI*.492
+ controls.minAzimuthAngle=outside?Math.PI-.96:-Infinity
+ controls.maxAzimuthAngle=outside?Math.PI+.96:Infinity
  document.body.classList.toggle('fps',fps)
  for(const id of ['walk','stick'])$(id).hidden=!fps
  for(const id of ['orbit','snap'])$(id).hidden=!iso
  for(const id of ['minus','plus'])$(id).hidden=fps
- for(const id of ['roof','dims','names','grid','dots'])$(id).parentElement.hidden=fps
+ for(const id of ['roof','dims','names','grid','dots'])$(id).parentElement.hidden=fps||outside
  if(changed||fps){
   resetSection()
   $('names').checked=mode==='plan'
@@ -367,11 +395,15 @@ function setView(next){
  controls.enabled=!fps
  controls.object=camera
  controls.target.set(5.16,.78,-4.83)
- controls.enableRotate=iso
- controls.mouseButtons.LEFT=iso?T.MOUSE.ROTATE:T.MOUSE.PAN
- controls.touches.ONE=iso?T.TOUCH.ROTATE:T.TOUCH.PAN
+ controls.enableRotate=iso||outside
+ controls.mouseButtons.LEFT=iso||outside?T.MOUSE.ROTATE:T.MOUSE.PAN
+ controls.touches.ONE=iso||outside?T.TOUCH.ROTATE:T.TOUCH.PAN
  camera.zoom=1
- if(fps){
+ if(outside){
+  controls.target.set(5.05,.48,-10.3)
+  camera.position.copy(controls.target).add(vec(-6,5,-32))
+  controls.update()
+ }else if(fps){
   camera.position.set(8.185,+$('eye').value/1000,-5.91)
   camera.rotation.order='YXZ'
   camera.lookAt(9.25,1.115,-3.53)
@@ -418,7 +450,7 @@ $('view').addEventListener('pointerup',e=>{
  const rect=stage.getBoundingClientRect()
  const pointer=new T.Vector2(e.clientX-rect.left,e.clientY-rect.top)
  ray.setFromCamera({x:pointer.x/widthPx*2-1,y:1-pointer.y/heightPx*2},camera)
- const hits=ray.intersectObjects(parts.filter(o=>o.visible),false)
+ const hits=ray.intersectObjects(parts.filter(o=>o.visible).concat(street.visible?street.children:[]),false)
  const wall=h=>h.object.userData.group==='wall'
  const hit=hits.find(h=>!wall(h)||plane.distanceToPoint(h.point)>=0)
  // A cut face has no triangles. Detect a solid at the plane by counting
@@ -575,7 +607,7 @@ function updateGrid(){
  }
  grid.material.uniforms.spacing.value=step||1
  grid.material.uniforms.dots.value=get('dots')
- grid.visible=step>0&&mode!=='fps'
+ grid.visible=step>0&&mode!=='fps'&&mode!=='outside'
  dirty=true
 }
 $('controls').oninput=e=>{
@@ -612,7 +644,7 @@ $('fit').onclick=()=>{
 }
 $('resetLayers').onclick=()=>{
  restore(['joints','furniture','lighting','equipment','dims','grid','dots'],initial)
- $('roof').checked=mode==='fps'
+ $('roof').checked=mode==='fps'||mode==='outside'
  $('names').checked=mode==='plan'
  updateLayers()
  updateGrid()
@@ -627,7 +659,7 @@ $('resetSettings').onclick=()=>{
 $('resetDraft').onclick=()=>{ $('title').value='' }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  setView(b.dataset.view)
- if(narrow.matches)panel(false)
+ if(narrow.matches||mode==='outside')panel(false)
  canvas.focus()
 })
 function stop(){
@@ -787,6 +819,7 @@ clearMeasure()
 resetSection()
 setView('iso')
 function focusBalcony(){
+ if(location.hash==='#outside'){setView('outside');panel(false);return}
  if(location.hash!=='#balcony')return
  setView('iso')
  resetSection()

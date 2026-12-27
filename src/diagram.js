@@ -12,7 +12,7 @@ export function diagramShader(uniforms){
     uniform bool diagramMode;
    `)
    .replace('#include <color_fragment>',`
-    #ifndef USE_MAP
+    #if !defined(USE_MAP) || defined(STREET)
      #include <color_fragment>
     #endif
    `)
@@ -43,7 +43,7 @@ export function diagramShader(uniforms){
      float mark=1.0-smoothstep(radius-0.5,radius+0.5,length(cell));
      float shade=(1.0-exposed)*(1.0-step(0.6,field));
      float coverage=max(mark*shade,contour);
-     #if defined(USE_MAP) && defined(USE_COLOR)
+     #if defined(USE_MAP) && defined(USE_COLOR) && !defined(STREET)
       coverage=max(coverage,1.0-vColor.r);
      #endif
      outgoingLight=mix(diffuse,diagramInk,coverage);
