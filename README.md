@@ -13,6 +13,10 @@ npm run dev
 
 Run `npm test` to check the model and `npm run build` to create the static site in `dist/`. Use `npm run preview` to serve that build locally.
 
+## Deployment
+
+Push source changes to `main`. GitHub Actions runs `npm test` and Vercel automatically builds and deploys the site from that same commit. No separate publishing step is needed.
+
 ## Project layout
 
 - [src/main.js](src/main.js) sets up the Three.js scene, camera, controls and rendering loop.
