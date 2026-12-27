@@ -126,6 +126,7 @@ for obj in layer.objects:
     # Keep shared indices so the viewer can trace both sides of each round post.
     col_dining = any(c.name.startswith('Dining |') for c in obj.users_collection)
     seating = obj.name.startswith(('Bruce |','Kitchen bin |','GULLSUDARE |','Frame |','VARMBLIXT |','HOVET |','BAGGBODA |','Ottoman |','Shelf support','Corner |')) and any(c.name.startswith('Lounge |') for c in obj.users_collection)
+    if any(c.name=='Washroom | fittings' for c in obj.users_collection): seating=True
     if obj.name.startswith('Forti |') or seating or col_dining or obj.name.split('.')[0] in {'Column','Lock collar','Riser'} and any(
             'monitor and stand' in c.name for c in obj.users_collection):
         target = bed if obj.name.startswith('Forti |') else lounge if seating else dining if col_dining else posts

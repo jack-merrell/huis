@@ -110,3 +110,20 @@ const pane=parts.find(p=>p.door==='D07'&&p.glazing)
 const heights=pane.data.filter((_,i)=>i%3===1)
 assert.equal(Math.min(...heights),.43)
 assert.equal(Math.max(...heights),1.953)
+
+const washroom=Object.entries(model.catalog).filter(([,o])=>o.source==='Washroom | fittings')
+assert(!model.catalog['B02  NE fixture | unidentified footprint'])
+for(const [name,count] of [['Sorter | canvas bag',2],['Sorter | fabric box',2],['Vanity | mirror',1],['Vanity | inset ceramic basin',1]]){
+ assert.equal(washroom.filter(([id])=>id.split('.')[0]===name).length,count,name)
+}
+for(const [id,object] of washroom){
+ assert.equal(object.layer,'furniture')
+ for(const [key,start,count] of object.ranges){
+  const {positions,indices}=model[key]
+  for(const i of indices.slice(start,start+count)){
+   const [x,h,z]=positions.slice(i*3,i*3+3)
+   assert(x>=2.86&&x<=4.85&&h>=0&&h<=2.43&&z>=-3.06&&z<=-1.85,id)
+   if(id.startsWith('Sorter'))assert(x>4.4641&&z< -2.26822,id)
+  }
+ }
+}
