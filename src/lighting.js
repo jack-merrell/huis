@@ -139,6 +139,30 @@ export function setupLighting(scene,renderer,bearing,redraw){
  }
  function now(){live=true;show(DateTime.now().setZone(zone))}
  $('now').onclick=now
+ const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
+ let lastStyle=style.value==='default'?'diagram':style.value
+ let resume=null
+ style.value='default'
+ function syncStyle(){
+  resume=null
+  style.value=sunSwitch.checked||lampSwitch.checked?lastStyle:'default'
+ }
+ style.oninput=()=>{
+  if(style.value==='default'){
+   resume={sun:sunSwitch.checked,lamps:lampSwitch.checked}
+   sunSwitch.checked=lampSwitch.checked=false
+  }else{
+   lastStyle=style.value
+   if(!sunSwitch.checked&&!lampSwitch.checked){
+    sunSwitch.checked=resume?.sun??true
+    lampSwitch.checked=resume?.lamps??false
+    if(lampSwitch.checked)$('lighting').checked=true
+   }
+   resume=null
+  }
+  redraw()
+ }
+ sunSwitch.oninput=lampSwitch.oninput=syncStyle
  for(const id of ['sunDate','sunTime','minutes']){
   $(id).oninput=()=>{
    const m=+$('minutes').value
@@ -147,11 +171,12 @@ export function setupLighting(scene,renderer,bearing,redraw){
    if(!t.isValid||t.year<1900||t.year>2200)return
    live=false
    $('sunlight').checked=true
+   syncStyle()
    show(t)
   }
  }
  $('lamps').onchange=()=>{if($('lamps').checked)$('lighting').checked=true}
- $('lighting').addEventListener('change',()=>{if(!$('lighting').checked)$('lamps').checked=false})
+ $('lighting').addEventListener('change',()=>{if(!$('lighting').checked&&lampSwitch.checked){lampSwitch.checked=false;syncStyle()}})
  now()
  setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
  function update(){
@@ -179,7 +204,9 @@ export function setupLighting(scene,renderer,bearing,redraw){
   }
  }
  return {prepare,update,reset(){
-  $('lightStyle').value='diagram'
+  style.value='default'
+  lastStyle='diagram'
+  resume=null
   $('sunlight').checked=$('lamps').checked=false
   $('power').value=100
   now()
