@@ -270,7 +270,6 @@ function applyStyle(){
  $('paperCode').value=paper.toUpperCase()
  $('inkCode').value=color.toUpperCase()
  sync()
- scene.background=new T.Color(paper)
  paperColor.set(paper)
  for(const mesh of parts){
   const baseColor=mesh.userData.paperColor??mesh.material.color

@@ -1,3 +1,4 @@
+import {skyGradient} from '../src/sky.js'
 import assert from 'node:assert/strict'
 import {DateTime} from 'luxon'
 import {solarPosition} from '../src/lighting.js'
@@ -12,3 +13,15 @@ const winter = at('2026-12-21T12:40')
 assert.ok(winter.heading>178 && winter.heading<182)
 assert.ok(winter.altitude>13 && winter.altitude<16)
 console.log('Amsterdam sun directions passed')
+
+const sunrise=skyGradient({altitude:0,heading:80},true)
+const sunset=skyGradient({altitude:0,heading:280},true)
+assert.notEqual(sunrise.background,sunset.background)
+assert.equal(skyGradient(june,true).compass,'#152035')
+assert.equal(skyGradient(june,false).compass,'#f5f4ed')
+assert.equal(skyGradient(at('2026-12-21T00:00'),true).scale,'#f5f4ed')
+for(const altitude of [-18,-12,-6,0,6,18,60,65]){
+ const {background}=skyGradient({altitude,heading:160},true)
+ assert(!background.includes('NaN'))
+}
+console.log('Sky transitions and overlay contrast passed')

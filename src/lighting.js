@@ -1,3 +1,4 @@
+import {skyGradient} from "./sky.js"
 import {diagramShader} from './diagram.js'
 import * as T from 'three'
 import SunCalc from 'suncalc'
@@ -194,6 +195,10 @@ export function setupLighting(scene,renderer,bearing,redraw){
   if(key===previous)return
   previous=key
   const active=daylight||lamps
+  const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
+  $('stage').style.background=backdrop?.background??''
+  $('instrument').style.color=backdrop?.compass??''
+  $('stage').querySelector('.scale').style.color=backdrop?.scale??''
   const elevation=daylight?solar.altitude:-90
   const high=T.MathUtils.smoothstep(elevation,-6,18)
   sky.intensity=active ? .29+high*1.55 : 0
