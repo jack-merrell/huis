@@ -2,13 +2,14 @@ import {Color, MathUtils} from 'three'
 
 // Sun elevation, zenith, middle sky, horizon. Dawn and dusk meet at
 // nautical twilight and again in full daylight, so noon never flips colours.
-const night=[-12,0x10172b,0x202c46,0x374561]
-const day=[18,0x98b9d1,0xc8dae3,0xf2eee3]
-const high=[60,0x84acce,0xbdd7e8,0xe8eff0]
-const dawn=[night,[-6,0x344566,0x737da0,0xd39897],
- [0,0x657da5,0xd2b5b9,0xffdbac],[6,0x89a6c1,0xe0d4cd,0xffe6bf],day,high]
-const dusk=[night,[-6,0x282e54,0x69597c,0xc37270],
- [0,0x505886,0xc78786,0xffb273],[6,0x7f97ba,0xe6bcaa,0xffda99],day,high]
+// Scene inks, warm paper, clay upholstery and pale timber.
+const night=[-12,0x1e202d,0x303241,0x484951]
+const day=[18,0xb6b8bb,0xd7d6d0,0xede8de]
+const high=[60,0xb4bdc4,0xd9dcd9,0xf1f0ea]
+const dawn=[night,[-6,0x414454,0x686973,0x998e86],
+ [0,0x787c88,0xb9b5b1,0xe3d6c3],[6,0x999da2,0xcec9bf,0xeee4d3],day,high]
+const dusk=[night,[-6,0x353744,0x605c60,0x8e7c72],
+ [0,0x636370,0xa29791,0xceb398],[6,0x918e90,0xc3b9ab,0xe4d1b4],day,high]
 
 export function skyGradient({altitude,heading},daylight){
  const morning=heading<180
@@ -24,8 +25,8 @@ export function skyGradient({altitude,heading},daylight){
   return color
  })
  const [top,mid,base]=colors.map(c=>'#'+c.getHexString())
- const glow=.55*MathUtils.smoothstep(angle,-10,0)*(1-MathUtils.smoothstep(angle,0,18))
- const wash='radial-gradient(ellipse 75% 48% at '+(morning?'20%':'80%')+' 96%, rgba(255,221,159,'+(daylight?glow:glow*.1)+'), transparent)'
+ const glow=.14*MathUtils.smoothstep(angle,-10,0)*(1-MathUtils.smoothstep(angle,0,18))
+ const wash='radial-gradient(ellipse 75% 48% at '+(morning?'20%':'80%')+' 96%, rgba(255,235,209,'+(daylight?glow:glow*.1)+'), transparent)'
  const contrast=({r,g,b})=>.2126*r+.7152*g+.0722*b<.23?'#f5f4ed':'#152035'
  return {
   background:wash+', linear-gradient('+top+', '+mid+' 58%, '+base+')',
