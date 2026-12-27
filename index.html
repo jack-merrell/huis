@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Apartment in 3D</title>  <script type="module" crossorigin src="/assets/index-DuBmFNEG.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Cc8IoXKA.css">
+<link rel="icon" href="data:,"><title>Apartment in 3D</title>  <script type="module" crossorigin src="/assets/index-B2m0L4uV.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-CY7tZEYj.css">
 </head>
 <body>
 <main id="stage">
@@ -43,6 +43,15 @@
 <div data-range="bearing Direction 0 359 1 0 °"></div>
 <button id="reset">Reset section ↺</button>
 </details>
+<details id="illumination"><summary>Lighting</summary>
+<label>Sunlight<input type="checkbox" id="sunlight"></label>
+<label>Interior lamps<input type="checkbox" id="lamps"></label>
+<div data-range="power Lamp_level 0 200 5 100 %"></div>
+<label>Date<input type="date" id="sunDate" min="1900-01-01" max="2200-12-31"></label>
+<label>Amsterdam<input type="time" id="sunTime"></label>
+<input type="range" aria-label="Time of day" min="0" max="1439" id="minutes">
+<div class="row"><output id="solar"></output><button id="now">Now ↺</button></div>
+</details>
 <details id="appearance"><summary>Linework</summary>
 <label>Paper<output id="paperCode"></output><input type="color" id="paper" value="#e6e5d5"></label>
 <label>Ink<output id="inkCode"></output><input type="color" id="ink" value="#252943"></label>
@@ -51,7 +60,7 @@
 <details id="settings"><summary>Layers</summary>
 <label>Ceiling<input id="roof" type="checkbox"></label>
 <label>Furniture<input id="furniture" type="checkbox" checked></label>
-<label>Lighting<input id="lighting" type="checkbox" checked></label>
+<label>Light fixtures<input id="lighting" type="checkbox" checked></label>
 <label>Equipment<input id="equipment" type="checkbox" checked></label>
 <label>Dimensions<input id="dims" type="checkbox"></label>
 <label>Room names<input id="names" type="checkbox"></label>
