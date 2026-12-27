@@ -2,6 +2,7 @@
 from pathlib import Path
 from collections import defaultdict
 import json
+from hashlib import sha256
 import bpy
 from mathutils import Vector, geometry
 from mathutils.bvhtree import BVHTree
@@ -31,7 +32,7 @@ def record(obj,key,start,count,slots=None):
     if not count: return
     collection=obj.users_collection[0].name
     category='architecture'
-    if collection.startswith(('Audio','Hall | Bosch','Fridge','Upper units')) or 'heating' in collection or 'radiators' in collection:
+    if collection.startswith(('Services |','Audio','Hall | Bosch','Fridge','Upper units')) or 'heating' in collection or 'radiators' in collection:
         category='equipment'
     elif 'HAY Compass' in collection or obj.name.startswith(('GULLSUDARE','VARMBLIXT','Corner | Signe','Corner | light','Corner | lamp','Corner | gradient','Corner | base trim')):
         category='lighting'
@@ -123,6 +124,15 @@ for obj in layer.objects:
     for vertex in mesh.vertices:
         p = evaluated.matrix_world @ vertex.co
         vertices.append(tuple(round(value, 5) for value in (p.x, p.z, -p.y)))
+    # The WC and boiler need indexed silhouettes in the technical drawing.
+    if any(c.name.startswith('Services |') for c in obj.users_collection):
+        target = groups.setdefault('services',dict(positions=[],indices=[],centers=[[0,0,0]]))
+        offset = len(target['positions']) // 3
+        target['positions'].extend(x for v in vertices for x in v)
+        record(obj,'services',len(target['indices']),3*len(mesh.loop_triangles))
+        target['indices'].extend(offset+i for t in mesh.loop_triangles for i in t.vertices)
+        evaluated.to_mesh_clear()
+        continue
     # Keep shared indices so the viewer can trace both sides of each round post.
     col_dining = any(c.name.startswith('Dining |') for c in obj.users_collection)
     seating = obj.name.startswith(('Bruce |','Kitchen bin |','GULLSUDARE |','Frame |','VARMBLIXT |','HOVET |','BAGGBODA |','Ottoman |','Shelf support','Corner |')) and any(c.name.startswith('Lounge |') for c in obj.users_collection)
@@ -243,4 +253,12 @@ for i,o in enumerate(stools):
     catalog[o.name]['instance']=i
 groups['catalog']=catalog
 output = Path(__file__).resolve().parents[1] / 'public' / 'model.json'
+root = output.parents[1]
+source = root / 'blender/apartment.blend'
+if Path(bpy.data.filepath).resolve() != source.resolve():
+    raise RuntimeError('Open the tracked blender/apartment.blend before exporting')
 output.write_text(json.dumps(groups, separators=(',', ':')))
+# Pair the saved scene, exporter and output so stale builds fail before deployment.
+paths = [source, Path(__file__).resolve(), output]
+lock = {p.relative_to(root).as_posix():sha256(p.read_bytes()).hexdigest() for p in paths}
+(root / 'blender/model-lock.json').write_text(json.dumps(lock, indent=2) + chr(10))

@@ -1,3 +1,4 @@
+import './check-model.mjs'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {wallTest,batches,blenderColors} from '../src/twin.js'
@@ -127,3 +128,12 @@ for(const [id,object] of washroom){
   }
  }
 }
+
+for(const name of ['WC bowl','WC seat','PS mirror','Paper roll','WC hand basin','Boiler','Expansion vessel']){
+ const item=model.catalog[name]
+ assert.equal(item?.layer,'equipment',name)
+ assert.equal(item.ranges[0][0],'services',name)
+}
+assert.equal(Object.keys(model.catalog).filter(n=>n.startsWith('WC tile')).length,104)
+assert(!model.catalog['CV  Equipment envelope'])
+assert(!model.catalog['WC  Pan & seat'])
