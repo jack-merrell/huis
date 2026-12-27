@@ -1,5 +1,5 @@
 {
-  "blender/apartment.blend": "b6e2c5c663738e29b47d633fd9538674e5f5123a1df7b07a9f787a821e92512d",
-  "blender/export_model.py": "be8200faaf7c077bb5def914d31bffea29b76761ef94fd76e2b3bcecc48fdd55",
-  "public/model.json": "cf00436f89e103bd65af4cc316c61ccd49874fa0a74f3028f2ab933f4cd0db47"
+  "blender/apartment.blend": "58a91d0e900dc5a90d9c9729eb076db2ef139af297af45ea06455b08abc60ec1",
+  "blender/export_model.py": "0b0db9a678c3a414c38be78b290af12c077e9eb165bcba1f0fc0b49df7db44fe",
+  "public/model.json": "e208d51ceee27928867c294ea8a0d180bf5ebef630f1f713531dc0fd276e3774"
 }

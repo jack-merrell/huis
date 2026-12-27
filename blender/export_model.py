@@ -219,9 +219,9 @@ if sofa:
     for obj in sofa:
         original=[obj.matrix_world @ Vector(p) for p in obj.bound_box]
         modifier=None
-        if len(obj.data.polygons)>5000:
+        if len(obj.data.polygons)>1024:
             modifier=obj.modifiers.new('Web upholstery','DECIMATE')
-            modifier.ratio=.0075
+            modifier.ratio=1024 / len(obj.data.polygons)
             layer.update()
         evaluated=obj.evaluated_get(graph)
         mesh=evaluated.to_mesh()

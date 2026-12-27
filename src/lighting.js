@@ -27,7 +27,7 @@ const fixtures={
  'VARMBLIXT | orange ring':[9.98,1.73,-4.055,0xff891e,.85]
 }
 // A small repeating weave with mipmaps keeps the yarn from shimmering at plan scale.
-function flatweave(geometry, tint){
+function flatweave(geometry, tint, upholstery=false){
  const size=256
  const pixels=new Uint8Array(size*size*4)
  let seed=50561852
@@ -51,7 +51,11 @@ function flatweave(geometry, tint){
  tex.magFilter=T.LinearFilter
  tex.needsUpdate=true
  const uv=[],pos=geometry.getAttribute('position')
- for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)*2,pos.getZ(i)*2)
+ for(let i=0;i<pos.count;i++){
+  // Oblique projection carries the weave over the upright backs and arms.
+  const rise=upholstery?pos.getY(i)*.707:0
+  uv.push((pos.getX(i)+rise)*2,(pos.getZ(i)-rise)*2)
+ }
  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  return tex
 }
@@ -94,6 +98,11 @@ export function setupLighting(scene,renderer,bearing,redraw){
    lit.onBeforeCompile=compile
    // The drawing keeps the paper colour. Shaded uses linear Blender tints.
    if(mesh.userData.group==='floor')lit.vertexColors=true
+   if(mesh.userData.ids.some(id=>id.startsWith('Lobi | '))){
+    lit.flatShading=false
+    lit.bumpMap=flatweave(mesh.geometry,[.75,.75,.75],true)
+    lit.bumpScale=.0005
+   }
    if(mesh.userData.wool)lit.map=flatweave(mesh.geometry,mesh.userData.wool)
    if(mesh.userData.textile){
     lit.vertexColors=true
