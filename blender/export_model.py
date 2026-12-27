@@ -42,6 +42,8 @@ def record(obj,key,start,count):
     entry['ranges'].append([key,start,count])
     if obj.name.startswith('TESAMMANS |'):
         entry['textile'] = 'tesammans.png'
+        ink=obj.data.attributes['ink'].data
+        entry['ink']=[round(ink[t.polygon_index].value,3) for t in obj.data.loop_triangles]
     if obj.name.startswith('TIDTABELL |'):
         entry['wool'] = [round(c,5) for c in obj.active_material.diffuse_color[:3]]
 

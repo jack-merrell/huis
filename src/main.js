@@ -125,6 +125,11 @@ async function load(){
   const mesh=new T.Mesh(geo,material)
   const parent=swings.find(s=>s.id===batch.door)?.contents||scene
   mesh.userData={ids,layer,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
+  if(mesh.userData.textile){
+   const tones=model.catalog[ids[0]].ink
+   geo.setAttribute('color',new T.Float32BufferAttribute(tones.flatMap(t=>Array(9).fill(1-t)),3))
+   material.vertexColors=true
+  }
   mesh.userData.group=key.slice(0,-2)
   const isWall=mesh.userData.group==='wall'
   if(isWall){

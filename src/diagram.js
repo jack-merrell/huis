@@ -11,6 +11,11 @@ export function diagramShader(uniforms){
     uniform float pixelRatioDiagram;
     uniform bool diagramMode;
    `)
+   .replace('#include <color_fragment>',`
+    #ifndef USE_MAP
+     #include <color_fragment>
+    #endif
+   `)
    .replace('#include <opaque_fragment>',`
     if(diagramMode){
      float exposed=0.0;
@@ -37,7 +42,11 @@ export function diagramShader(uniforms){
      float radius=0.56*pixelRatioDiagram;
      float mark=1.0-smoothstep(radius-0.5,radius+0.5,length(cell));
      float shade=(1.0-exposed)*(1.0-step(0.6,field));
-     outgoingLight=mix(diffuse,diagramInk,max(mark*shade,contour));
+     float coverage=max(mark*shade,contour);
+     #if defined(USE_MAP) && defined(USE_COLOR)
+      coverage=max(coverage,1.0-vColor.r);
+     #endif
+     outgoingLight=mix(diffuse,diagramInk,coverage);
     }
     #include <opaque_fragment>
    `)

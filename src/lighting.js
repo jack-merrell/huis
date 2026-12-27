@@ -19,6 +19,7 @@ export function solarPosition(time,bearing){
 // Light origins offset from the shades to illuminate the adjacent surfaces.
 const fixtures={
  'Opal bulb':[6.29,1.47,-6.64,0xffda9b,1.65],
+ 'GULLSUDARE | paper small':[1.365,2.06,-2.155,0xffdfad,1.9],
  'GULLSUDARE | paper':[1.1,1.91,-6.535,0xffdfad,2.4],
  'Corner | gradient diffuser':[9.94,1.32,-9.19,0xffb078,.72],
  'VARMBLIXT | orange ring':[9.98,1.73,-4.055,0xff891e,.85]
@@ -92,6 +93,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
    if(mesh.userData.group==='floor')lit.vertexColors=true
    if(mesh.userData.wool)lit.map=flatweave(mesh.geometry,mesh.userData.wool)
    if(mesh.userData.textile){
+    lit.vertexColors=true
     const g=mesh.geometry, pos=g.getAttribute('position'), uv=[]
     g.computeBoundingBox()
     const {min,max}=g.boundingBox

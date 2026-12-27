@@ -74,3 +74,10 @@ for(const [axis,bounds] of [[590,2140],[0,6],[-3255,-1055]].entries()){
  const coords=tesammans.data.filter((_,i)=>i%3===axis)
  assert.deepEqual([Math.min(...coords),Math.max(...coords)].map(v=>Math.round(v*1000)),bounds)
 }
+const ink=model.catalog[tesammans.ids[0]].ink
+assert.equal(ink.length,tesammans.data.length/9)
+assert(new Set(ink).size>=4)
+const globe=parts.find(p=>p.ids.includes('GULLSUDARE | paper small'))
+assert.equal(globe.layer,'lighting')
+const x=globe.data.indices.map(i=>globe.data.positions[i*3])
+assert(Math.abs(Math.max(...x)-Math.min(...x)-.5)<.001)
