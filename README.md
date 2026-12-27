@@ -48,13 +48,13 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 **Diagram** is the default lighting style. Fine ink dots mark shadows and contours show approximate lamp coverage. Choose **Shaded** for continuous lighting. The drawing stays flat while both light switches are off.
 
-[Lighting controls](src/lighting.js) use Amsterdam local time, including daylight saving, and a 164° plan bearing. Now follows the clock. Editing the date or time pauses live updates and enables sunlight. Turn off sunlight and interior lamps to restore the drawing view. The ceiling continues casting shadows in section views. The five fixture lights are approximate, with no photometric calibration or indirect light simulation.
+[Lighting controls](src/lighting.js) use Amsterdam local time, including daylight saving, and a 164° plan bearing. Now follows the clock. Editing the date or time pauses live updates and enables sunlight. Turn off sunlight and interior lamps to restore the drawing view. The ceiling continues casting shadows in section views. The six fixture lights are approximate, with no photometric calibration or indirect light simulation.
 
 ## Cycles photography
 
 Open `blender/apartment.blend` and choose **06 Photorealistic | Cycles** from the Scene menu. Press Numpad 0 for the living room camera. Select another camera under **Render only | Cycles → 06 | Architectural cameras** and press Ctrl + Numpad 0 to make it active. F12 renders a still. Use Image → Save As to save it.
 
 - 3840 × 2160, AgX, 512 maximum samples, adaptive sampling and OpenImageDenoise. For a quick test, set resolution to 25%. CPU is the portable default. For local acceleration configure a compatible GPU in Preferences → System and choose GPU Compute in Render Properties.
-- The sky and sun are set to 15 April 2026 at 11:00 Amsterdam time. Their directions are fixed. The five lamp powers, colour temperatures and exposure are starting estimates. Disable **06 | Practical lights** for daylight only. Adjust exposure in Color Management.
+- The sky and sun are set to 15 April 2026 at 11:00 Amsterdam time. Their directions are fixed. The six lamp powers, colour temperatures and exposure are starting estimates. Disable **06 | Practical lights** for daylight only. Adjust exposure in Color Management.
 - The ceiling is included. Walls and ceiling share the same RAL 9010 finish. Window glass passes shadow rays to admit sunlight. There is no exterior neighbourhood model.
 - The architecture and furniture collections are linked to scene 01. Edits to shared objects apply in both scenes. Keep photography-only additions inside **Render only | Cycles**. The browser exporter reads scene 01. The one-time setup in `blender/cycles_setup.py` is already applied.

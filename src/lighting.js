@@ -18,6 +18,7 @@ export function solarPosition(time,bearing){
 
 // Light origins offset from the shades to illuminate the adjacent surfaces.
 const fixtures={
+ 'Compass 260 | bulb':[9.504,1.36,-6.553,0xffda9b,1.05],
  'Opal bulb':[6.29,1.47,-6.64,0xffda9b,1.65],
  'GULLSUDARE | paper small':[1.365,2.06,-2.155,0xffdfad,1.9],
  'GULLSUDARE | paper':[1.1,1.91,-6.535,0xffdfad,2.4],
@@ -105,12 +106,14 @@ export function setupLighting(scene,renderer,bearing,redraw){
     lit.map.colorSpace=T.SRGBColorSpace
     lit.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
    }
+   const redFinish=/^Compass 260 \| (Pompeian red|canopy)$/.test(mesh.userData.ids[0]) ? new T.Color(.38,.035,.018) : null
+   if(redFinish)mesh.userData.paperColor=flat.color
    lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
    if(fixture)lit.emissive.set(fixture[3])
    mesh.receiveShadow=true
    mesh.castShadow=mesh.userData.layer!=='lighting'
-   faces.push({mesh,flat,lit})
+   faces.push({mesh,flat,lit,redFinish})
    // Keep a shadow caster when the ceiling is hidden for inspection.
    if(mesh.userData.group==='roof'){
     const cover=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}))
@@ -158,7 +161,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const daylight=$('sunlight').checked
   const lamps=$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
-  const key=[daylight,lamps,power].join()
+  const key=[daylight,lamps,power,uniforms.diagramMode.value].join()
   if(key===previous)return
   previous=key
   const active=daylight||lamps
@@ -169,7 +172,8 @@ export function setupLighting(scene,renderer,bearing,redraw){
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
   for(const b of bulbs)b.lamp.intensity=lamps?b.power*power:0
-  for(const {mesh,flat,lit} of faces){
+  for(const {mesh,flat,lit,redFinish} of faces){
+   if(redFinish)lit.color=uniforms.diagramMode.value?flat.color:redFinish
    mesh.material=active?lit:flat
    lit.emissiveIntensity=lamps?power:0
   }

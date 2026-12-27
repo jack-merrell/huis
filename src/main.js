@@ -259,7 +259,8 @@ function applyStyle(){
  scene.background=new T.Color(paper)
  cap.material.color.set(paper)
  for(const mesh of parts){
-  mesh.material.color.set(paper)
+  const baseColor=mesh.userData.paperColor??mesh.material.color
+  baseColor.set(paper)
   if(mesh.userData.weave==='dark')mesh.material.color.lerp(new T.Color(color),.59)
  }
  ink.setStyle(color,stroke,paper)
@@ -584,7 +585,29 @@ $('defaults').onclick=()=>{
 }
 $('measure').onclick=$('close').onclick=toggleMeasure
 $('clear').onclick=clearMeasure
-$('fit').onclick=()=>setView(mode)
+for(const button of document.querySelectorAll('.localReset')){
+ button.addEventListener('click',event=>event.preventDefault())
+}
+$('fit').onclick=()=>{
+ restore(['speed','eye','pace','fov'],initial)
+ setView(mode)
+ persist()
+}
+$('resetLayers').onclick=()=>{
+ restore(['joints','furniture','lighting','equipment','dims','grid','dots'],initial)
+ $('roof').checked=mode==='fps'
+ $('names').checked=mode==='plan'
+ updateLayers()
+ updateGrid()
+ persist()
+}
+$('resetSettings').onclick=()=>{
+ restore(['xyz','reverse'],initial)
+ $('remember').checked=true
+ dirty=true
+ persist()
+}
+$('resetDraft').onclick=()=>{ $('title').value='' }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  setView(b.dataset.view)
  if(narrow.matches)panel(false)

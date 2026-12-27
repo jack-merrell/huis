@@ -33,7 +33,7 @@ def record(obj,key,start,count):
     category='architecture'
     if collection.startswith(('Audio','Hall | Bosch','Fridge','Upper units')) or 'heating' in collection or 'radiators' in collection:
         category='equipment'
-    elif 'Compass 430' in collection or obj.name.startswith(('GULLSUDARE','VARMBLIXT','Corner | Signe','Corner | light','Corner | lamp','Corner | gradient','Corner | base trim')):
+    elif 'HAY Compass' in collection or obj.name.startswith(('GULLSUDARE','VARMBLIXT','Corner | Signe','Corner | light','Corner | lamp','Corner | gradient','Corner | base trim')):
         category='lighting'
     elif obj.name in bpy.data.collections['09  Furniture | your designs'].all_objects or collection.startswith(('Dining','Lounge','Balcony bedroom |','KALLAX','Lobi','Doon')):
         category='furniture'
