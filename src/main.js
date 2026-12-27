@@ -105,8 +105,94 @@ function animateDoors(){
  dirty=true
  if(t===1)transition=null
 }
+// Hall cupboard and WC. Dimensions in mm, measured from the model's plan origin.
+// Keep these estimates separate from the imported geometry.
+function serviceDetails(model){
+ const positions=[],indices=[],colors=[],ids=[]
+ const cream=[.88,.86,.81],metal=[.42,.43,.45],copper=[.48,.19,.08],red=[.46,.034,.022]
+ const circle=(x,y,z,r,d=r)=>Array.from({length:32},(_,i)=>{
+  const t=i*Math.PI/16
+  return [x+r*Math.cos(t),y+d*Math.sin(t),z]
+ })
+ function loft(name,color,rows,loop=false){
+  ids.push(name)
+  const start=positions.length/3,n=rows[0].length
+  for(const row of rows)for(const [x,y,z] of row){
+   positions.push(x/1000,z/1000,-y/1000)
+   colors.push(...color)
+  }
+  const last=start+n*(rows.length-1)
+  for(let j=start;j<last+(loop?n:0);j+=n){
+   const k=j===last?start:j+n
+   for(let i=0;i<n;i++){
+    const b=(i+1)%n
+    indices.push(j+i,j+b,k+b,j+i,k+b,k+i)
+   }
+  }
+  if(!loop)for(let i=1;i<n-1;i++)indices.push(start,start+i+1,start+i,last,last+i,last+i+1)
+ }
+ function box(name,c,x,y,z,w,d,h){
+  loft(name,c,[z-h/2,z+h/2].map(a=>[[x-w/2,y-d/2,a],[x+w/2,y-d/2,a],[x+w/2,y+d/2,a],[x-w/2,y+d/2,a]]))
+ }
+ function pipe(name,c,x,y,z,height,r){
+  loft(name,c,[circle(x,y,z,r),circle(x,y,z+height,r)])
+ }
+ // Front faces the hallway (+X).
+ box('Boiler',cream,5660,1820,1490,350,444,732)
+ box('Service cover',cream,5839,1820,1420,8,436,556)
+ box('Controls',metal,5846,1820,1175,8,263,45)
+ box('Display',[.04,.05,.06],5851,1820,1175,4,76,30)
+ box('Label',cream,5848,1660,1660,9,103,310)
+ for(const z of [1525,1730,1790])box('Label stripe',red,5854,1660,z,3,100,10)
+ for(const y of [1740,1910]){
+  pipe('Flue',cream,5650,y,1856,574,59)
+  for(const z of [1860,2110,2375])pipe('Collar',metal,5650,y,z,34,65)
+ }
+ for(let i=0;i<5;i++){
+  const y=1665+72*i,z=325+93*i
+  pipe('Supply',i===2?cream:copper,5650,y,z,1124-z,11)
+  pipe('Coupler',metal,5650,y,1025,45,17)
+  box('Valve',i%2?metal:red,5670,y,1044,45,12,13)
+  box('Return',copper,5564,y,z,172,20,20)
+ }
+ loft('Expansion vessel',metal,[[120,48],[138,101],[180,132],[442,132],[480,96],[505,38]].map(([z,r])=>circle(5720,2010,z,r)))
+ pipe('Vessel seam',metal,5720,2010,299,12,136)
+ pipe('Vessel neck',red,5720,2010,504,72,50)
+ pipe('Vessel supply',copper,5720,2010,576,548,10)
+ for(const x of [5780,5804,5828]){
+  loft('Coiled hose',[.62,.39,.025],Array.from({length:36},(_,i)=>{
+   const a=i*Math.PI/18
+   return circle(0,0,0,9).map(([dx,dr])=>[x+dx,2010+(99+dr)*Math.cos(a),820+(180+dr)*Math.sin(a)])
+  }),true)
+ }
+ // Continuous profiles keep the bowl and seat silhouettes visible at every angle.
+ const oval=([z,r,d])=>circle(5688,928,z,r,d)
+ const ceramic=[.96,.95,.92]
+ loft('WC bowl',ceramic,[[0,120,164],[20,120,164],[170,102,138],[220,112,159],[310,160,222],[365,175,241],[386,175,241],[386,141,198],[345,136,186],[245,73,104],[210,48,58]].map(oval))
+ loft('WC seat',cream,[[394,168,232],[401,175,239],[419,171,236],[425,160,222],[425,112,163],[418,106,157],[395,111,163]].map(oval),true)
+ for(const x of [5588,5788])box('Seat hinge',metal,x,1100,391,20,32,14)
+ pipe('Trap',metal,5688,928,210,4,41)
+ // Provisional wall mirror centred on the hand basin.
+ box('WC mirror backing',metal,5159,392,1430,16,360,580)
+ box('WC mirror face',[.53,.61,.66],5170,392,1430,6,346,566)
+ // Remove obsolete triangles and rebase remaining ranges in each affected batch.
+ for(const id of ['CV  Equipment envelope','WC  Pedestal','WC  Pan & seat','WC  Pan & seat | drain']){
+  const entry=model.catalog[id]
+  if(!entry)continue
+  for(const [key,start,count] of entry.ranges){
+   model[key].splice(start*3,count*3)
+   for(const item of Object.values(model.catalog))for(const run of item.ranges){
+    if(run[0]===key&&run[1]>start)run[1]-=count
+   }
+  }
+  delete model.catalog[id]
+ }
+ return [{positions,indices,centers:[[0,0,0]]},{ids,layer:'equipment',colors:new Float32Array(colors)}]
+}
+
 async function load(){
  const model=await fetch('./model.json?format=2').then(r=>r.json())
+ addFurniture(...serviceDetails(model))
  // Preserve the source name as a stable key across layer splits and exports.
  scene.userData.objects=model.catalog
  scene.userData.units='m'
