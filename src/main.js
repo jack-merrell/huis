@@ -43,6 +43,7 @@ const stencilMeshes=[]
 const cap=new T.Mesh(new T.PlaneGeometry(22,22),new T.MeshBasicMaterial({
  color:0xf5f4e8,polygonOffset:true,polygonOffsetUnits:2,polygonOffsetFactor:1,side:T.DoubleSide,stencilWrite:true,stencilRef:0,stencilFunc:T.NotEqualStencilFunc
 }))
+const paperColor=cap.material.color.clone()
 cap.renderOrder=-1
 scene.add(cap)
 const center=vec(5.095,0,-4.68)
@@ -267,7 +268,7 @@ function applyStyle(){
  $('inkCode').value=color.toUpperCase()
  sync()
  scene.background=new T.Color(paper)
- cap.material.color.set(paper)
+ paperColor.set(paper)
  for(const mesh of parts){
   const baseColor=mesh.userData.paperColor??mesh.material.color
   baseColor.set(mesh.userData.cord?color:paper)
@@ -319,6 +320,7 @@ function draw(){
   grid.material.uniforms.zoom.value=camera.zoom
  }
  lights.update()
+ lights.tintSection(cap.material.color,paperColor,plane.normal)
  renderer.render(scene,camera)
 }
 function resize(){

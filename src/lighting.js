@@ -203,7 +203,17 @@ export function setupLighting(scene,renderer,bearing,redraw){
    lit.emissiveIntensity=lamps?power:0
   }
  }
- return {prepare,update,reset(){
+ // A cut exposes solid wall. Match the Lambert ambient term on nearby
+ // plaster without projecting direct sunlight onto the artificial face.
+ function tintSection(color,paper,normal){
+  color.copy(paper)
+  if(!sky.intensity||uniforms.diagramMode.value)return
+  // The exposed face points opposite the clipping plane normal.
+  const skyWeight=(1-normal.y)*.5
+  color.copy(sky.groundColor).lerp(sky.color,skyWeight)
+   .multiply(paper).multiplyScalar(sky.intensity/Math.PI)
+ }
+ return {prepare,update,tintSection,reset(){
   style.value='default'
   lastStyle='diagram'
   resume=null
