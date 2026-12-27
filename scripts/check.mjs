@@ -134,7 +134,21 @@ for(const name of ['WC bowl','WC seat','PS mirror','Paper roll','WC hand basin',
  assert.equal(item?.layer,'equipment',name)
  assert.equal(item.ranges[0][0],'services',name)
 }
-assert.equal(Object.keys(model.catalog).filter(n=>n.startsWith('WC tile')).length,104)
+const wcTiles=Object.entries(model.catalog).filter(([name])=>name.startsWith('WC tile'))
+assert.equal(wcTiles.length,192)
+let squareTiles=0
+for(const [,tile] of wcTiles){
+ const [batch,first,size]=tile.ranges[0]
+ const coords=model[batch].slice(first*3,(first+size)*3)
+ const [dx,dy,dz]=[0,1,2].map(axis=>{
+  const values=coords.filter((_,i)=>i%3===axis)
+  return Math.round(1000*(Math.max(...values)-Math.min(...values)))
+ })
+ assert.equal(dy,148)
+ assert(Math.max(dx,dz)<=dy)
+ if(Math.max(dx,dz)===dy)squareTiles++
+}
+assert.equal(squareTiles,152) // Remaining pieces are cut at wall ends.
 assert(!model.catalog['CV  Equipment envelope'])
 assert(!model.catalog['WC  Pan & seat'])
 
