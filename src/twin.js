@@ -27,7 +27,7 @@ export function batches(model){
    const groups=byKey[key]??={}
    const door=/^D0[2-8] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
    const glazing=key==='wall12'
-   const separate=/^(Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
+   const separate=/^(Cogumelo \| (base|dome)|(Kitchen|Wardrobe) downlight \| lens|Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
    const group=groups[(separate||model.catalog[id].wool||model.catalog[id].textile)?id:door||layer]??={key,layer,door,glazing,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])

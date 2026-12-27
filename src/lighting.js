@@ -23,7 +23,9 @@ const fixtures={
  'Opal bulb':[6.29,1.47,-6.64,0xffda9b,1.65],
  'GULLSUDARE | paper small':[1.365,2.06,-2.155,0xffdfad,1.9],
  'GULLSUDARE | paper':[1.1,1.91,-6.535,0xffdfad,2.4],
- 'Corner | gradient diffuser':[9.94,1.32,-9.19,0xffb078,.72],
+ 'Cogumelo | dome':[6.028,1.23,-4.635,0xffac87,1.1],
+ 'Kitchen downlight | lens':[8.895,2.365,-1.8519,0xffdbb6,2.7],
+ 'Wardrobe downlight | lens':[3.65,2.365,-6.535,0xffdbb6,2.25],
  'VARMBLIXT | orange ring':[9.98,1.73,-4.055,0xff891e,.85]
 }
 // A small repeating weave with mipmaps keeps the yarn from shimmering at plan scale.
@@ -72,7 +74,10 @@ export function setupLighting(scene,renderer,bearing,redraw){
  sun.castShadow=true
  scene.add(sun,sun.target,sky)
  renderer.shadowMap.type=T.PCFShadowMap
- const bulbs=Object.values(fixtures).map(([x,y,z,color,power])=>{
+ // Three evenly spaced samples approximate the 1.21 m Signe strip.
+ const strip=[0xffad69,0xffce99,0xffeac4]
+ const samples=strip.map((color,i)=>[10.098,.905+i*.403,-9.235,color,.24])
+ const bulbs=[...Object.values(fixtures),...samples].map(([x,y,z,color,power])=>{
   const lamp=new T.PointLight(color,0,3.7,1.7)
   lamp.position.set(x,y,z)
   scene.add(lamp)
@@ -125,6 +130,22 @@ export function setupLighting(scene,renderer,bearing,redraw){
    }else lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
    if(fixture)lit.emissive.set(fixture[3])
+   const id=mesh.userData.ids[0]
+   if(id==='Cogumelo | dome')lit.emissive.set(0xff629e).multiplyScalar(.66)
+   if(id==='Cogumelo | base')lit.emissive.set(0xffba24).multiplyScalar(.25)
+   if(id==='Corner | gradient diffuser'){
+    const pixels=new Uint8Array(strip.flatMap(c=>[c>>16,(c>>8)&255,c&255,255]))
+    const map=new T.DataTexture(pixels,1,strip.length)
+    map.colorSpace=T.SRGBColorSpace
+    map.magFilter=map.minFilter=T.LinearFilter
+    map.needsUpdate=true
+    const geometry=mesh.geometry, pos=geometry.attributes.position
+    const uv=new Float32Array(pos.count*2)
+    for(const i of geometry.index.array)uv[2*i+1]=(pos.getY(i)-.703)/1.209
+    geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+    lit.emissiveMap=map
+    lit.emissive.set(0xffffff)
+   }
    mesh.receiveShadow=true
    mesh.castShadow=mesh.userData.layer!=='lighting'
    faces.push({mesh,flat,lit,tinted})

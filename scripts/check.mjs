@@ -165,3 +165,11 @@ for(let i=start*3;i<(start+count)*3;i+=3){
  assert(closedZ<-.025 && closedZ>-.835)
  assert(Math.abs(x*Math.cos(angle)+z*Math.sin(angle))<.019)
 }
+
+// Emissive surfaces must remain independent from the trim and furniture.
+for(const id of ['Cogumelo | dome','Cogumelo | base','Kitchen downlight | lens',
+ 'Wardrobe downlight | lens','Corner | gradient diffuser']){
+ const part=parts.find(p=>p.ids.includes(id))
+ assert.equal(part.layer,'lighting')
+ assert.deepEqual(part.ids,[id])
+}
