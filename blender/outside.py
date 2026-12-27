@@ -16,7 +16,7 @@ for c in D.scenes['01  Apartment | full height'].collection.children:
         scene.collection.children.link(c)
 context = D.collections.new('Street elevation')
 scene.collection.children.link(context)
-palette = dict(Brick='ac6049', Graphite='46454a', Zinc='a7acac', Frame='dad7cb',
+palette = dict(Leaves='54765e', Tips='78916a', Brick='ac6049', Graphite='46454a', Zinc='a7acac', Frame='dad7cb',
                Glass='536976', Sky='85989e', Petrol='397981', Aqua='62abae',
                Rail='a34a44', Bark='58463b', Road='676769', Paving='b7a89b',
                Concrete='b3b0a6', Mark='eee6d3', Iron='383942', Tile='878f92')
@@ -138,10 +138,31 @@ for j in range(16):
     box('Mark',west+.22+j*2,19.24,-6.29,1.48,.1,.003)
     box('Concrete',west+.12+j*2,15.44,-6.29,1.94,.37,.075)
 
-# Sparse winter branching keeps windows visible.
+# Separate seed keeps the branch skeleton fixed when the canopy changes.
+foliage=random.Random(85)
+def crown(p):
+    for _ in range(3):
+        center=p+Vector([foliage.uniform(-.32,.32) for _ in range(3)])
+        r=foliage.uniform(.29,.59)
+        mat=foliage.choice(['Leaves','Tips'])
+        points,faces=groups[mat]
+        start=len(points)
+        for z,size in [(-1,.38),(-.16,1),(.65,.82),(1.12,.29)]:
+            for i in range(6):
+                angle=i*math.tau/6+z*.42
+                radius=r*size*foliage.uniform(.86,1.14)
+                points.append(tuple(center+Vector((radius*math.cos(angle),radius*math.sin(angle),r*z))))
+        faces.extend([tuple(range(start+5,start-1,-1)),tuple(range(start+18,start+24))])
+        for j in range(3):
+            for i in range(6):
+                a=start+6*j+i
+                b=start+6*j+(i+1)%6
+                faces.append((a,b,b+6,a+6))
+
 def twig(p,d,r,level):
     q=p+d
     beam('Bark',p,q,r,r*.62,6)
+    if level==1: crown(q)
     if level:
         for side in [-1,1]:
             direction=d.normalized()+Vector((side*rng.uniform(.25,.83),rng.uniform(-.52,.52),.18))
@@ -184,5 +205,13 @@ for name,(verts,faces) in groups.items():
         links.new(coord.outputs['Object'],rotate.inputs['Vector'])
         links.new(rotate.outputs[0],tex.inputs[0])
         links.new(tex.outputs[0],nodes['Principled BSDF'].inputs[0])
+        # Reuse the facing on the apartment shell without changing its topology.
+        wall=D.objects['Walls | unified shell'].data
+        slot=next((i for i,m in enumerate(wall.materials) if m.name.startswith('Street | Brick')),len(wall.materials))
+        if slot==len(wall.materials): wall.materials.append(mat)
+        else: wall.materials[slot]=mat
+        for face in wall.polygons:
+            if abs(face.normal.z)<.01 and min(wall.vertices[i].co.y for i in face.vertices)>9.609:
+                face.material_index=slot
     mesh.materials.append(mat)
 bpy.ops.wm.save_as_mainfile(filepath=D.filepath,compress=True)

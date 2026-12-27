@@ -11,7 +11,7 @@ function brickwork(){
  ctx.fillRect(0,0,512,160)
  for(let row=0;row<8;row++){
   for(let i=-1;i<8;i++){
-   const v=232+((row*17+i*13+52)%24)
+   const v=row===0&&i===0?255:232+((row*17+i*13+52)%24)
    ctx.fillStyle='rgb('+v+','+v+','+v+')'
    ctx.fillRect(i*64+(row%2)*32,row*20,62,18)
   }
@@ -34,16 +34,22 @@ export async function streetMeshes(ink){
   for(let i=0;i<colors.length;i+=3)colors.set(tint,i)
   geo.setAttribute('color',new T.BufferAttribute(colors,3))
   const mat=surface()
-  if(id==='Brick'){
-   const uv=[]
-   for(let i=0;i<positions.length;i+=3)
-    uv.push((positions[i]-positions[i+2])/1.72,positions[i+1]/.52)
-   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-   mat.map=brickwork()
-  }
+  if(id==='Brick')applyBrickwork(geo,mat)
   const mesh=new T.Mesh(geo,mat)
   mesh.userData={ids:['Street | '+id],layer:'architecture',street:id}
-  if(id!=='Bark'&&id!=='Brick')ink.outline(mesh)
+  if(!['Bark','Leaves','Tips','Brick'].includes(id))ink.outline(mesh)
   return mesh
  })
+}
+
+// Non-masonry faces sample the white centre of the first brick.
+export function applyBrickwork(geo,mat,wallColors=null){
+ const pos=geo.attributes.position, uv=[]
+ for(let i=0;i<pos.count;i++){
+  // The shell batch also includes white balcony panels and window trim.
+  if(wallColors&&wallColors[i*3]<2*wallColors[i*3+1])uv.push(31/512,9/160)
+  else uv.push((pos.getX(i)-pos.getZ(i))/1.72,pos.getY(i)/.52)
+ }
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ mat.map=brickwork()
 }

@@ -1,4 +1,4 @@
-import {streetMeshes} from './outside.js'
+import {streetMeshes,applyBrickwork} from './outside.js'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {setupLighting} from './lighting.js'
 import { createLinework, surface, furnitureContours } from './linework.js'
@@ -139,6 +139,10 @@ async function load(){
    material.vertexColors=true
   }
   mesh.userData.group=key.slice(0,-2)
+  if(key==='wall01'&&ids.includes('Walls | unified shell')){
+   applyBrickwork(geo,material,batch.colors)
+   mesh.userData.facade=true
+  }
   const isWall=mesh.userData.group==='wall'
   if(isWall){
    material.clippingPlanes=clipping
@@ -299,7 +303,7 @@ function applyStyle(){
  }
  for(const mesh of street.children){
   const id=mesh.userData.street
-  const tone={Glass:.46,Sky:.28,Bark:.76,Brick:.13,Graphite:.52,Petrol:.38,
+  const tone={Leaves:.55,Tips:.33,Glass:.46,Sky:.28,Bark:.76,Brick:.13,Graphite:.52,Petrol:.38,
    Rail:.63,Aqua:.22,Road:.19,Iron:.64,Paving:.08,Tile:.18,Zinc:.15}[id]??0
   mesh.userData.paperColor.set(paper).lerp(new T.Color(color),tone)
  }
