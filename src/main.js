@@ -1,3 +1,4 @@
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {setupLighting} from './lighting.js'
 import { createLinework, surface, furnitureContours } from './linework.js'
 import * as T from 'three'
@@ -152,6 +153,9 @@ async function load(){
    geo.computeBoundingBox()
    const box=geo.boundingBox, center=box.getCenter(new T.Vector3())
    mesh.add(ink.guide([center.clone().setY(box.min.y),center.setY(box.max.y)]))
+  }else if(ids[0]==='Compass 260 | Pompeian red'||ids[0]==='Compass 260 | canopy'){
+   const indexed=mergeVertices(geo,1e-6)
+   contours.push(furnitureContours(indexed,ink.border.material)(mesh))
   }else ink.outline(mesh)
   parent.add(mesh)
   parts.push(mesh)
