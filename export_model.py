@@ -1,0 +1,187 @@
+"""Run blender -b apartment.blend -P export_model.py from the viewer folder."""
+from pathlib import Path
+from collections import defaultdict
+import json
+import bpy
+from mathutils import Vector, geometry
+from mathutils.bvhtree import BVHTree
+
+scene = bpy.data.scenes['01  Apartment | full height']
+bpy.context.window.scene = scene
+layer = scene.view_layers[0]
+layer.layer_collection.children['00  Ceiling | toggle'].exclude = False
+layer.update()
+graph = bpy.context.evaluated_depsgraph_get()
+walls = bpy.data.collections['02  Walls & openings'].all_objects
+glass = bpy.data.collections['08  Glass panes'].all_objects
+roof = bpy.data.collections['00  Ceiling | toggle'].all_objects
+groups = defaultdict(list)
+stools = []
+sofa = []
+posts = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
+lounge = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
+bed = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
+dining = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
+def web_point(p):
+    return [round(value, 6) for value in (p.x, p.z, -p.y)]
+
+
+catalog={}
+def record(obj,key,start,count):
+    if not count: return
+    collection=obj.users_collection[0].name
+    category='architecture'
+    if collection.startswith(('Audio','Hall | Bosch','Fridge','Upper units')) or 'heating' in collection or 'radiators' in collection:
+        category='equipment'
+    elif 'Compass 430' in collection or obj.name.startswith(('GULLSUDARE','VARMBLIXT','Corner | Signe','Corner | light','Corner | lamp','Corner | gradient','Corner | base trim')):
+        category='lighting'
+    elif obj.name in bpy.data.collections['09  Furniture | your designs'].all_objects or collection.startswith(('Dining','Lounge','Balcony bedroom |','KALLAX','Lobi','Doon')):
+        category='furniture'
+    if key.startswith(('roof','wall')): category='architecture'
+    entry=catalog.setdefault(obj.name,dict(layer=category,source=collection,accuracy='estimated',ranges=[]))
+    entry['ranges'].append([key,start,count])
+
+for obj in layer.objects:
+    if obj.name.startswith("PERFCAB_MF_SCREW"): continue  # omit tiny fasteners in web linework
+    if obj.type not in {'MESH', 'CURVE'}:
+        continue
+    if obj.name.startswith('Lobi | '):
+        sofa.append(obj)
+        continue
+    if obj.name.startswith('Doon 65 | stool'):
+        stools.append(obj)
+        continue
+    group = 'fixed'
+    if obj.name in walls or obj.name in glass:
+        group = 'wall'
+    elif obj.name in roof:
+        group = 'roof'
+    if obj.name=='Ottoman | matching cushion':
+        mod=obj.modifiers.new('Web copy','DECIMATE')
+        mod.ratio=.013
+        layer.update()
+    evaluated = obj.evaluated_get(graph)
+    mesh = evaluated.to_mesh()
+    mesh.calc_loop_triangles()
+    vertices = []
+    for vertex in mesh.vertices:
+        p = evaluated.matrix_world @ vertex.co
+        vertices.append(tuple(round(value, 5) for value in (p.x, p.z, -p.y)))
+    # Keep shared indices so the viewer can trace both sides of each round post.
+    col_dining = any(c.name.startswith('Dining |') for c in obj.users_collection)
+    seating = obj.name.startswith(('Bruce |','Kitchen bin |','GULLSUDARE |','Frame |','VARMBLIXT |','HOVET |','BAGGBODA |','Ottoman |','Shelf support','Corner |')) and any(c.name.startswith('Lounge |') for c in obj.users_collection)
+    if obj.name.startswith('Forti |') or seating or col_dining or obj.name.split('.')[0] in {'Column','Lock collar','Riser'} and any(
+            'monitor and stand' in c.name for c in obj.users_collection):
+        target = bed if obj.name.startswith('Forti |') else lounge if seating else dining if col_dining else posts
+        start = len(target['positions']) // 3
+        target['positions'].extend(x for v in vertices for x in v)
+        name=next(k for k,v in [('bed',bed),('dining',dining),('lounge',lounge),('posts',posts)] if v is target)
+        record(obj,name,len(target['indices']),3*len(mesh.loop_triangles))
+        target['indices'].extend(start+i for t in mesh.loop_triangles for i in t.vertices)
+        evaluated.to_mesh_clear()
+        continue
+    starts={}
+    for triangle in mesh.loop_triangles:
+        material = mesh.materials[triangle.material_index] if mesh.materials else None
+        code = material.name[:2] if material else ''
+        if code not in {f'{i:02}' for i in range(1,28)} or obj.name.startswith(('Structural','Ceiling')):
+            code = '01'
+        starts.setdefault(group+code,len(groups[group+code])//3)
+        groups[group + code].extend(x for index in triangle.vertices for x in vertices[index])
+    for key,start in starts.items():record(obj,key,start,len(groups[key])//3-start)
+    evaluated.to_mesh_clear()
+
+if bed['indices']: groups['bed'] = bed
+if lounge["indices"]: groups["lounge"] = lounge
+if dining['indices']: groups['dining'] = dining
+if posts['indices']:
+    groups['posts'] = posts
+
+# Both stools share one indexed mesh. Simplify only the web copy.
+if stools:
+    first = stools[0]
+    modifier = first.modifiers.new('Browser detail', 'DECIMATE')
+    modifier.ratio = .08
+    layer.update()
+    evaluated = first.evaluated_get(graph)
+    mesh = evaluated.to_mesh()
+    mesh.calc_loop_triangles()
+    groups['doon'] = {
+        'positions': [x for v in mesh.vertices for x in web_point(v.co)],
+        'indices': [i for tri in mesh.loop_triangles for i in tri.vertices],
+        'centers': [web_point(o.matrix_world.translation) for o in stools]
+    }
+    evaluated.to_mesh_clear()
+    first.modifiers.remove(modifier)
+
+
+def upholstery_seams(parts):
+    # The cushion and backrest interpenetrate slightly. Intersect the same
+    # low-poly surfaces that the browser draws to avoid a second, offset seam.
+    segments=[]
+    for side in ('Left','Centre','Right'):
+        seat,seat_faces=parts[side+' cushion']
+        back,back_faces=parts[side+' back']
+        seats=BVHTree.FromPolygons(seat,seat_faces,all_triangles=True)
+        backs=BVHTree.FromPolygons(back,back_faces,all_triangles=True)
+        for i,j in seats.overlap(backs):
+            a=[seat[k] for k in seat_faces[i]]
+            b=[back[k] for k in back_faces[j]]
+            points=[]
+            for source,target in [(a,b),(b,a)]:
+                for start,end in zip(source,source[1:]+source[:1]):
+                    hit=geometry.intersect_ray_tri(*target,end-start,start)
+                    if hit is not None and (hit-start).dot(hit-end)<=1e-9:
+                        points.append(hit)
+            if len(points)<2: continue
+            p=points[0]
+            q=max(points,key=lambda pt:(pt-p).length_squared)
+            if (p-q).length<.000001: continue
+            segments.extend([p,q])
+    return segments
+
+
+# Keep the detailed upholstery in Blender. Use a lighter indexed browser mesh
+# with the same per-part extents, so snapping still follows the supplied sizes.
+if sofa:
+    upholstery={}
+    positions=[]
+    indices=[]
+    for obj in sofa:
+        original=[obj.matrix_world @ Vector(p) for p in obj.bound_box]
+        modifier=None
+        if len(obj.data.polygons)>5000:
+            modifier=obj.modifiers.new('Web upholstery','DECIMATE')
+            modifier.ratio=.0075
+            layer.update()
+        evaluated=obj.evaluated_get(graph)
+        mesh=evaluated.to_mesh()
+        mesh.calc_loop_triangles()
+        offset=len(positions)//3
+        verts=[obj.matrix_world @ v.co for v in mesh.vertices]
+        for axis in range(3):
+            low=min(p[axis] for p in original)
+            size=max(p[axis] for p in original)-low
+            minimum=min(p[axis] for p in verts)
+            span=max(p[axis] for p in verts)-minimum
+            if span>0:
+                for point in verts:
+                    point[axis]=low+(point[axis]-minimum)*size/span
+        if obj.name.endswith((' cushion',' back')):
+            upholstery[obj.name.removeprefix('Lobi | ')]=(verts,[tuple(t.vertices) for t in mesh.loop_triangles])
+        positions.extend(x for p in verts for x in web_point(p))
+        record(obj,'lobi',len(indices),len(mesh.loop_triangles)*3)
+        indices.extend(offset+i for t in mesh.loop_triangles for i in t.vertices)
+        evaluated.to_mesh_clear()
+        if modifier:obj.modifiers.remove(modifier)
+    groups['lobi']={'positions':positions,'indices':indices,'centers':[[0,0,0]]}
+
+    seams=upholstery_seams(upholstery)
+    groups['lobi']['seams']=[x for p in seams for x in web_point(p)]
+
+for i,o in enumerate(stools):
+    record(o,'doon',0,len(groups['doon']['indices']))
+    catalog[o.name]['instance']=i
+groups['catalog']=catalog
+output = Path(__file__).parent / 'public' / 'model.json'
+output.write_text(json.dumps(groups, separators=(',', ':')))

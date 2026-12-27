@@ -1,0 +1,50 @@
+// The wall shell is a closed triangle mesh. Intersect it below the sills
+// so internal doorways remain open while windows block movement.
+export function wallTest(vertices){
+ const segments=[]
+ for(let i=0;i<vertices.length;i+=9){
+  const points=[]
+  for(let j=0;j<9;j+=3){
+   const a=i+j,b=i+(j+3)%9
+   if((vertices[a+1]<.4)===(vertices[b+1]<.4))continue
+   const t=(.4-vertices[a+1])/(vertices[b+1]-vertices[a+1])
+   points.push(vertices[a]+t*(vertices[b]-vertices[a]),vertices[a+2]+t*(vertices[b+2]-vertices[a+2]))
+  }
+  if(points.length===4)segments.push(points)
+ }
+ return (x,z)=>x<.14||x>10.05||z>-.14||z< -10.12||segments.some(([a,b,c,d])=>{
+  const dx=c-a,dz=d-b
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+  return (x-a-t*dx)**2+(z-b-t*dz)**2<.14**2
+ })
+}
+
+// Retain the exporter’s object IDs and triangle ranges without duplicating geometry.
+export function batches(model){
+ const byKey={}
+ for(const [id,{layer,ranges}] of Object.entries(model.catalog)){
+  for(const [key,start,count] of ranges){
+   const groups=byKey[key]??={}
+   const door=/^D0[2-7] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
+   const glazing=key==='wall12'
+   const group=groups[door||layer]??={key,layer,door,glazing,ids:[],runs:[]}
+   group.ids.push(id)
+   group.runs.push([start,count])
+  }
+ }
+ return Object.values(byKey).flatMap(groups=>Object.values(groups).map(batch=>{
+  const src=model[batch.key]
+  if(Object.keys(groups).length===1)return {...batch,data:src}
+  const dst=[],indexed=!!src.indices,values=indexed?src.indices:src
+  const scale=indexed?1:3
+  for(const [start,count] of batch.runs)
+   for(let i=start*scale;i<(start+count)*scale;i++)dst.push(values[i])
+  return {...batch,data:indexed?{...src,indices:dst}:dst}
+ }))
+}
+export function read(key,fallback){
+ try{return JSON.parse(localStorage.getItem('apt.v1.'+key))??fallback}catch{return fallback}
+}
+export function write(key,value){
+ try{localStorage.setItem('apt.v1.'+key,JSON.stringify(value))}catch{}
+}

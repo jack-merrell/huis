@@ -1,0 +1,765 @@
+import { createLinework, surface, furnitureContours } from './linework.js'
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import {wallTest,batches,read,write} from './twin.js'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import './style.css'
+const $=id=>document.getElementById(id)
+const vec=(...args)=>new T.Vector3(...args)
+const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,stencil:true,alpha:true})
+const stillRatio=Math.min(3,Math.max(2,devicePixelRatio))
+renderer.setPixelRatio(stillRatio)
+const scene=new T.Scene()
+const axonometric=new T.OrthographicCamera(-10,10,10,-10,.01,150)
+const interior=new T.PerspectiveCamera(54,1,.04,150)
+let camera=axonometric
+const controls=new OrbitControls(camera,renderer.domElement)
+controls.maxPolarAngle=Math.PI*.492
+controls.minZoom=.35
+controls.maxZoom=15
+controls.zoomToCursor=true
+renderer.localClippingEnabled=true
+const plane=new T.Plane(vec(0,-1,0),1.18)
+const clipping=[plane]
+const parts=[]
+const ink=createLinework(plane)
+scene.add(ink.border)
+// Count oriented boundary crossings on the retained side. Each stencil draw
+// reuses the visible mesh's vertex buffer, including the wall top material.
+function stencilPass(side,operation){
+ return new T.MeshBasicMaterial({
+  side,clippingPlanes:clipping,colorWrite:false,depthWrite:false,depthTest:false,
+  stencilWrite:true,stencilFunc:T.AlwaysStencilFunc,stencilZPass:operation
+ })
+}
+const stencilMaterials=[
+ stencilPass(T.BackSide,T.IncrementWrapStencilOp),
+ stencilPass(T.FrontSide,T.DecrementWrapStencilOp)
+]
+const stencilMeshes=[]
+const cap=new T.Mesh(new T.PlaneGeometry(22,22),new T.MeshBasicMaterial({
+ color:0xf5f4e8,polygonOffset:true,polygonOffsetUnits:2,polygonOffsetFactor:1,side:T.DoubleSide,stencilWrite:true,stencilRef:0,stencilFunc:T.NotEqualStencilFunc
+}))
+cap.renderOrder=-1
+scene.add(cap)
+const center=vec(5.095,0,-4.68)
+const planeAxis=vec(0,0,1)
+
+let mode='iso',measuring=false,points=[],dirty=true
+const contours=[]
+let blocked=()=>true
+function addFurniture({positions,indices,centers,seams},batch){
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geometry.setIndex(indices)
+ const addContour=furnitureContours(geometry,ink.border.material,seams)
+ const material=surface()
+ for(const center of centers){
+  const piece=new T.Mesh(geometry,material)
+  piece.position.fromArray(center)
+  piece.userData.layer=batch.layer
+  piece.userData.ids=batch.key==='doon'?[batch.ids[centers.indexOf(center)]]:batch.ids
+  piece.userData.group='fixed'
+  contours.push(addContour(piece))
+  parts.push(piece)
+  scene.add(piece)
+ }
+}
+// Plan hinge coordinates and signed Y rotations from the exported open leaves.
+const hinges={
+ D02:[2.92841,-4.36,-34], D03:[2.795,-4.19818,32],
+ D04:[3.59754,-3.11,-33], D05:[6.18474,-.21384,32],
+ D06:[6.91786,-4.261405,-31], D07:[5.904675,-8.18617,-84]
+}
+let closed=false,doorPose=0,transition=null
+const swings=Object.entries(hinges).map(([id,[x,z,degrees]])=>{
+ const pivot=new T.Group(),contents=new T.Group()
+ pivot.position.set(x,0,z)
+ contents.position.copy(pivot.position).negate()
+ pivot.add(contents)
+ scene.add(pivot)
+ return {id,pivot,contents,angle:T.MathUtils.degToRad(degrees)}
+})
+function setDoors(next){
+ closed=next
+ $('doors').textContent=closed?'Open doors':'Close doors'
+ clearMeasure()
+ transition={start:performance.now(),from:doorPose,to:+closed,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650}
+}
+$('doors').onclick=()=>setDoors(!closed)
+function animateDoors(){
+ if(!transition)return
+ const {start,from,to,duration}=transition
+ const t=duration?Math.min(1,(performance.now()-start)/duration):1
+ doorPose=T.MathUtils.lerp(from,to,t*t*(3-2*t))
+ for(const {pivot,angle} of swings)pivot.rotation.y=doorPose*angle
+ ink.trace(cap.visible)
+ dirty=true
+ if(t===1)transition=null
+}
+async function load(){
+ const model=await fetch('./model.json').then(r=>r.json())
+ // Preserve the source name as a stable key across layer splits and exports.
+ scene.userData.objects=model.catalog
+ scene.userData.units='m'
+ scene.userData.dimensions={
+  plan:{width:10.19,depth:9.36,height:2.43,source:'floor plan'},
+  'Table | eased edge':{width:1.8,depth:.9,source:'owner confirmed'},
+  'HOVET | mirror':{width:.78,height:1.96,depth:.06,source:'IKEA overall'},
+  'VARMBLIXT | orange ring':{diameter:.30,depth:.11,source:'IKEA overall'}
+ }
+ blocked=wallTest(model.wall01)
+ for(const batch of batches(model)){
+  const {key,data:values,ids,layer}=batch
+  if(values.indices){addFurniture(values,batch);continue}
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(values,3))
+  const material=surface()
+  // Keep the second row of windows behind the balcony faintly visible.
+  if(batch.glazing)Object.assign(material,{transparent:true,opacity:.68,depthWrite:false,side:T.FrontSide})
+  const mesh=new T.Mesh(geo,material)
+  const parent=swings.find(s=>s.id===batch.door)?.contents||scene
+  mesh.userData={ids,layer,door:batch.door}
+  mesh.userData.group=key.slice(0,-2)
+  const isWall=mesh.userData.group==='wall'
+  if(isWall){
+   material.clippingPlanes=clipping
+   for(const pass of stencilMaterials){
+    const mask=new T.Mesh(geo,pass)
+    mask.renderOrder=-2
+    stencilMeshes.push(mask)
+    parent.add(mask)
+   }
+  }
+  // The two interlocking wool colours already define the weave boundaries.
+  if(key==='fixed26'||key==='fixed27')mesh.userData.weave=key==='fixed26'?'dark':'light'
+  else ink.outline(mesh)
+  parent.add(mesh)
+  parts.push(mesh)
+ }
+ applyStyle()
+ updateLayers()
+}
+const presets={iso:2430,plan:1180,fps:2430}
+function resetSection(){
+ $('cutRow').hidden=mode!=='iso'
+ $('follow').checked=mode==='iso'
+ $('height').value=presets[mode]
+ $('tilt').value=0
+ $('bearing').value=0
+ $('roof').checked=mode==='fps'
+ $('section').hidden=mode==='fps'
+}
+// Project the view direction onto the floor so orbit elevation never tilts the cut.
+const viewNormal=vec(0,0,-1)
+function followView(){
+ return mode==='iso' && $('follow').checked && !$('roof').checked
+}
+function cutDirection(){
+ const dx=controls.target.x-camera.position.x,dz=controls.target.z-camera.position.z
+ if(Math.hypot(dx,dz)>1e-7)viewNormal.set(dx,0,dz).normalize()
+ return viewNormal
+}
+function updateLayers(){
+ const height=Number($('height').value)
+ const tilt=T.MathUtils.degToRad(Number($('tilt').value))
+ const bearing=T.MathUtils.degToRad(Number($('bearing').value))
+ const roof=$('roof').checked
+ const auto=followView()
+ const full=!auto && (roof||(height===2430&&!tilt))
+ center.y=height/1000
+ const normal=auto?cutDirection():vec(Math.sin(tilt)*Math.cos(bearing),-Math.cos(tilt),Math.sin(tilt)*Math.sin(bearing))
+ plane.setFromNormalAndCoplanarPoint(normal,center)
+ if(full)plane.set(vec(0,-1,0),3)
+ cap.position.copy(center)
+ cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
+ cap.visible=!full&&(height>0||tilt>0)
+ for(const mesh of stencilMeshes)mesh.visible=cap.visible
+ for(const mesh of parts){
+  if(mesh.userData.group==='roof')mesh.visible=roof
+  if(mesh.userData.group==='wall')mesh.visible=full||cap.visible
+ }
+ for(const mesh of parts){
+  const layer=mesh.userData.layer
+  if(layer!=='architecture')mesh.visible=$(layer).checked
+ }
+ sync()
+ ink.trace(cap.visible)
+ dirty=true
+}
+function editPlane(){
+ $('roof').checked=false
+ clearMeasure()
+ updateLayers()
+}
+$('section').oninput=e=>{
+ if(e.target.type==='number')return
+ if(e.target===$('follow') && $('follow').checked)resetSection()
+ else $('follow').checked=false
+ editPlane()
+}
+$('reset').onclick=()=>{resetSection();editPlane()}
+function line(a,b){
+ const perp=vec(-(b.z-a.z),0,b.x-a.x).normalize().multiplyScalar(.105)
+ const ends=[a,b]
+ for(const p of [a,b]) ends.push(p.clone().sub(perp),p.clone().add(perp))
+ const obj=ink.guide(ends)
+ scene.add(obj)
+ return obj
+}
+function label(text,cls=''){
+ const el=document.createElement('div')
+ el.textContent=text
+ el.className='annotation '+cls
+ $('labels').append(el)
+ return el
+}
+const stage=$('stage')
+let widthPx, heightPx
+function project(p){
+ const v=p.clone().project(camera)
+ return new T.Vector2((v.x+1)*widthPx/2,(1-v.y)*heightPx/2)
+}
+function place(el,p,angle=0){
+ el.style.transform='translate('+p.x+'px,'+p.y+'px) translate(-50%,-50%) rotate('+angle+'rad)'
+}
+const dimensions=[
+ [vec(0,0,.92),vec(10.19,0,.92),'10.19 m'],
+ [vec(-1.12,0,0),vec(-1.12,0,-9.36),'9.36 m']
+].map(([a,b,text])=>({a,b,el:label(text),obj:line(a,b)}))
+const rooms=[['Living room',8,6.55],['Balcony bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63]].map(([text,x,y])=>{
+ const el=label(text,'room')
+ el.dataset.roomId=text.toLowerCase().replaceAll(' ','-')
+ return [el,vec(x,.18,-y)]
+})
+function applyStyle(){
+ const paper=$('paper').value
+ const color=$('ink').value
+ const stroke=Number($('stroke').value)
+ document.documentElement.style.setProperty('--paper',paper)
+ document.documentElement.style.setProperty('--ink',color)
+ $('paperCode').value=paper.toUpperCase()
+ $('inkCode').value=color.toUpperCase()
+ sync()
+ scene.background=new T.Color(paper)
+ cap.material.color.set(paper)
+ for(const mesh of parts){
+  mesh.material.color.set(paper)
+  if(mesh.userData.weave==='dark')mesh.material.color.lerp(new T.Color(color),.59)
+ }
+ ink.setStyle(color,stroke)
+ dirty=true
+}
+$('appearance').oninput=applyStyle
+$('resetStyle').onclick=()=>{
+ for(const id of ['paper','ink','stroke']) $(id).value=$(id).defaultValue
+ applyStyle()
+}
+function draw(){
+ dirty=false
+ camera.updateMatrixWorld()
+ if(followView() && plane.normal.distanceToSquared(cutDirection())>1e-14){
+  updateLayers()
+  dirty=false
+ }
+ for(const refresh of contours)refresh(camera)
+ for(const d of dimensions){
+  const [a,b]=[project(d.a),project(d.b)]
+  let angle=Math.atan2(b.y-a.y,b.x-a.x)
+  if(Math.abs(angle)>Math.PI/2)angle+=Math.PI
+  d.obj.visible=!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&a.distanceTo(b)>100
+  d.el.hidden=!d.obj.visible
+  place(d.el,a.lerp(b,.5),angle)
+ }
+ for(const [el,p] of rooms){
+  el.hidden=!$('names').checked||$('roof').checked||mode==='fps'
+  place(el,project(p))
+ }
+ const perspective=camera.isPerspectiveCamera
+ document.querySelector('.scale').hidden=perspective
+ const focalPixels=heightPx*camera.zoom/(2*Math.tan(T.MathUtils.degToRad(interior.fov)/2))
+ const ppm=perspective?focalPixels/camera.position.distanceTo(controls.target):widthPx*camera.zoom/(camera.right-camera.left)
+ const scale=[5,2,1,.5,.2,.1,.05,.02,.01].find(k=>k*ppm<=110)||.01
+ $('scale').style.width=scale*ppm+'px'
+ $('units').textContent=scale>=1?scale+' m':scale*1000+' mm'
+ if(points.length===2) place(distance,project(points[0]).lerp(project(points[1]),.5))
+ for(const marker of markers){
+  const depth=-marker.position.clone().applyMatrix4(camera.matrixWorldInverse).z
+  marker.scale.setScalar(perspective?5*Math.max(.04,depth)/focalPixels:5/ppm)
+ }
+ instruments()
+ if(grid?.visible){
+  grid.position.set(Math.round(controls.target.x),.012,Math.round(controls.target.z))
+  grid.material.uniforms.zoom.value=camera.zoom
+ }
+ renderer.render(scene,camera)
+}
+function resize(){
+ widthPx=stage.clientWidth
+ heightPx=stage.clientHeight
+ renderer.setSize(widthPx,heightPx)
+ const ratio=widthPx/heightPx
+ if(camera.isPerspectiveCamera){
+  camera.aspect=ratio
+  camera.fov=+$('fov').value
+  camera.updateProjectionMatrix()
+  dirty=true
+  return
+ }
+ const width=mode==='plan'?Math.max(13.6,15.5*ratio):Math.max(16.9,14.5*ratio)
+ camera.left=-width/2
+ camera.right=width/2
+ camera.top=width/ratio/2
+ camera.bottom=-camera.top
+ camera.updateProjectionMatrix()
+ dirty=true
+}
+function setView(next){
+ stop()
+ if(measuring)toggleMeasure()
+ const changed=mode!==next
+ mode=next
+ const fps=mode==='fps',iso=mode==='iso'
+ document.body.classList.toggle('fps',fps)
+ for(const id of ['walk','stick'])$(id).hidden=!fps
+ for(const id of ['orbit','snap'])$(id).hidden=!iso
+ for(const id of ['minus','plus'])$(id).hidden=fps
+ for(const id of ['roof','dims','names','grid','dots'])$(id).parentElement.hidden=fps
+ if(changed||fps){
+  resetSection()
+  $('names').checked=mode==='plan'
+ }
+ camera=fps?interior:axonometric
+ controls.enabled=!fps
+ controls.object=camera
+ controls.target.set(5.16,.78,-4.83)
+ controls.enableRotate=iso
+ controls.mouseButtons.LEFT=iso?T.MOUSE.ROTATE:T.MOUSE.PAN
+ controls.touches.ONE=iso?T.TOUCH.ROTATE:T.TOUCH.PAN
+ camera.zoom=1
+ if(fps){
+  camera.position.set(8.185,+$('eye').value/1000,-5.91)
+  camera.rotation.order='YXZ'
+  camera.lookAt(9.25,1.115,-3.53)
+ }else{
+  camera.position.copy(controls.target).add(iso?vec(-9,16,17):vec(0,22,.0001))
+  controls.update()
+ }
+ resize()
+ updateLayers()
+ updateGrid()
+ document.querySelectorAll('[data-view]').forEach(b=>{
+  b.classList.toggle('active',b.dataset.view===mode)
+  b.setAttribute('aria-pressed',b.dataset.view===mode)
+ })
+}
+const ray=new T.Raycaster()
+const distance=label('','distance')
+const red=new T.MeshBasicMaterial({color:0x252525,depthTest:false})
+const markers=[0,1].map(()=>{const m=new T.Mesh(new T.SphereGeometry(1),red);m.renderOrder=10;scene.add(m);return m})
+const measureLine=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({depthTest:false,color:0x252525}))
+measureLine.renderOrder=9
+scene.add(measureLine)
+function clearMeasure(){
+ points=[]
+ distance.hidden=true
+ markers.forEach(m=>m.visible=false)
+ measureLine.visible=false
+ $('message').textContent='Pick a starting point'
+ dirty=true
+}
+function toggleMeasure(){
+ stop()
+ measuring=!measuring
+ if(measuring && narrow.matches)panel(false)
+ $('measure').setAttribute('aria-pressed',measuring)
+ $('prompt').hidden=!measuring
+ $('view').classList.toggle('measuring',measuring)
+ clearMeasure()
+}
+let down
+$('view').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
+$('view').addEventListener('pointerup',e=>{
+ if(!measuring||!down||e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
+ const rect=stage.getBoundingClientRect()
+ const pointer=new T.Vector2(e.clientX-rect.left,e.clientY-rect.top)
+ ray.setFromCamera({x:pointer.x/widthPx*2-1,y:1-pointer.y/heightPx*2},camera)
+ const hits=ray.intersectObjects(parts.filter(o=>o.visible),false)
+ const wall=h=>h.object.userData.group==='wall'
+ const hit=hits.find(h=>!wall(h)||plane.distanceToPoint(h.point)>=0)
+ // A cut face has no triangles. Detect a solid at the plane by counting
+ // wall entries and exits before the ray crosses the section.
+ const cutPoint=cap.visible&&ray.ray.intersectPlane(plane,vec())
+ if(cutPoint){
+  const limit=cutPoint.distanceTo(ray.ray.origin)
+  let winding=0
+  for(const h of hits){
+   if(h.distance>=limit)break
+   if(wall(h))winding+=Math.sign(h.face.normal.dot(ray.ray.direction))
+  }
+  if(winding&&(!hit||limit<hit.distance)){
+   pick(cutPoint)
+   return
+  }
+ }
+ if(!hit)return
+ const p=hit.point.clone()
+ const vertices=hit.object.geometry.attributes.position
+ let nearest=9
+ for(const i of [hit.face.a,hit.face.b,hit.face.c]){
+  const corner=vec().fromBufferAttribute(vertices,i).applyMatrix4(hit.object.matrixWorld)
+  const d=project(corner).distanceTo(pointer)
+  if(wall(hit)&&plane.distanceToPoint(corner)<0)continue
+  if(d<nearest){nearest=d;p.copy(corner)}
+ }
+ pick(p)
+})
+function pick(p){
+ if(points.length===2)clearMeasure()
+ if(mode==='plan')p.y=1.19
+ const m=markers[points.length]
+ m.visible=true
+ m.position.copy(p)
+ points.push(p)
+ $('message').textContent='Pick the end point'
+ if(points.length===2){
+  measureLine.geometry.dispose()
+  measureLine.geometry=new T.BufferGeometry().setFromPoints(points)
+  measureLine.visible=true
+  distance.hidden=false
+  distance.textContent=Math.round(points[0].distanceTo(p)*1000)+' mm'
+  $('message').textContent=distance.textContent+' · '+(mode==='plan'?'Plan':'3D')
+ }
+ dirty=true
+}
+const narrow=matchMedia('(max-width:800px), (pointer:coarse)')
+const canvas=$('view'),keys=new Set(),stick=$('stick')
+let drag=null,joy=[0,0],snap=null,grid=null
+function panel(open){
+ document.body.classList.toggle('open',open)
+ $('openPanel').setAttribute('aria-expanded',open)
+}
+canvas.ondblclick=()=>{if(document.body.classList.contains('clean'))clean()}
+canvas.addEventListener('pointerdown',()=>{
+ if(document.body.classList.contains('clean')&&narrow.matches)clean()
+})
+function clean(){
+ document.body.classList.toggle('clean')
+ dirty=true
+ if(document.body.classList.contains('clean')&&measuring)toggleMeasure()
+}
+$('clean').onclick=clean
+$('openPanel').onclick=()=>panel(true)
+$('hidePanel').onclick=()=>panel(false)
+narrow.onchange=()=>panel(!narrow.matches)
+panel(!narrow.matches)
+const rows=[...document.querySelectorAll('[data-range]')]
+for(const row of rows){
+ const [id,name,min,max,step,value,unit]=row.dataset.range.split(' ')
+ row.className='row'
+ const title=name.replaceAll('_',' ')
+ const attrs='min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"'
+ row.innerHTML='<label for="'+id+'">'+title+'</label><input type="range" id="'+id+'" '+attrs+'><span><input aria-label="'+title+' in '+unit+'" type="number" '+attrs+'>'+unit+'</span>'
+ const slider=$(id),num=row.querySelector('input[type=number]')
+ num.onkeydown=e=>{if(e.key==='Enter')num.blur()}
+ num.onchange=()=>{
+  if(num.value!=='')slider.value=num.value
+  num.value=slider.value
+  slider.dispatchEvent(new Event('input',{bubbles:true}))
+  sync()
+ }
+}
+function sync(){
+ for(const row of rows){
+  const [s,n]=row.querySelectorAll('input')
+  s.style.setProperty('--fill',(s.value-s.min)/(s.max-s.min)*100+'%')
+  if(document.activeElement!==n)n.value=(+s.value).toFixed(s.step.split('.')[1]?.length||0)
+ }
+ $('section').hidden=$('roof').checked||mode==='fps'
+}
+const prefs=['eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','dims','lighting','equipment','furniture']
+const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
+const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
+function restore(ids,state){
+ for(const id of ids)if(id in state)$(id)[$(id).type==='checkbox'?'checked':'value']=state[id]
+}
+const initial=snapshot(prefs)
+if(narrow.matches)$('hint').textContent='Pad to walk · Drag to look'
+$('remember').checked=read('remember',true)
+if(get('remember')){
+ const saved=read('preferences',{})
+ if(!('dots' in saved)){
+  if(Number(saved.stroke)===.7)delete saved.stroke
+  if(saved.dims===true)delete saved.dims
+ }
+ restore(prefs,saved)
+}
+function persist(){
+ write('remember',get('remember'))
+ write('preferences',get('remember')?snapshot(prefs):{})
+}
+function updateGrid(){
+ const step=+$('grid').value
+ if(!grid){
+  // Sample an aligned floor lattice analytically, without allocating points at every intersection.
+  const material=new T.ShaderMaterial({
+   uniforms:{spacing:{value:1},dots:{value:false},zoom:{value:1},ratio:{value:stillRatio}},
+   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+   vertexShader:`
+    varying vec2 world;
+    void main(){
+     vec4 p=modelMatrix*vec4(position,1.);
+     world=p.xz;
+     gl_Position=projectionMatrix*viewMatrix*p;
+     gl_Position.z=clamp(gl_Position.z,-.99999,.99999);
+    }`,
+   fragmentShader:`
+    varying vec2 world;
+    uniform float spacing,ratio,zoom;
+    uniform bool dots;
+    void main(){
+     vec2 uv=world/spacing;
+     vec2 delta=fract(uv+.5)-.5;
+     mat2 grad=mat2(dFdx(uv),dFdy(uv));
+     vec2 scale=max(fwidth(uv),vec2(.000001));
+     vec2 lines=abs(delta)/scale;
+     float mask=1.-smoothstep(.05,.95,min(lines.x,lines.y));
+     if(dots){
+      vec2 px=abs(inverse(grad)*delta);
+      float size=(spacing>.5?3.:2.)*ratio*mix(.65,1.,smoothstep(1.,2.,zoom));
+      mask=1.-smoothstep(size*.5-.5,size*.5+.5,max(px.x,px.y));
+     }
+     float fade=1.-smoothstep(.28,.8,max(scale.x,scale.y));
+     gl_FragColor=vec4(vec3(dots?.133:.267),mask*fade*(spacing>.5?.17:.075));
+    }`
+  })
+  grid=new T.Mesh(new T.PlaneGeometry(16384,16384),material)
+  grid.rotation.x=-Math.PI/2
+  grid.frustumCulled=false
+  scene.add(grid)
+ }
+ grid.material.uniforms.spacing.value=step||1
+ grid.material.uniforms.dots.value=get('dots')
+ grid.visible=step>0&&mode!=='fps'
+ dirty=true
+}
+$('controls').oninput=e=>{
+ if(e.target.type==='number')return
+ sync()
+ if(mode==='fps'){
+  camera.position.y=+$('eye').value/1000
+  camera.fov=+$('fov').value
+  camera.updateProjectionMatrix()
+ }
+ dirty=true
+}
+$('controls').onchange=persist
+$('resetStyle').addEventListener('click',persist)
+$('settings').onchange=e=>{
+ if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
+ clearMeasure();updateLayers();updateGrid()
+}
+$('defaults').onclick=()=>{
+ restore(prefs,initial);setDoors(false)
+ $('remember').checked=true
+ setView('iso');resetSection();$('names').checked=false
+ applyStyle();updateLayers();persist()
+}
+$('measure').onclick=$('close').onclick=toggleMeasure
+$('clear').onclick=clearMeasure
+$('fit').onclick=()=>setView(mode)
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+ setView(b.dataset.view)
+ if(narrow.matches)panel(false)
+ canvas.focus()
+})
+function stop(){
+ snap=null
+ $('spin').checked=false
+ keys.clear()
+ drag=null
+ releaseStick()
+}
+function spin(next=!get('spin')){
+ if(mode!=='iso')return
+ if(measuring)toggleMeasure()
+ stop()
+ $('spin').checked=next
+}
+$('spin').onchange=()=>spin(get('spin'))
+$('snap').onclick=()=>{
+ if(mode!=='iso')return
+ stop()
+ const a=controls.getAzimuthalAngle(),p=controls.getPolarAngle(),q=Math.PI/4
+ snap={a,p,delta:(Math.round((a-q)/(2*q))*2+1)*q-a,start:performance.now(),radius:camera.position.distanceTo(controls.target)}
+}
+for(const [key,factor] of [['plus',1.24],['minus',1/1.24]])$(key).onclick=()=>{
+ stop()
+ camera.zoom=T.MathUtils.clamp(camera.zoom*factor,controls.minZoom,controls.maxZoom)
+ camera.updateProjectionMatrix()
+ dirty=true
+}
+controls.addEventListener('start',stop)
+controls.addEventListener('change',()=>dirty=true)
+addEventListener('resize',resize)
+const balconyBearing=164
+const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
+$('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
+const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+function tick(){$('clock').textContent=clock.format(new Date())}
+tick();setInterval(tick,1000)
+function instruments(){
+ const v=camera.getWorldDirection(vec())
+ const angle=mode==='plan'?0:T.MathUtils.radToDeg(Math.atan2(v.x,-v.z))
+ const bearing=(angle+balconyBearing+360)%360
+ const deg=n=>String(Math.round(n+360)%360).padStart(3,'0')+'°'
+ $('heading').textContent=deg(bearing)+' '+directions[Math.round(bearing/22.5)%16]
+ $('rose').setAttribute('transform','rotate('+(-bearing)+')')
+ $('az').textContent=deg(angle)
+ $('el').textContent=Math.round(-T.MathUtils.radToDeg(Math.asin(T.MathUtils.clamp(v.y,-1,1))))+'°'
+ $('coords').hidden=!get('xyz')
+ const {x,y,z}=camera.position
+ $('coords').textContent='XYZ '+[x,-z,y].map(n=>Math.round(n*1000)).join(' ')+' mm'
+}
+$('controls').addEventListener('change',e=>{
+ if(e.target.type==='range'||e.target.tagName==='SELECT')e.target.blur()
+})
+const moves=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift']
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase()
+ if(k==='escape'){
+  stop()
+  if(measuring)toggleMeasure()
+  else if(document.body.classList.contains('clean'))clean()
+  else panel(false)
+  document.activeElement.blur()
+  return
+ }
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input:not([type=checkbox]),select,textarea'))return
+ if(mode==='fps'&&moves.includes(k)){
+  e.preventDefault()
+  if(!measuring)keys.add(k)
+  return
+ }
+ if(e.repeat)return
+ if(k==='h')clean()
+ if(k==='r')setView(mode)
+ if(k==='a')spin()
+ if(k==='s')$('snap').click()
+ if(k==='m'){document.body.classList.remove('clean');toggleMeasure()}
+})
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
+addEventListener('blur',stop)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+canvas.addEventListener('pointerdown',e=>{
+ canvas.focus()
+ if(mode!=='fps'||measuring)return
+ canvas.setPointerCapture(e.pointerId)
+ drag=e
+})
+canvas.addEventListener('pointermove',e=>{
+ if(e.pointerId!==drag?.pointerId)return
+ camera.rotation.y-=(e.clientX-drag.clientX)*.004
+ camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-(e.clientY-drag.clientY)*.004,-1.48,1.48)
+ drag=e
+ dirty=true
+})
+canvas.onlostpointercapture=()=>drag=null
+function releaseStick(){
+ joy=[0,0]
+ stick.firstElementChild.style.transform=''
+}
+stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
+stick.onpointermove=e=>{
+ if(!stick.hasPointerCapture(e.pointerId)||measuring)return
+ const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+ const length=Math.max(32,Math.hypot(x,y))
+ joy=[x/length,-y/length]
+ stick.firstElementChild.style.transform='translate('+joy[0]*32+'px,'+(-joy[1]*32)+'px)'
+}
+stick.onlostpointercapture=releaseStick
+function walk(dt){
+ const key=(a,b)=>Number(keys.has(a)||keys.has(b))
+ const f=key('w','arrowup')-key('s','arrowdown')+joy[1],r=key('d','arrowright')-key('a','arrowleft')+joy[0]
+ if(!f&&!r)return
+ const t=camera.rotation.y,pos=camera.position
+ const step=dt*get('pace')*(keys.has('shift')?1.8:1)/Math.max(1,Math.hypot(f,r))
+ const dx=(r*Math.cos(t)-f*Math.sin(t))*step,dz=(-f*Math.cos(t)-r*Math.sin(t))*step
+ const count=Math.ceil(step/.04)
+ for(let i=0;i<count;i++){
+  if(!blocked(pos.x+dx/count,pos.z))pos.x+=dx/count
+  if(!blocked(pos.x,pos.z+dz/count))pos.z+=dz/count
+ }
+ dirty=true
+}
+const bookmarks=read('views',[])
+const fields=['height','tilt','bearing','follow','roof','names','dims','eye','fov']
+function showViews(){
+ $('list').replaceChildren()
+ bookmarks.forEach((v,i)=>{
+  const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button')
+  go.textContent=v.name
+  go.onclick=()=>{
+   setView(v.mode);setDoors(v.closed??false)
+   restore(fields,v.fields)
+   camera.position.fromArray(v.position)
+   camera.zoom=v.zoom
+   if(mode==='fps')camera.quaternion.fromArray(v.orientation)
+   else{controls.target.fromArray(v.target);controls.update()}
+   resize();updateLayers()
+   if(narrow.matches)panel(false)
+   canvas.focus()
+  }
+  remove.textContent='×'
+  remove.setAttribute('aria-label','Delete '+v.name)
+  remove.onclick=()=>{bookmarks.splice(i,1);write('views',bookmarks);showViews()}
+  row.append(go,remove);$('list').append(row)
+ })
+}
+$('save').onsubmit=e=>{
+ e.preventDefault()
+ bookmarks.push({closed,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:snapshot(fields)})
+ $('title').value=''
+ write('views',bookmarks);showViews()
+}
+showViews()
+applyStyle()
+clearMeasure()
+resetSection()
+setView('iso')
+function focusBalcony(){
+ if(location.hash!=='#balcony')return
+ setView('iso')
+ resetSection()
+ $('follow').checked=false
+ controls.target.set(4.25,1.17,-9.82)
+ camera.position.set(-6,8,-29)
+ camera.zoom=(camera.right-camera.left)/Math.max(6.3,4.65*widthPx/heightPx)
+ camera.updateProjectionMatrix()
+ controls.update()
+ updateLayers()
+ panel(false)
+}
+focusBalcony()
+addEventListener('hashchange',focusBalcony)
+load().catch(e=>{$('message').textContent='Model unavailable. Reload to retry.';$('prompt').hidden=false;console.error(e)})
+let last=performance.now()
+renderer.setAnimationLoop(now=>{
+ animateDoors()
+ const dt=T.MathUtils.clamp((now-last)/1000,0,.15)
+ last=now
+ if(mode==='fps')walk(dt)
+ else if(snap){
+  let t=T.MathUtils.clamp((performance.now()-snap.start)/300,0,1)
+  t=t*t*(3-2*t)
+  camera.position.setFromSphericalCoords(snap.radius,T.MathUtils.lerp(snap.p,Math.PI/4,t),snap.a+snap.delta*t).add(controls.target)
+  controls.update()
+  if(t===1)snap=null
+ }else if(get('spin')){
+  controls.autoRotate=true
+  controls.autoRotateSpeed=get('speed')*(get('reverse')?-1:1)
+  controls.update(dt)
+  controls.autoRotate=false
+ }
+ if(dirty)draw()
+})
