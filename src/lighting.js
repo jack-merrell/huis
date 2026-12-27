@@ -1,4 +1,4 @@
-import {skyGradient} from "./sky.js"
+import {skyGradient,createSkyTexture} from "./sky.js"
 import {diagramShader} from './diagram.js'
 import * as T from 'three'
 import SunCalc from 'suncalc'
@@ -184,19 +184,20 @@ export function setupLighting(scene,renderer,bearing,redraw){
  $('lighting').addEventListener('change',()=>{if(!$('lighting').checked&&lampSwitch.checked){lampSwitch.checked=false;syncStyle()}})
  now()
  setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
- function update(){
+ const renderSky=createSkyTexture()
+ function update(paperColor){
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
   const daylight=$('sunlight').checked
   const lamps=$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
-  const key=[daylight,lamps,power,uniforms.diagramMode.value].join()
+  const key=[daylight,lamps,power,style.value].join()
   if(key===previous)return
   previous=key
   const active=daylight||lamps
   const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
-  $('stage').style.background=backdrop?.background??''
+  scene.background=backdrop?renderSky(backdrop):paperColor
   $('instrument').style.color=backdrop?.compass??''
   $('stage').querySelector('.scale').style.color=backdrop?.scale??''
   const elevation=daylight?solar.altitude:-90

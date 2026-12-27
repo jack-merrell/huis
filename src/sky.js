@@ -1,4 +1,4 @@
-import {Color, MathUtils} from 'three'
+import {CanvasTexture, Color, LinearFilter, MathUtils, SRGBColorSpace} from 'three'
 
 // Sun elevation, zenith, middle sky, horizon. Dawn and dusk meet at
 // nautical twilight and again in full daylight, so noon never flips colours.
@@ -26,10 +26,39 @@ export function skyGradient({altitude,heading},daylight){
  })
  const [top,mid,base]=colors.map(c=>'#'+c.getHexString())
  const glow=.14*MathUtils.smoothstep(angle,-10,0)*(1-MathUtils.smoothstep(angle,0,18))
- const wash='radial-gradient(ellipse 75% 48% at '+(morning?'20%':'80%')+' 96%, rgba(255,235,209,'+(daylight?glow:glow*.1)+'), transparent)'
  const contrast=({r,g,b})=>.2126*r+.7152*g+.0722*b<.23?'#f5f4ed':'#152035'
  return {
-  background:wash+', linear-gradient('+top+', '+mid+' 58%, '+base+')',
+  stops:[top,mid,base], glow:daylight?glow:glow*.1, x:morning?.2:.8,
   compass:contrast(colors[0]),scale:contrast(colors[2])
+ }
+}
+
+// Reuse one opaque sky texture across time changes and camera moves.
+export function createSkyTexture(){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=512
+ const ctx=canvas.getContext('2d',{alpha:false})
+ const texture=new CanvasTexture(canvas)
+ texture.colorSpace=SRGBColorSpace
+ texture.generateMipmaps=false
+ texture.minFilter=LinearFilter
+ return ({stops,glow,x})=>{
+  const sky=ctx.createLinearGradient(0,0,0,512)
+  stops.forEach((color,i)=>sky.addColorStop([0,.58,1][i],color))
+  ctx.fillStyle=sky
+  ctx.fillRect(0,0,512,512)
+  if(glow>0){
+   ctx.save()
+   ctx.translate(x*512,.96*512)
+   ctx.scale(.75*512,.48*512)
+   const wash=ctx.createRadialGradient(0,0,0,0,0,1)
+   wash.addColorStop(0,'rgba(255,235,209,'+glow+')')
+   wash.addColorStop(1,'rgba(255,235,209,0)')
+   ctx.fillStyle=wash
+   ctx.fillRect(-1,-1,2,2)
+   ctx.restore()
+  }
+  texture.needsUpdate=true
+  return texture
  }
 }

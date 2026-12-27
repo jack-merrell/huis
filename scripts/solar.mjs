@@ -16,12 +16,13 @@ console.log('Amsterdam sun directions passed')
 
 const sunrise=skyGradient({altitude:0,heading:80},true)
 const sunset=skyGradient({altitude:0,heading:280},true)
-assert.notEqual(sunrise.background,sunset.background)
+assert.notDeepEqual(sunrise.stops,sunset.stops)
 assert.equal(skyGradient(june,true).compass,'#152035')
 assert.equal(skyGradient(june,false).compass,'#f5f4ed')
 assert.equal(skyGradient(at('2026-12-21T00:00'),true).scale,'#f5f4ed')
 for(const altitude of [-18,-12,-6,0,6,18,60,65]){
- const {background}=skyGradient({altitude,heading:160},true)
- assert(!background.includes('NaN'))
+ const {stops,glow}=skyGradient({altitude,heading:160},true)
+ assert(stops.every(c=>/^#[0-9a-f]{6}$/.test(c)))
+ assert(Number.isFinite(glow))
 }
 console.log('Sky transitions and overlay contrast passed')

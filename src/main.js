@@ -8,7 +8,10 @@ import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 const $=id=>document.getElementById(id)
 const vec=(...args)=>new T.Vector3(...args)
-const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,stencil:true,alpha:true})
+// Request an opaque drawing buffer directly. Three creates an alpha channel
+// even with alpha:false, letting the page bleed through antialiased strokes.
+const context=$('view').getContext('webgl2',{antialias:true,stencil:true,alpha:false})
+const renderer=new T.WebGLRenderer({canvas:$('view'),context})
 const stillRatio=Math.min(3,Math.max(2,devicePixelRatio))
 renderer.setPixelRatio(stillRatio)
 const scene=new T.Scene()
@@ -321,7 +324,7 @@ function draw(){
   grid.position.set(Math.round(controls.target.x),.012,Math.round(controls.target.z))
   grid.material.uniforms.zoom.value=camera.zoom
  }
- lights.update()
+ lights.update(paperColor)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  renderer.render(scene,camera)
 }
