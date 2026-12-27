@@ -1,314 +1,50 @@
-name: Blender sync
+name: Blender export
 on:
+  workflow_dispatch:
   push:
     branches: [blender-sync]
+    paths: ['.github/workflows/blender-sync.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  blender:
+  export:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install --quiet bpy==5.3.1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Convert viewer geometry into editable Blender meshes
-        run: |
-          node > parts.json <<'SYNC_EOF'
-          const items=[]
-           const cream=[.88,.86,.81],metal=[.42,.43,.45],copper=[.48,.19,.08],red=[.46,.034,.022]
-           const circle=(x,y,z,r,d=r)=>Array.from({length:32},(_,i)=>{
-            const t=i*Math.PI/16
-            return [x+r*Math.cos(t),y+d*Math.sin(t),z]
-           })
-           function loft(name,color,rows,loop=false){items.push({name,color,rows,loop})}
-           function box(name,c,x,y,z,w,d,h){
-            loft(name,c,[z-h/2,z+h/2].map(a=>[[x-w/2,y-d/2,a],[x+w/2,y-d/2,a],[x+w/2,y+d/2,a],[x-w/2,y+d/2,a]]))
-           }
-           function pipe(name,c,x,y,z,height,r){
-            loft(name,c,[circle(x,y,z,r),circle(x,y,z+height,r)])
-           }
-           // Front faces the hallway (+X).
-           box('Boiler',cream,5660,1820,1490,350,444,732)
-           box('Service cover',cream,5839,1820,1420,8,436,556)
-           box('Controls',metal,5846,1820,1175,8,263,45)
-           box('Display',[.04,.05,.06],5851,1820,1175,4,76,30)
-           box('Label',cream,5848,1660,1660,9,103,310)
-           for(const z of [1525,1730,1790])box('Label stripe',red,5854,1660,z,3,100,10)
-           for(const y of [1740,1910]){
-            pipe('Flue',cream,5650,y,1856,574,59)
-            for(const z of [1860,2110,2375])pipe('Collar',metal,5650,y,z,34,65)
-           }
-           for(let i=0;i<5;i++){
-            const y=1665+72*i,z=325+93*i
-            pipe('Supply',i===2?cream:copper,5650,y,z,1124-z,11)
-            pipe('Coupler',metal,5650,y,1025,45,17)
-            box('Valve',i%2?metal:red,5670,y,1044,45,12,13)
-            box('Return',copper,5564,y,z,172,20,20)
-           }
-           loft('Expansion vessel',metal,[[120,48],[138,101],[180,132],[442,132],[480,96],[505,38]].map(([z,r])=>circle(5720,2010,z,r)))
-           pipe('Vessel seam',metal,5720,2010,299,12,136)
-           pipe('Vessel neck',red,5720,2010,504,72,50)
-           pipe('Vessel supply',copper,5720,2010,576,548,10)
-           for(const x of [5780,5804,5828]){
-            loft('Coiled hose',[.62,.39,.025],Array.from({length:36},(_,i)=>{
-             const a=i*Math.PI/18
-             return circle(0,0,0,9).map(([dx,dr])=>[x+dx,2010+(99+dr)*Math.cos(a),820+(180+dr)*Math.sin(a)])
-            }),true)
-           }
-           // Continuous profiles keep the bowl and seat silhouettes visible at every angle.
-           const oval=([z,r,d])=>circle(5688,928,z,r,d)
-           const ceramic=[.96,.95,.92]
-           loft('WC bowl',ceramic,[[0,120,164],[20,120,164],[170,102,138],[220,112,159],[310,160,222],[365,175,241],[386,175,241],[386,141,198],[345,136,186],[245,73,104],[210,48,58]].map(oval))
-           loft('WC seat',cream,[[394,168,232],[401,175,239],[419,171,236],[425,160,222],[425,112,163],[418,106,157],[395,111,163]].map(oval),true)
-           for(const x of [5588,5788])box('Seat hinge',metal,x,1100,391,20,32,14)
-           pipe('Trap',metal,5688,928,210,4,41)
-           // Small wall basin. A flatter rear edge leaves room for the offset tap.
-           const basinRing=(x,z,w,d)=>circle(0,0,0,1).map(([u,v])=>[
-            x+d*Math.sign(u)*Math.abs(u)**(u<0 ? .33 : .75),392+w*Math.sign(v)*Math.abs(v)**.52,z
-           ])
-           loft('WC hand basin',ceramic,[
-            [5299,679,56,49],[5299,702,102,84],[5301,755,163,136],
-            [5302,799,178,144],[5302,809,176,142],[5303,812,172,139],
-            [5325,812,144,96],[5325,805,139,92],[5325,769,130,86],
-            [5320,724,81,52],[5315,713,33,26]
-           ].map(args=>basinRing(...args)))
-           loft('Basin overflow',[.045,.043,.04],[5231,5238].map(x=>
-            circle(0,0,0,6).map(([u,v])=>[x,392+u,784+v])))
-           pipe('Basin waste',metal,5315,392,713,3,19)
-           pipe('WC drain pipe',cream,5300,392,0,682,20)
-           pipe('Waste collar',cream,5300,392,614,65,31)
-           pipe('Pillar tap',metal,5198,502,812,111,15)
-           pipe('Tap base',metal,5198,502,812,9,23)
-           pipe('Tap knob',metal,5198,502,918,24,22)
-           const spout=Array.from({length:13},(_,i)=>{
-            const a=i*Math.PI/24
-            return circle(0,0,0,9,9).map(([u,v])=>[5198+82*Math.sin(a)+u*Math.sin(a),502-v,872+30*Math.cos(a)+u*Math.cos(a)])
-           })
-           loft('Tap spout',metal,spout)
-          
-           // IKEA PS 2026 406.227.90. Local horizontal runs along the basin wall.
-           const blue=[.064,.184,.326],stone=[.66,.63,.57]
-           box('PS red upright',[.29,.035,.04],5172,304,1374,34,84,208)
-           box('PS stone shelf',stone,5210,392,1276,110,260,12)
-           box('PS stone backing',stone,5163,433,1327,12,176,100)
-           const outline=[[-97,-50],[-78,-78],[-22,-115],[39,-139],[70,-132],[94,-82],
-            [100,-18],[91,54],[58,121],[14,136],[-43,107],[-89,63],[-98,21]]
-           function mirrorRing(x,scale){
-            const points=[]
-            outline.forEach(([y,z],i)=>{
-             const n=outline.length,prev=outline[(i+n-1)%n],next=outline[(i+1)%n]
-             for(let j=0;j<8;j++){
-              const t=j/8,a=(1-t)**2/2,b=t*t/2
-              points.push([x,392+scale*(a*prev[0]+(1-a-b)*y+b*next[0]),
-               1431+scale*(a*prev[1]+(1-a-b)*z+b*next[1])])
-             }
-            })
-            return points
-           }
-           loft('PS blue edge',blue,[mirrorRing(5190,1),mirrorRing(5200,1)])
-           loft('PS mirror',[.61,.75,.81],[mirrorRing(5200,.974),mirrorRing(5202,.974)])
-           for(const y of [378,406])pipe('PS hanging loop',blue,5195,y,1550,84,2)
-           loft('PS loop crown',blue,Array.from({length:17},(_,i)=>{
-            const a=i*Math.PI/16
-            return circle(0,0,0,2).map(([u,v])=>[5195+u,392+(14+v)*Math.cos(a),1634+(14+v)*Math.sin(a)])
-           }))
-          
-           // Chrome holder on the return wall to the left of the basin.
-           const cross=(x,r)=>circle(0,0,0,r).map(([u,v])=>[x,264+u,638+v])
-           loft('Paper roll',cream,[cross(5540,53),cross(5646,53),cross(5646,19),cross(5540,19)],true)
-           loft('Roll spindle',metal,[cross(5527,7),cross(5658,7)])
-           box('Roll bracket',metal,5658,222,638,12,92,12)
-           box('Roll wall plate',metal,5658,186,638,42,10,42)
-           box('Paper tail',cream,5593,317,594,105,1,88)
-          
-          function tile(x,y,z,w,d,h){box('WC tile',[.64,.535,.388],x+w/2,y+d/2,z+h/2,w,d,h)}
-           for(let row=0;row<8;row++){
-            const z=150*row+1
-            for(let i=0;i<4;i++){
-             tile(5150,173+i*301.5,z,8,299.5,148)
-             for(const y of [172.27,1370.16])tile(5159+i*242.5,y,z,240.5,8,148)
-            }
-            tile(6128.94,1082,z,8,287,148)
-           }
-          
-          console.log(JSON.stringify(items))
-          SYNC_EOF
-          python <<'SYNC_EOF'
-          import bpy, bmesh, json
-          from pathlib import Path
-          from mathutils import Vector
-          path = Path('blender/apartment.blend').resolve()
-          bpy.ops.wm.open_mainfile(filepath=str(path),use_scripts=False)
-          D=bpy.data
-          parts=json.loads(Path('parts.json').read_text())
-          assert len(parts)==174
-          old=['CV  Equipment envelope','WC  Pedestal','WC  Pan & seat','WC  Pan & seat | drain','WC  Handbasin','WC  Handbasin | drain','WC  Mixer']
-          for name in old:
-              D.objects.remove(D.objects[name],do_unlink=True)
-          def group(parent,name):
-              col=D.collections.new(name)
-              D.collections[parent].children.link(col)
-              return col
-          boiler=group('09  Furniture | your designs','Services | Boiler')
-          wc=group('09  Furniture | your designs','Services | WC')
-          tiles=group('02  Walls & openings','WC | warm ceramic tiles')
-          materials={}
-          expected={}
-          target=boiler
-          for item in parts:
-              name=item['name']
-              if name=='WC bowl': target=wc
-              if name=='WC tile': target=tiles
-              rows=item['rows']
-              n=len(rows[0])
-              points=[Vector(v)/1000 for row in rows for v in row]
-              center=sum(points,Vector())/len(points)
-              faces=[]
-              for i in range(len(rows) if item['loop'] else len(rows)-1):
-                  a=i*n
-                  b=(i+1)%len(rows)*n
-                  for j in range(n):
-                      k=(j+1)%n
-                      faces.append((a+j,a+k,b+k,b+j))
-              if not item['loop']:
-                  faces += [tuple(reversed(range(n))),tuple(range(len(points)-n,len(points)))]
-              mesh=D.meshes.new(name)
-              mesh.from_pydata([p-center for p in points],[],faces)
-              assert not mesh.validate(), name
-              bm=bmesh.new()
-              bm.from_mesh(mesh)
-              assert all(e.is_manifold for e in bm.edges), name
-              bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-              bm.to_mesh(mesh)
-              bm.free()
-              obj=D.objects.new(name,mesh)
-              obj.location=center
-              target.objects.link(obj)
-              obj['Reference']='Estimated from owner photos'
-              color=tuple(item['color'])
-              if color not in materials:
-                  prefix='08 / ' if target==tiles else 'Services / '
-                  mat=D.materials.new(prefix+name)
-                  mat.diffuse_color=(*color,1)
-                  mat.metallic=1 if name=='PS mirror' else .7 if name in ('Flue','Supply','Service metal') or color==(.42,.43,.45) else 0
-                  mat.roughness=.035 if name=='PS mirror' else .42
-                  mat.use_nodes=True
-                  bsdf=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
-                  for key,value in [('Base Color',mat.diffuse_color),('Roughness',mat.roughness),('Metallic',mat.metallic)]:
-                      bsdf.inputs[key].default_value=value
-                  materials[color]=mat
-              mesh.materials.append(materials[color])
-              expected[obj.name]=[[round(p.x,5),round(p.z,5),round(-p.y,5)] for p in points]
-          bpy.context.view_layer.update()
-          for scene in D.scenes:
-              if scene.name.startswith(('01 ','06 ')):
-                  assert all(name in scene.objects for name in expected),scene.name
-                  print('Verified linked meshes',scene.name,len(expected))
-          bpy.context.preferences.filepaths.save_version=0
-          bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
-          Path('expected.json').write_text(json.dumps(expected))
-          SYNC_EOF
-          python <<'SYNC_EOF'
-          from pathlib import Path
-          def change(file,old,new):
-              p=Path(file)
-              s=p.read_text()
-              assert old in s,old
-              p.write_text(s.replace(old,new,1))
-          p=Path('src/main.js')
-          s=p.read_text()
-          s=s[:s.index('// Hall cupboard and WC.')]+s[s.index('async function load(){'):]
-          p.write_text(s.replace(' addFurniture(...serviceDetails(model))\n','').replace('model.json?format=2','model.json?format=3'))
-          exp='blender/export_model.py'
-          change(exp,"('Audio','Hall | Bosch'","('Services |','Audio','Hall | Bosch'")
-          change(exp,'    # Keep shared indices',"""    # The WC and boiler need indexed silhouettes in the technical drawing.
-              if any(c.name.startswith('Services |') for c in obj.users_collection):
-                  target = groups.setdefault('services',dict(positions=[],indices=[],centers=[[0,0,0]]))
-                  offset = len(target['positions']) // 3
-                  target['positions'].extend(x for v in vertices for x in v)
-                  record(obj,'services',len(target['indices']),3*len(mesh.loop_triangles))
-                  target['indices'].extend(offset+i for t in mesh.loop_triangles for i in t.vertices)
-                  evaluated.to_mesh_clear()
-                  continue
-              # Keep shared indices""")
-          change(exp,'import json','import json\nfrom hashlib import sha256')
-          change(exp,"output.write_text(json.dumps(groups, separators=(',', ':')))", """root = output.parents[1]
-          source = root / 'blender/apartment.blend'
-          if Path(bpy.data.filepath).resolve() != source.resolve():
-              raise RuntimeError('Open the tracked blender/apartment.blend before exporting')
-          output.write_text(json.dumps(groups, separators=(',', ':')))
-          # Pair the saved scene, exporter and output so stale builds fail before deployment.
-          paths = [source, Path(__file__).resolve(), output]
-          lock = {p.relative_to(root).as_posix():sha256(p.read_bytes()).hexdigest() for p in paths}
-          (root / 'blender/model-lock.json').write_text(json.dumps(lock, indent=2) + chr(10))""")
-          change('scripts/check.mjs',"import {readFileSync}", "import './check-model.mjs'\nimport {readFileSync}")
-          change('README.md','Commit the scene and updated export together.', 'Commit the scene, updated export and generated `blender/model-lock.json` together. The tests and Vite check all three files against the exporter. Keep permanent geometry in the Blender scene. Use the Blender export workflow to regenerate from a saved scene when a local Blender installation is unavailable.')
-          SYNC_EOF
-          cat > scripts/check-model.mjs <<'SYNC_EOF'
-          import {createHash} from 'node:crypto'
-          import {readFileSync} from 'node:fs'
-          
-          const lock=JSON.parse(readFileSync('blender/model-lock.json','utf8'))
-          for(const path of ['blender/apartment.blend','blender/export_model.py','public/model.json']){
-           const actual=createHash('sha256').update(readFileSync(path)).digest('hex')
-           if(actual!==lock[path])throw new Error(path+' changed. Regenerate the apartment model and its lock with blender/export_model.py.')
-          }
-          console.log('Verified Blender source and viewer export')
-          SYNC_EOF
-          cat >> scripts/check.mjs <<'SYNC_EOF'
-          
-          for(const name of ['WC bowl','WC seat','PS mirror','Paper roll','WC hand basin','Boiler','Expansion vessel']){
-           const item=model.catalog[name]
-           assert.equal(item?.layer,'equipment',name)
-           assert.equal(item.ranges[0][0],'services',name)
-          }
-          assert.equal(Object.keys(model.catalog).filter(n=>n.startsWith('WC tile')).length,104)
-          assert(!model.catalog['CV  Equipment envelope'])
-          assert(!model.catalog['WC  Pan & seat'])
-          SYNC_EOF
-          test ! -e vite.config.js && test ! -e vite.config.mjs
-          cat > vite.config.mjs <<'SYNC_EOF'
-          import './scripts/check-model.mjs'
-          export default {}
-          SYNC_EOF
-      - name: Reopen saved Blender file and verify fresh export
+          cache: npm
+      - run: python -m pip install --quiet bpy==5.3.1
+      - name: Check committed pair on migration branch
+        if: github.event_name == 'push'
+        run: node scripts/check-model.mjs
+      - name: Open saved scene and export
         run: |
           python -c "import bpy,runpy; bpy.ops.wm.open_mainfile(filepath='$PWD/blender/apartment.blend',use_scripts=False); runpy.run_path('blender/export_model.py')"
-          python <<'SYNC_EOF'
-          import json
-          from pathlib import Path
-          model=json.loads(Path('public/model.json').read_text())
-          expected=json.loads(Path('expected.json').read_text())
-          for name,points in expected.items():
-              entry=model['catalog'][name]
-              tile=name.startswith('WC tile')
-              assert entry['layer']==('architecture' if tile else 'equipment'), name
-              vertices=set()
-              for key,start,count in entry['ranges']:
-                  data=model[key]
-                  assert key==('wall08' if tile else 'services'), (key,name)
-                  xyz=data if tile else data['positions']
-                  for i in range(start,start+count):
-                      j=3*(i if tile else data['indices'][i])
-                      vertices.add(tuple(xyz[j:j+3]))
-              for p in points:
-                  assert tuple(p) in vertices or any(max(abs(a-b) for a,b in zip(p,v))<.00002 for v in vertices), (name,p)
-          print('Verified exported vertices for',len(expected),'meshes')
-          SYNC_EOF
-          npm ci
-          npm test
-          npm run build
-      - name: Save verified pair to migration branch
-        if: github.ref == 'refs/heads/blender-sync'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Verify stale geometry is rejected
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add blender/apartment.blend blender/export_model.py blender/model-lock.json public/model.json src/main.js scripts/check-model.mjs scripts/check.mjs vite.config.mjs README.md
-          git commit -m 'Move services into Blender, export scene and guard model consistency'
-          git push origin HEAD:blender-sync
+          for path in public/model.json blender/apartment.blend blender/export_model.py; do
+            cp "$path" "$RUNNER_TEMP/original"
+            echo ' ' >> "$path"
+            if node scripts/check-model.mjs > "$RUNNER_TEMP/test.log" 2>&1; then exit 1; fi
+            grep -F "$path changed." "$RUNNER_TEMP/test.log"
+            mv "$RUNNER_TEMP/original" "$path"
+          done
+          node scripts/check-model.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-export
+          path: |
+            public/model.json
+            blender/model-lock.json
+          retention-days: 7
