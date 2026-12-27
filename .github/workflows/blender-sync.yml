@@ -1,0 +1,50 @@
+name: Blender export
+on:
+  workflow_dispatch:
+  push:
+    branches: [blender-sync]
+    paths: ['.github/workflows/blender-sync.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: python -m pip install --quiet bpy==5.3.1
+      - name: Check committed pair on migration branch
+        if: github.event_name == 'push'
+        run: node scripts/check-model.mjs
+      - name: Open saved scene and export
+        run: |
+          python -c "import bpy,runpy; bpy.ops.wm.open_mainfile(filepath='$PWD/blender/apartment.blend',use_scripts=False); runpy.run_path('blender/export_model.py')"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Verify stale geometry is rejected
+        run: |
+          for path in public/model.json blender/apartment.blend blender/export_model.py; do
+            cp "$path" "$RUNNER_TEMP/original"
+            echo ' ' >> "$path"
+            if node scripts/check-model.mjs > "$RUNNER_TEMP/test.log" 2>&1; then exit 1; fi
+            grep -F "$path changed." "$RUNNER_TEMP/test.log"
+            mv "$RUNNER_TEMP/original" "$path"
+          done
+          node scripts/check-model.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blender-export
+          path: |
+            public/model.json
+            blender/model-lock.json
+          retention-days: 7

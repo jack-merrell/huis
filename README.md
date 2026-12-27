@@ -36,7 +36,7 @@ npm test
 npm run build
 ```
 
-Commit the scene and updated export together. Blender is optional for web development.
+Commit the scene, updated export and generated `blender/model-lock.json` together. The tests and Vite check all three files against the exporter. Keep permanent geometry in the Blender scene. Use the Blender export workflow to regenerate from a saved scene when a local Blender installation is unavailable. Blender is optional for web development.
 
 ## Finishes
 
