@@ -175,6 +175,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   }
  }
  return {prepare,update,reset(){
+  $('lightStyle').value='diagram'
   $('sunlight').checked=$('lamps').checked=false
   $('power').value=100
   now()
