@@ -1,3 +1,4 @@
+import {diagramShader} from './diagram.js'
 import * as T from 'three'
 import SunCalc from 'suncalc'
 import { DateTime } from 'luxon'
@@ -41,6 +42,12 @@ export function setupLighting(scene,renderer,bearing,redraw){
   return {lamp,power}
  })
  let live=true,time,solar,previous
+ const uniforms={
+  diagramInk:{value:new T.Color()},
+  pixelRatioDiagram:{value:renderer.getPixelRatio()},
+  diagramMode:{value:true}
+ }
+ const compile=diagramShader(uniforms)
  const faces=[]
  function prepare(parts){
   for(const mesh of parts){
@@ -50,6 +57,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
    const lit=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true,
     polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,
     clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
+   lit.onBeforeCompile=compile
    lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
    if(fixture)lit.emissive.set(fixture[3])
@@ -97,6 +105,9 @@ export function setupLighting(scene,renderer,bearing,redraw){
  now()
  setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
  function update(){
+  uniforms.diagramInk.value.set($('ink').value)
+  uniforms.diagramMode.value=$('lightStyle').value==='diagram'
+  uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
   const daylight=$('sunlight').checked
   const lamps=$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100

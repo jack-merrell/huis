@@ -480,7 +480,7 @@ function sync(){
  }
  $('section').hidden=$('roof').checked||mode==='fps'
 }
-const prefs=['eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','dims','lighting','equipment','furniture']
+const prefs=['lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','dims','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
