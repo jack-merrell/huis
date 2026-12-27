@@ -98,3 +98,15 @@ for(const item of Object.values(model.catalog)){
  }
 }
 console.log('Blender colour coverage, russet kitchen and ochre chair passed')
+
+// The surround stays fixed while the panel, beads and lock follow D07.
+for(const part of parts){
+ for(const id of part.ids.filter(id=>id.startsWith('D07  Balcony | '))){
+  const fixed=/\| (jamb|frame|threshold)/.test(id)
+  assert.equal(part.door,fixed?null:'D07',id)
+ }
+}
+const pane=parts.find(p=>p.door==='D07'&&p.glazing)
+const heights=pane.data.filter((_,i)=>i%3===1)
+assert.equal(Math.min(...heights),.43)
+assert.equal(Math.max(...heights),1.953)
