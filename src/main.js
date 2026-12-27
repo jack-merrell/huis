@@ -23,6 +23,7 @@ renderer.localClippingEnabled=true
 const plane=new T.Plane(vec(0,-1,0),1.18)
 const clipping=[plane]
 const parts=[]
+let floorJoints
 const ink=createLinework(plane)
 scene.add(ink.border)
 // Count oriented boundary crossings on the retained side. Each stencil draw
@@ -118,9 +119,12 @@ async function load(){
   const material=surface()
   // Keep the second row of windows behind the balcony faintly visible.
   if(batch.glazing)Object.assign(material,{transparent:true,opacity:.68,depthWrite:false,side:T.FrontSide})
+  // The slope bias used for edge visibility can exceed a 6 mm rug at a
+  // distance. Keep the floor joints depth-tested behind the rug instead.
+  if(ids.some(id=>/^(TIDTABELL|STOCKHOLM)/.test(id)))material.polygonOffsetFactor=0
   const mesh=new T.Mesh(geo,material)
   const parent=swings.find(s=>s.id===batch.door)?.contents||scene
-  mesh.userData={ids,layer,door:batch.door}
+  mesh.userData={ids,layer,door:batch.door,wool:model.catalog[ids[0]].wool}
   mesh.userData.group=key.slice(0,-2)
   const isWall=mesh.userData.group==='wall'
   if(isWall){
@@ -134,7 +138,10 @@ async function load(){
   }
   // The two interlocking wool colours already define the weave boundaries.
   if(key==='fixed26'||key==='fixed27')mesh.userData.weave=key==='fixed26'?'dark':'light'
-  else ink.outline(mesh)
+  else if(key==='floor'){
+   mesh.userData.group='floor'
+   floorJoints=ink.floorFinish(mesh,ids.map(id=>model.catalog[id].finish))
+  }else ink.outline(mesh)
   parent.add(mesh)
   parts.push(mesh)
  }
@@ -176,6 +183,7 @@ function updateLayers(){
  cap.position.copy(center)
  cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
  cap.visible=!full&&(height>0||tilt>0)
+ if(floorJoints)floorJoints.visible=$('joints').checked
  for(const mesh of stencilMeshes)mesh.visible=cap.visible
  for(const mesh of parts){
   if(mesh.userData.group==='roof')mesh.visible=roof
@@ -249,7 +257,7 @@ function applyStyle(){
   mesh.material.color.set(paper)
   if(mesh.userData.weave==='dark')mesh.material.color.lerp(new T.Color(color),.59)
  }
- ink.setStyle(color,stroke)
+ ink.setStyle(color,stroke,paper)
  dirty=true
 }
 $('appearance').oninput=applyStyle
@@ -480,7 +488,7 @@ function sync(){
  }
  $('section').hidden=$('roof').checked||mode==='fps'
 }
-const prefs=['lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','dims','lighting','equipment','furniture']
+const prefs=['lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
@@ -491,6 +499,7 @@ if(narrow.matches)$('hint').textContent='Pad to walk · Drag to look'
 $('remember').checked=read('remember',true)
 if(get('remember')){
  const saved=read('preferences',{})
+ if(!('joints' in saved)&&saved.paper?.toLowerCase()==='#e6e5d5')delete saved.paper
  if(!('dots' in saved)){
   if(Number(saved.stroke)===.7)delete saved.stroke
   if(saved.dims===true)delete saved.dims

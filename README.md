@@ -34,6 +34,14 @@ npm run build
 
 Commit the scene and updated export together. Blender is optional for web development.
 
+## Finishes
+
+The Blender wall colour approximates RAL 9010 Pure white in sRGB (#F1F0EA). Use Blender Material Preview for the procedural pine grain, mottled tiles and wool weave. Solid mode uses matching base colours.
+
+- [floors.py](blender/floors.py) rebuilds the two pine floors and tiled entrance from the stored room footprints. Boards run towards the windows. The 158–159 mm board widths, staggered joints and 300 mm tile grid are estimates from photos. Finished floor height remains zero.
+- [tid.py](blender/tid.py) applies an opaque beige flatweave to the [IKEA TIDTABELL](https://www.ikea.com/nl/en/p/tidtabell-rug-flatwoven-beige-50561852/) at its existing 2000 × 3000 × 6 mm size.
+- In the viewer, **Layers → Floor joints** toggles the seams. Enable sunlight or lamps and select **Lighting → Shaded** for the floor and rug colours. Diagram uses the same geometry in ink and paper.
+
 The remaining Python scripts are historical edits for specific scene revisions. Run them from inside the blender directory on copies of the corresponding scenes. Some require external assets or earlier revisions that are not included. Some measurements are estimates.
 
 ## Lighting

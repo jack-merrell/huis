@@ -23,6 +23,36 @@ const fixtures={
  'Corner | gradient diffuser':[9.94,1.32,-9.19,0xffb078,.72],
  'VARMBLIXT | orange ring':[9.98,1.73,-4.055,0xff891e,.85]
 }
+// A small repeating weave with mipmaps keeps the yarn from shimmering at plan scale.
+function flatweave(geometry, tint){
+ const size=256
+ const pixels=new Uint8Array(size*size*4)
+ let seed=50561852
+ function random(){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  return seed/4294967296-.5
+ }
+ for(let y=0;y<size;y++){
+  const yarn=1+.13*random()
+  for(let x=0;x<size;x++){
+   const k=4*(y*size+x)
+   const fiber=yarn+.095*random()+((x+y)%2 ? .06 : -.06)
+   for(let c=0;c<3;c++)pixels[k+c]=Math.round(255*fiber*tint[c])
+   pixels[k+3]=255
+  }
+ }
+ const tex=new T.DataTexture(pixels,size,size)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.generateMipmaps=true
+ tex.minFilter=T.LinearMipmapLinearFilter
+ tex.magFilter=T.LinearFilter
+ tex.needsUpdate=true
+ const uv=[],pos=geometry.getAttribute('position')
+ for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)*2,pos.getZ(i)*2)
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ return tex
+}
+
 export function setupLighting(scene,renderer,bearing,redraw){
  const sky=new T.HemisphereLight(0xfff9ef,0xbdb8b2,0)
  const sun=new T.DirectionalLight(0xfff4df,0)
@@ -55,9 +85,12 @@ export function setupLighting(scene,renderer,bearing,redraw){
    if(flat.transparent)continue
    mesh.geometry.computeVertexNormals()
    const lit=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true,
-    polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,
+    polygonOffset:true,polygonOffsetFactor:flat.polygonOffsetFactor,polygonOffsetUnits:2,
     clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
    lit.onBeforeCompile=compile
+   // The drawing keeps the paper colour. Shaded uses linear Blender tints.
+   if(mesh.userData.group==='floor')lit.vertexColors=true
+   if(mesh.userData.wool)lit.map=flatweave(mesh.geometry,mesh.userData.wool)
    lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
    if(fixture)lit.emissive.set(fixture[3])

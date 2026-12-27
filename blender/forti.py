@@ -5,7 +5,7 @@ root=pivot('Forti | move bed',(0,6.885,0))
 root['Sizing']='1800 × 2000 mattress. Frame and linens estimated from photograph.'
 oak=mat('Forti | Oak Bianco',(208,172,130))
 linen=mat('Forti | linen',(232,226,210))
-sage=mat('Forti | sage',(110,116,100))
+stone=mat('Forti | stone',(126,120,115))
 for side in [-1,1]:
     box('Forti | side rail',oak,1100,side*921,230,2010,32,185)
     for x in (125,2075):
@@ -33,7 +33,7 @@ def soft(name,m,x,y,w,d,r,levels):
 soft('180 × 200 mattress',linen,1100,0,2000,1800,48,[(307,16),(323,0),(481,0),(497,5),(505,22)])
 for s in (-1,1):
     soft('pillow',linen,378,s*432,500,774,82,[(505,98),(518,44),(554,6),(563,0),(572,6),(612,41),(652,108),(665,155)])
-soft('duvet',sage,1370,0,1470,1800,56,[(505,24),(519,3),(533,0),(551,13),(565,54)])
+soft('duvet',stone,1370,0,1470,1800,56,[(505,24),(519,3),(533,0),(551,13),(565,54)])
 bpy.context.view_layer.update()
 pts=[o.matrix_world@v.co for o in root.children for v in o.data.vertices]
 bounds=[(round(min(a),4),round(max(a),4)) for a in zip(*pts)]

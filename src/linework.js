@@ -25,6 +25,21 @@ function strokes(geometry, material) {
 export function createLinework(plane) {
   const regular = pen()
   const clipped = pen([plane])
+  const joints = pen()
+  function floorFinish(mesh, finishes) {
+    const colors = [], segments = []
+    for (const {tones, palette, joints:lines} of finishes) {
+      for (const tone of tones) {
+        const rgb = palette[tone]
+        colors.push(...rgb,...rgb,...rgb)
+      }
+      segments.push(...lines)
+    }
+    mesh.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    const marks = strokes(new LineSegmentsGeometry().setPositions(segments),joints)
+    mesh.add(marks)
+    return marks
+  }
   // Hard clip the segment, leaving alpha-to-coverage for the stroke itself.
   // Thin screen-space triangles can have undefined distance gradients.
   clipped.fragmentShader=clipped.fragmentShader.replace('#include <clipping_planes_fragment>', `
@@ -32,7 +47,9 @@ export function createLinework(plane) {
       if (dot(vClipPosition,clippingPlanes[0].xyz)>clippingPlanes[0].w) discard;
     #endif
   `)
-  function setStyle(color, width) {
+  function setStyle(color, width, paper) {
+    joints.color.set(color).lerp(new T.Color(paper),.48)
+    joints.linewidth = width*.76
     for (const material of [regular, clipped]) {
       material.color.set(color)
       material.linewidth = width
@@ -101,7 +118,7 @@ export function createLinework(plane) {
     const vertices = points.flatMap(point => point.toArray())
     return strokes(new LineSegmentsGeometry().setPositions(vertices), regular)
   }
-  return { border, outline, trace, setStyle, guide }
+  return { border, outline, floorFinish, trace, setStyle, guide }
 }
 
 // Smooth powder-coated legs and seat rims have few sharp edges. Track the

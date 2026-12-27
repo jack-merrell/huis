@@ -29,3 +29,39 @@ for(const t of [.125,.375,.625,.875]){
 }
 assert(!blocked(5.97,-8.58),'Balcony doorway')
 assert(!Object.keys(model.catalog).some(id=>id.startsWith('Balcony guard |')))
+
+// Compare the new triangle areas with the original traced room footprints.
+// A missing cut piece, reversed winding or a raised floor must fail the build.
+const areas={
+ 'Balcony bedroom | Werkkamer':21.72585,
+ 'Living room | Woonkamer':25.31140,
+ 'Entrance | Entree':10.09672
+}
+let offset=0
+for(const [id,expected] of Object.entries(areas)){
+ const {ranges,finish:{tones,palette,joints}}=model.catalog[id]
+ assert.deepEqual(ranges,[['floor',offset,tones.length*3]])
+ assert(tones.every(t=>palette[t]?.length===3))
+ assert(joints.length>0&&joints.length%6===0)
+ let area=0
+ for(let i=0;i<tones.length;i++){
+  const [a,y,b,c,v,d,e,w,f]=model.floor.slice(3*offset,3*offset+9)
+  assert(y===0&&v===0&&w===0)
+  const size=((b-f)*(c-a)+(d-b)*(e-a))/2
+  assert(size>0,id+' top faces must face up')
+  area+=size
+  offset+=3
+ }
+ assert(Math.abs(area-expected)<.0001,id+' area')
+}
+assert.equal(offset*3,model.floor.length)
+console.log('Floor heights, finishes and coverage passed')
+
+const rug=parts.find(p=>p.ids.includes('TIDTABELL | 200 × 300'))
+assert.equal(rug.ids.length,1)
+assert.equal(rug.glazing,false)
+assert.equal(model.catalog[rug.ids[0]].wool.length,3)
+for(const [axis,mm] of [2000,6,3000].entries()){
+ const coords=rug.data.filter((_,i)=>i%3===axis)
+ assert.equal(Math.round((Math.max(...coords)-Math.min(...coords))*1000),mm)
+}

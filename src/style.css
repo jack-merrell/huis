@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--fg:#212220;--bg:#f8f8f5;--rule:#cecfca;--field:#e7e8e4;--ink:#252943;--paper:#e6e5d5}
+:root{--fg:#222222;--bg:#f8f8f8;--rule:#cfcfcf;--field:#e8e8e8;--ink:#252943;--paper:#f1f0ea}
 body{margin:0;background:var(--paper);color:var(--fg);font:500 11px/1.3 'IBM Plex Mono',monospace;overflow:hidden}
 #stage,canvas,#labels{position:absolute;inset:0}
 canvas{width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
@@ -14,7 +14,7 @@ aside{width:248px;background:rgb(248 248 245/.95);border:1px solid var(--fg);max
 .open aside{display:block}
 button,input,select{font:inherit;color:inherit;min-width:0;border:0;border-radius:0;background:var(--field);height:24px;padding:0 6px}
 button,summary,select,input:not([type=text]){cursor:pointer}
-button:hover,summary:hover{background:#d4d5d0;color:#111}
+button:hover,summary:hover{background:#d5d5d5;color:#111}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #888;outline-offset:-2px}
 header,nav,.tools,.pair,label,.row,#anglesRead,form,#list div,#prompt,#instrument,.scale{display:flex;align-items:center;gap:4px}
 header,summary,nav button,#openPanel,.tools button{text-transform:uppercase;letter-spacing:.08em}
@@ -33,9 +33,9 @@ summary:after{content:'+';float:right}
 details[open] summary:after{content:'−'}
 label,.row,#anglesRead{min-height:27px;justify-content:space-between}
 .row label{width:71px}
-input[type=checkbox]{appearance:none;width:14px;height:14px;border:1px solid #969793;margin:0}
+input[type=checkbox]{appearance:none;width:14px;height:14px;border:1px solid #979797;margin:0}
 input:checked{background:var(--fg);box-shadow:inset 0 0 0 2px var(--bg)}
-input[type=range]{appearance:none;padding:0;flex:1;height:16px;margin:0;background:linear-gradient(to right,var(--fg) var(--fill),#c3c4bf var(--fill)) center/100% 3px no-repeat}
+input[type=range]{appearance:none;padding:0;flex:1;height:16px;margin:0;background:linear-gradient(to right,var(--fg) var(--fill),#c4c4c4 var(--fill)) center/100% 3px no-repeat}
 input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--fg);width:4px;height:13px}
 input[type=range]::-moz-range-thumb{background:var(--fg);width:4px;height:13px;border:0;border-radius:0}
 .row span{display:flex;align-items:center;background:var(--field);width:66px;justify-content:flex-end;padding-right:4px;font-size:10px}
@@ -43,7 +43,7 @@ input[type=number]{width:42px;appearance:textfield;text-align:right;padding:0 3p
 input::-webkit-inner-spin-button{appearance:none}
 input[type=color]{width:30px;padding:0;height:23px;background:transparent}
 label output{margin-left:auto}
-#anglesRead,small{font-size:10px;color:#575954}
+#anglesRead,small{font-size:10px;color:#595959}
 #anglesRead output{color:var(--fg)}
 details>button{width:100%;margin-top:4px}
 #list div{margin-top:4px}

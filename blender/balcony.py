@@ -72,7 +72,7 @@ blue=finish('08 / Balcony | blue grey extrusion',(.089,.198,.235),.45)
 sash=finish('10 / Balcony | inner sash',(.24,.34,.37),.4)
 panel=finish('01 / Balcony | opaque infill',(.78,.78,.74))
 rail=finish('13 / Balcony | handrail',(.42,.062,.046),.45)
-pane=bpy.data.materials['12 / Glazing · sea glass']
+pane=bpy.data.materials['12 / Clear glazing']
 
 # Local u runs across the four bays, inset is positive towards the apartment.
 p=Vector((2.97288,10.14478,0))

@@ -37,7 +37,7 @@ export function diagramShader(uniforms){
      float radius=0.56*pixelRatioDiagram;
      float mark=1.0-smoothstep(radius-0.5,radius+0.5,length(cell));
      float shade=(1.0-exposed)*(1.0-step(0.6,field));
-     outgoingLight=mix(diffuseColor.rgb,diagramInk,max(mark*shade,contour));
+     outgoingLight=mix(diffuse,diagramInk,max(mark*shade,contour));
     }
     #include <opaque_fragment>
    `)

@@ -40,8 +40,51 @@ def record(obj,key,start,count):
     if key.startswith(('roof','wall')): category='architecture'
     entry=catalog.setdefault(obj.name,dict(layer=category,source=collection,accuracy='estimated',ranges=[]))
     entry['ranges'].append([key,start,count])
+    if obj.name.startswith('TIDTABELL |'):
+        entry['wool'] = [round(c,5) for c in obj.active_material.diffuse_color[:3]]
+
+def export_floor(obj):
+    # The unmodified top faces define the finished surface. Ignore underside,
+    # side walls and narrow bevels so each joint gets a single line.
+    mesh = obj.data
+    points = [web_point(obj.matrix_world @ v.co) for v in mesh.vertices]
+    start = len(groups['floor']) // 3
+    colors = []
+    joints = []
+    mesh.calc_loop_triangles()
+    for tri in mesh.loop_triangles:
+        if tri.normal.z < .99:
+            continue
+        groups['floor'].extend(c for i in tri.vertices for c in points[i])
+        colors.append(tri.material_index)
+    # Use only shared, axis-aligned runs. Split T joints at the endpoints
+    # of each board or tile and intersect the spans on opposing sides.
+    runs = defaultdict(lambda: ([], []))
+    for face in mesh.polygons:
+        if face.normal.z < .99:
+            continue
+        loop = [points[i] for i in face.vertices]
+        for a,b in zip(loop[-1:] + loop[:-1],loop):
+            for axis in (0,2):
+                if a[axis] == b[axis]:
+                    lo,hi = a[2-axis],b[2-axis]
+                    runs[axis,a[axis]][lo>hi].append(sorted((lo,hi)))
+    for (axis,k),(forward,back) in runs.items():
+        for a,b in forward:
+            for c,d in back:
+                lo,hi = max(a,c),min(b,d)
+                if hi > lo:
+                    joints.extend([k,0,lo,k,0,hi] if axis==0 else [lo,0,k,hi,0,k])
+    record(obj,'floor',start,len(colors)*3)
+    catalog[obj.name]['finish'] = dict(
+        joints=joints, tones=colors,
+        palette=[[round(c,5) for c in m.diffuse_color[:3]] for m in mesh.materials])
+
 
 for obj in layer.objects:
+    if 'finish_outline' in obj:
+        export_floor(obj)
+        continue
     if obj.name.startswith("PERFCAB_MF_SCREW"): continue  # omit tiny fasteners in web linework
     if obj.type not in {'MESH', 'CURVE'}:
         continue
