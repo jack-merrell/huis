@@ -1,0 +1,124 @@
+import * as T from 'three'
+import SunCalc from 'suncalc'
+import { DateTime } from 'luxon'
+
+const zone='Europe/Amsterdam'
+const $=id=>document.getElementById(id)
+const rad=Math.PI/180
+
+export function solarPosition(time,bearing){
+ // SunCalc measures west from south. Plan up is world -Z.
+ const {altitude,azimuth}=SunCalc.getPosition(time.toJSDate(),52.36,4.93)
+ const heading=(180+azimuth/rad+360)%360
+ const angle=(heading-bearing)*rad
+ return {heading,altitude:altitude/rad,direction:new T.Vector3(
+  Math.sin(angle)*Math.cos(altitude),Math.sin(altitude),-Math.cos(angle)*Math.cos(altitude))}
+}
+
+// Light origins offset from the shades to illuminate the adjacent surfaces.
+const fixtures={
+ 'Opal bulb':[6.29,1.47,-6.64,0xffda9b,1.65],
+ 'GULLSUDARE | paper':[1.1,1.91,-6.535,0xffdfad,2.4],
+ 'Corner | gradient diffuser':[9.94,1.32,-9.19,0xffb078,.72],
+ 'VARMBLIXT | orange ring':[9.98,1.73,-4.055,0xff891e,.85]
+}
+export function setupLighting(scene,renderer,bearing,redraw){
+ const sky=new T.HemisphereLight(0xfff9ef,0xbdb8b2,0)
+ const sun=new T.DirectionalLight(0xfff4df,0)
+ sun.target.position.set(5,1,-5)
+ Object.assign(sun.shadow.camera,{left:-8,right:8,bottom:-8,top:8,near:1,far:36})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.mapSize.set(2048,2048)
+ sun.shadow.normalBias=.009
+ sun.shadow.bias=-.00008
+ sun.castShadow=true
+ scene.add(sun,sun.target,sky)
+ renderer.shadowMap.type=T.PCFShadowMap
+ const bulbs=Object.values(fixtures).map(([x,y,z,color,power])=>{
+  const lamp=new T.PointLight(color,0,3.7,1.7)
+  lamp.position.set(x,y,z)
+  scene.add(lamp)
+  return {lamp,power}
+ })
+ let live=true,time,solar,previous
+ const faces=[]
+ function prepare(parts){
+  for(const mesh of parts){
+   const flat=mesh.material
+   if(flat.transparent)continue
+   mesh.geometry.computeVertexNormals()
+   const lit=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true,
+    polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,
+    clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
+   lit.color=flat.color
+   const fixture=fixtures[mesh.userData.ids[0]]
+   if(fixture)lit.emissive.set(fixture[3])
+   mesh.receiveShadow=true
+   mesh.castShadow=mesh.userData.layer!=='lighting'
+   faces.push({mesh,flat,lit})
+   // Keep a shadow caster when the ceiling is hidden for inspection.
+   if(mesh.userData.group==='roof'){
+    const cover=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}))
+    cover.castShadow=true
+    scene.add(cover)
+   }
+  }
+  previous=null
+  redraw()
+ }
+ function show(t){
+  time=t
+  solar=solarPosition(t,bearing)
+  $('sunDate').value=t.toISODate()
+  $('sunTime').value=t.toFormat('HH:mm')
+  $('minutes').value=t.hour*60+t.minute
+  $('minutes').style.setProperty('--fill',100*$('minutes').value/1439+'%')
+  $('now').setAttribute('aria-pressed',String(live))
+  $('solar').textContent=solar.altitude>0?'AZ '+Math.round(solar.heading)+'°  ALT '+Math.round(solar.altitude)+'°':'Below horizon'
+  sun.position.copy(sun.target.position).addScaledVector(solar.direction,18)
+  previous=null
+  redraw()
+ }
+ function now(){live=true;show(DateTime.now().setZone(zone))}
+ $('now').onclick=now
+ for(const id of ['sunDate','sunTime','minutes']){
+  $(id).oninput=()=>{
+   const m=+$('minutes').value
+   const hhmm=id==='minutes'?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):$('sunTime').value
+   const t=DateTime.fromISO($('sunDate').value+'T'+hhmm,{zone})
+   if(!t.isValid||t.year<1900||t.year>2200)return
+   live=false
+   $('sunlight').checked=true
+   show(t)
+  }
+ }
+ $('lamps').onchange=()=>{if($('lamps').checked)$('lighting').checked=true}
+ $('lighting').addEventListener('change',()=>{if(!$('lighting').checked)$('lamps').checked=false})
+ now()
+ setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
+ function update(){
+  const daylight=$('sunlight').checked
+  const lamps=$('lamps').checked&&$('lighting').checked
+  const power=+$('power').value/100
+  const key=[daylight,lamps,power].join()
+  if(key===previous)return
+  previous=key
+  const active=daylight||lamps
+  const elevation=daylight?solar.altitude:-90
+  const high=T.MathUtils.smoothstep(elevation,-6,18)
+  sky.intensity=active ? .29+high*1.55 : 0
+  sun.intensity=4*T.MathUtils.smoothstep(elevation,0,14)
+  sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
+  renderer.shadowMap.enabled=sun.visible=sun.intensity>0
+  for(const b of bulbs)b.lamp.intensity=lamps?b.power*power:0
+  for(const {mesh,flat,lit} of faces){
+   mesh.material=active?lit:flat
+   lit.emissiveIntensity=lamps?power:0
+  }
+ }
+ return {prepare,update,reset(){
+  $('sunlight').checked=$('lamps').checked=false
+  $('power').value=100
+  now()
+ }}
+}

@@ -1,3 +1,4 @@
+import {setupLighting} from './lighting.js'
 import { createLinework, surface, furnitureContours } from './linework.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -137,6 +138,7 @@ async function load(){
   parent.add(mesh)
   parts.push(mesh)
  }
+ lights.prepare(parts)
  applyStyle()
  updateLayers()
 }
@@ -292,6 +294,7 @@ function draw(){
   grid.position.set(Math.round(controls.target.x),.012,Math.round(controls.target.z))
   grid.material.uniforms.zoom.value=camera.zoom
  }
+ lights.update()
  renderer.render(scene,camera)
 }
 function resize(){
@@ -560,7 +563,7 @@ $('settings').onchange=e=>{
  clearMeasure();updateLayers();updateGrid()
 }
 $('defaults').onclick=()=>{
- restore(prefs,initial);setDoors(false)
+ lights.reset();restore(prefs,initial);setDoors(false)
  $('remember').checked=true
  setView('iso');resetSection();$('names').checked=false
  applyStyle();updateLayers();persist()
@@ -603,6 +606,7 @@ controls.addEventListener('start',stop)
 controls.addEventListener('change',()=>dirty=true)
 addEventListener('resize',resize)
 const balconyBearing=164
+const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true})
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})

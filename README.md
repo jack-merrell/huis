@@ -35,3 +35,7 @@ npm run build
 Commit the scene and updated export together. Blender is optional for web development.
 
 The remaining Python scripts are historical edits for specific scene revisions. Run them from inside the blender directory on copies of the corresponding scenes. Some require external assets or earlier revisions that are not included. Some measurements are estimates.
+
+## Lighting
+
+[Lighting controls](src/lighting.js) use Amsterdam local time, including daylight saving, and a 164° plan bearing. Now follows the clock. Editing the date or time pauses live updates and enables sunlight. Turn off sunlight and interior lamps to restore the drawing view. The ceiling continues casting shadows in section views. The four fixture lights are approximate, with no photometric calibration or indirect light simulation.

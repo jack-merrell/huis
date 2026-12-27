@@ -27,7 +27,8 @@ export function batches(model){
    const groups=byKey[key]??={}
    const door=/^D0[2-7] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
    const glazing=key==='wall12'
-   const group=groups[door||layer]??={key,layer,door,glazing,ids:[],runs:[]}
+   const emitter=/^(Opal bulb|GULLSUDARE \| paper|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
+   const group=groups[emitter?id:door||layer]??={key,layer,door,glazing,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }
