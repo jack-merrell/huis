@@ -1,4 +1,4 @@
-"""Run blender -b apartment.blend -P export_model.py from the viewer folder."""
+"""From the repo root run blender -b blender/apartment.blend -P blender/export_model.py."""
 from pathlib import Path
 from collections import defaultdict
 import json
@@ -183,5 +183,5 @@ for i,o in enumerate(stools):
     record(o,'doon',0,len(groups['doon']['indices']))
     catalog[o.name]['instance']=i
 groups['catalog']=catalog
-output = Path(__file__).parent / 'public' / 'model.json'
+output = Path(__file__).resolve().parents[1] / 'public' / 'model.json'
 output.write_text(json.dumps(groups, separators=(',', ':')))

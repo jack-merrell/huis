@@ -13,8 +13,25 @@ npm run dev
 
 Run `npm test` to check the model and `npm run build` to create the static site in `dist/`. Use `npm run preview` to serve that build locally.
 
-## Model
+## Project layout
 
-The editable scene is tracked as `apartment.blend` (Blender 5.3). After edits, commit the scene and its updated export together. The viewer loads `public/model.json` directly. Blender is optional. To replace the model from a compatible apartment scene, run `blender -b apartment.blend -P export_model.py` from the repository root.
+- [src/main.js](src/main.js) sets up the Three.js scene, camera, controls and rendering loop.
+- [src/linework.js](src/linework.js) draws outlines. [src/twin.js](src/twin.js) handles model batches, collisions and preferences.
+- [src/style.css](src/style.css) styles the controls defined in [index.html](index.html).
+- [public/model.json](public/model.json) contains the geometry loaded by the viewer.
+- [blender/](blender/) contains the editable scene, exporter and modelling scripts.
+- [scripts/](scripts/) contains Node.js checks and diagnostics. Run them from the repository root.
 
-The other Python files are incremental Blender edits for specific scene revisions. They require the corresponding source scenes and in some cases external assets, which are not included. Run edits on copies as they save files in the working directory. Some measurements are estimates.
+## Updating the model
+
+Open [blender/apartment.blend](blender/apartment.blend) in Blender 5.3. After saving edits, run these commands from the repository root.
+
+```sh
+blender -b blender/apartment.blend -P blender/export_model.py
+npm test
+npm run build
+```
+
+Commit the scene and updated export together. Blender is optional for web development.
+
+The remaining Python scripts are historical edits for specific scene revisions. Run them from inside the blender directory on copies of the corresponding scenes. Some require external assets or earlier revisions that are not included. Some measurements are estimates.

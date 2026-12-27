@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {wallTest,batches} from './twin.js'
+import {wallTest,batches} from '../src/twin.js'
 
 const model=JSON.parse(readFileSync('public/model.json'))
 const parts=batches(model)
