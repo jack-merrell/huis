@@ -172,11 +172,87 @@ function serviceDetails(model){
  loft('WC seat',cream,[[394,168,232],[401,175,239],[419,171,236],[425,160,222],[425,112,163],[418,106,157],[395,111,163]].map(oval),true)
  for(const x of [5588,5788])box('Seat hinge',metal,x,1100,391,20,32,14)
  pipe('Trap',metal,5688,928,210,4,41)
- // Provisional wall mirror centred on the hand basin.
- box('WC mirror backing',metal,5159,392,1430,16,360,580)
- box('WC mirror face',[.53,.61,.66],5170,392,1430,6,346,566)
+ // Small wall basin. A flatter rear edge leaves room for the offset tap.
+ const basinRing=(x,z,w,d)=>circle(0,0,0,1).map(([u,v])=>[
+  x+d*Math.sign(u)*Math.abs(u)**(u<0 ? .33 : .75),392+w*Math.sign(v)*Math.abs(v)**.52,z
+ ])
+ loft('WC hand basin',ceramic,[
+  [5299,679,56,49],[5299,702,102,84],[5301,755,163,136],
+  [5302,799,178,144],[5302,809,176,142],[5303,812,172,139],
+  [5325,812,144,96],[5325,805,139,92],[5325,769,130,86],
+  [5320,724,81,52],[5315,713,33,26]
+ ].map(args=>basinRing(...args)))
+ loft('Basin overflow',[.045,.043,.04],[5231,5238].map(x=>
+  circle(0,0,0,6).map(([u,v])=>[x,392+u,784+v])))
+ pipe('Basin waste',metal,5315,392,713,3,19)
+ pipe('WC drain pipe',cream,5300,392,0,682,20)
+ pipe('Waste collar',cream,5300,392,614,65,31)
+ pipe('Pillar tap',metal,5198,502,812,111,15)
+ pipe('Tap base',metal,5198,502,812,9,23)
+ pipe('Tap knob',metal,5198,502,918,24,22)
+ const spout=Array.from({length:13},(_,i)=>{
+  const a=i*Math.PI/24
+  return circle(0,0,0,9,9).map(([u,v])=>[5198+82*Math.sin(a)+u*Math.sin(a),502-v,872+30*Math.cos(a)+u*Math.cos(a)])
+ })
+ loft('Tap spout',metal,spout)
+
+ // IKEA PS 2026 406.227.90. Local horizontal runs along the basin wall.
+ const blue=[.064,.184,.326],stone=[.66,.63,.57]
+ box('PS red upright',[.29,.035,.04],5172,304,1374,34,84,208)
+ box('PS stone shelf',stone,5210,392,1276,110,260,12)
+ box('PS stone backing',stone,5163,433,1327,12,176,100)
+ const outline=[[-97,-50],[-78,-78],[-22,-115],[39,-139],[70,-132],[94,-82],
+  [100,-18],[91,54],[58,121],[14,136],[-43,107],[-89,63],[-98,21]]
+ function mirrorRing(x,scale){
+  const points=[]
+  outline.forEach(([y,z],i)=>{
+   const n=outline.length,prev=outline[(i+n-1)%n],next=outline[(i+1)%n]
+   for(let j=0;j<8;j++){
+    const t=j/8,a=(1-t)**2/2,b=t*t/2
+    points.push([x,392+scale*(a*prev[0]+(1-a-b)*y+b*next[0]),
+     1431+scale*(a*prev[1]+(1-a-b)*z+b*next[1])])
+   }
+  })
+  return points
+ }
+ loft('PS blue edge',blue,[mirrorRing(5190,1),mirrorRing(5200,1)])
+ loft('PS mirror',[.61,.75,.81],[mirrorRing(5200,.974),mirrorRing(5202,.974)])
+ for(const y of [378,406])pipe('PS hanging loop',blue,5195,y,1550,84,2)
+ loft('PS loop crown',blue,Array.from({length:17},(_,i)=>{
+  const a=i*Math.PI/16
+  return circle(0,0,0,2).map(([u,v])=>[5195+u,392+(14+v)*Math.cos(a),1634+(14+v)*Math.sin(a)])
+ }))
+
+ // Chrome holder on the return wall to the left of the basin.
+ const cross=(x,r)=>circle(0,0,0,r).map(([u,v])=>[x,264+u,638+v])
+ loft('Paper roll',cream,[cross(5540,53),cross(5646,53),cross(5646,19),cross(5540,19)],true)
+ loft('Roll spindle',metal,[cross(5527,7),cross(5658,7)])
+ box('Roll bracket',metal,5658,222,638,12,92,12)
+ box('Roll wall plate',metal,5658,186,638,42,10,42)
+ box('Paper tail',cream,5593,317,594,105,1,88)
+ // Tile solids join the clipped architecture batch. Keep the doorway clear.
+ const wall=model.wall08,start=wall.length/3
+ function tile(x,y,z,w,d,h){
+  const corners=Array.from({length:8},(_,i)=>[
+   (x+(i&1?w:0))/1000,(z+(i&4?h:0))/1000,-(y+(i&2?d:0))/1000
+  ])
+  for(const [a,b,c,d] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[1,3,7,5],[3,2,6,7],[2,0,4,6]]){
+   wall.push(...corners[a],...corners[b],...corners[c],...corners[a],...corners[c],...corners[d])
+  }
+ }
+ for(let row=0;row<8;row++){
+  const z=150*row+1
+  for(let i=0;i<4;i++){
+   tile(5150,173+i*301.5,z,8,299.5,148)
+   for(const y of [172.27,1370.16])tile(5159+i*242.5,y,z,240.5,8,148)
+  }
+  tile(6128.94,1082,z,8,287,148)
+ }
+ const count=wall.length/3-start
+ model.catalog['WC | warm ceramic tiles']={layer:'architecture',source:'WC photo',accuracy:'estimated',
+  ranges:[['wall08',start,count]],tints:{wall08:[[count,.64,.535,.388]]}}
  // Remove obsolete triangles and rebase remaining ranges in each affected batch.
- for(const id of ['CV  Equipment envelope','WC  Pedestal','WC  Pan & seat','WC  Pan & seat | drain']){
+ for(const id of ['CV  Equipment envelope','WC  Pedestal','WC  Pan & seat','WC  Pan & seat | drain','WC  Handbasin','WC  Handbasin | drain','WC  Mixer']){
   const entry=model.catalog[id]
   if(!entry)continue
   for(const [key,start,count] of entry.ranges){
