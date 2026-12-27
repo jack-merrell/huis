@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Apartment in 3D</title>  <script type="module" crossorigin src="/assets/index-DuBmFNEG.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Cc8IoXKA.css">
+</head>
+<body>
+<main id="stage">
+<canvas id="view" tabindex="0" aria-label="Apartment model"></canvas><div id="labels"></div>
+<div id="instrument">
+<svg viewBox="-40 -40 80 80" width="76" height="76" aria-hidden="true">
+<g id="rose"><g id="ticks"></g><text y="-28" text-anchor="middle">N</text>
+<path d="M0 -22L6 5 0 2 -6 5Z"/><path d="M0 21L5 6 0 4 -5 6Z" stroke="currentColor" fill="none"/></g>
+<path d="M-2 -40h4l-2 4z"/></svg>
+<div><strong id="heading"></strong><div>AMS <time id="clock"></time></div><div id="coords" hidden></div></div>
+</div>
+<footer class="scale"><div id="scale"></div><span id="units"></span></footer>
+<div id="stick" hidden aria-label="Walk"><b></b></div>
+<div id="prompt" hidden><span id="message" role="status"></span><button id="clear" aria-label="Clear measurement">↺</button><button id="close" aria-label="Exit measure">×</button></div>
+</main>
+<button id="openPanel" aria-controls="controls" aria-expanded="false">Controls ＋</button>
+<aside id="controls" aria-label="Viewer controls">
+<header><span>Apartment</span><button id="hidePanel" title="Collapse controls" aria-label="Collapse controls">−</button></header>
+<nav><button data-view="iso">3D</button><button data-view="plan">Plan</button><button data-view="fps">FPS</button></nav>
+<details open id="camera"><summary>Camera</summary>
+<div class="pair"><button id="fit" title="Reset camera (R)">Reset ↺</button><button id="snap" title="Snap to diagonal (S)">Snap 45°</button></div>
+<div id="orbit">
+<label>Auto rotate<input id="spin" type="checkbox"></label>
+<div data-range="speed Speed 0.25 2 0.25 1 ×"></div>
+</div>
+<div id="walk" hidden>
+<div data-range="eye Eye_height 1200 2000 10 1650 mm"></div>
+<div data-range="pace Walk_speed 0.4 3 0.1 1.2 m/s"></div>
+<div data-range="fov Field_of_view 45 95 1 70 °"></div>
+<small id="hint">WASD / arrows · Drag to look</small>
+</div>
+<div id="anglesRead">AZ <output id="az"></output> EL <output id="el"></output></div>
+</details>
+<details id="section" open><summary>Section</summary>
+<label id="cutRow">Auto cut<input id="follow" type="checkbox" checked></label>
+<div data-range="height Height 0 2430 1 2430 mm"></div>
+<div data-range="tilt Tilt 0 90 1 0 °"></div>
+<div data-range="bearing Direction 0 359 1 0 °"></div>
+<button id="reset">Reset section ↺</button>
+</details>
+<details id="appearance"><summary>Linework</summary>
+<label>Paper<output id="paperCode"></output><input type="color" id="paper" value="#e6e5d5"></label>
+<label>Ink<output id="inkCode"></output><input type="color" id="ink" value="#252943"></label>
+<div data-range="stroke Stroke 0.35 2 0.05 0.50 px"></div>
+<button id="resetStyle">Reset linework ↺</button></details>
+<details id="settings"><summary>Layers</summary>
+<label>Ceiling<input id="roof" type="checkbox"></label>
+<label>Furniture<input id="furniture" type="checkbox" checked></label>
+<label>Lighting<input id="lighting" type="checkbox" checked></label>
+<label>Equipment<input id="equipment" type="checkbox" checked></label>
+<label>Dimensions<input id="dims" type="checkbox"></label>
+<label>Room names<input id="names" type="checkbox"></label>
+<label>Grid<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
+<label>Dot grid<input type="checkbox" id="dots"></label>
+</details>
+<details id="views"><summary>Saved views</summary>
+<form id="save"><input id="title" placeholder="View name" maxlength="30" aria-label="View name"><button>Save +</button></form><div id="list"></div>
+</details>
+<details><summary>Settings</summary>
+<label>Coordinates<input type="checkbox" id="xyz"></label>
+<label>Reverse spin<input type="checkbox" id="reverse"></label>
+<label>Remember settings<input type="checkbox" id="remember" checked></label>
+<button id="defaults">Restore defaults ↺</button><button id="clean">Hide interface · H</button>
+</details>
+<div class="pair" style="padding:6px 8px;border-top:1px solid var(--rule)"><button id="doors">Close doors</button></div>
+<div class="tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="measure" aria-pressed="false">Measure</button></div>
+</aside></body></html>
