@@ -91,6 +91,18 @@ export function setupLighting(scene,renderer,bearing,redraw){
    // The drawing keeps the paper colour. Shaded uses linear Blender tints.
    if(mesh.userData.group==='floor')lit.vertexColors=true
    if(mesh.userData.wool)lit.map=flatweave(mesh.geometry,mesh.userData.wool)
+   if(mesh.userData.textile){
+    const g=mesh.geometry, pos=g.getAttribute('position'), uv=[]
+    g.computeBoundingBox()
+    const {min,max}=g.boundingBox
+    for(let i=0;i<pos.count;i++){
+     uv.push((pos.getX(i)-min.x)/(max.x-min.x),(pos.getZ(i)-min.z)/(max.z-min.z))
+    }
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    lit.map=new T.TextureLoader().load('./'+mesh.userData.textile,redraw)
+    lit.map.colorSpace=T.SRGBColorSpace
+    lit.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+   }
    lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
    if(fixture)lit.emissive.set(fixture[3])

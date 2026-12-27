@@ -9,7 +9,7 @@ import random
 import bpy
 from mathutils import Vector
 
-ROOMS = ('Balcony bedroom | Werkkamer', 'Living room | Woonkamer')
+ROOMS = ('Balcony bedroom | Werkkamer', 'Living room | Woonkamer', 'Front bedroom | Slaapkamer')
 PITCH = .16
 TONES = ('D2A16E', 'E3BC8F', 'DAAF80', 'ECCDA5', 'C28D60')
 

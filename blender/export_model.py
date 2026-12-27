@@ -40,6 +40,8 @@ def record(obj,key,start,count):
     if key.startswith(('roof','wall')): category='architecture'
     entry=catalog.setdefault(obj.name,dict(layer=category,source=collection,accuracy='estimated',ranges=[]))
     entry['ranges'].append([key,start,count])
+    if obj.name.startswith('TESAMMANS |'):
+        entry['textile'] = 'tesammans.png'
     if obj.name.startswith('TIDTABELL |'):
         entry['wool'] = [round(c,5) for c in obj.active_material.diffuse_color[:3]]
 

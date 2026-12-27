@@ -121,10 +121,10 @@ async function load(){
   if(batch.glazing)Object.assign(material,{transparent:true,opacity:.68,depthWrite:false,side:T.FrontSide})
   // The slope bias used for edge visibility can exceed a 6 mm rug at a
   // distance. Keep the floor joints depth-tested behind the rug instead.
-  if(ids.some(id=>/^(TIDTABELL|STOCKHOLM)/.test(id)))material.polygonOffsetFactor=0
+  if(ids.some(id=>/^(TIDTABELL|TESAMMANS|STOCKHOLM)/.test(id)))material.polygonOffsetFactor=0
   const mesh=new T.Mesh(geo,material)
   const parent=swings.find(s=>s.id===batch.door)?.contents||scene
-  mesh.userData={ids,layer,door:batch.door,wool:model.catalog[ids[0]].wool}
+  mesh.userData={ids,layer,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
   mesh.userData.group=key.slice(0,-2)
   const isWall=mesh.userData.group==='wall'
   if(isWall){

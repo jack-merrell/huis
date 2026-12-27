@@ -35,6 +35,7 @@ assert(!Object.keys(model.catalog).some(id=>id.startsWith('Balcony guard |')))
 const areas={
  'Balcony bedroom | Werkkamer':21.72585,
  'Living room | Woonkamer':25.31140,
+ 'Front bedroom | Slaapkamer':11.76630,
  'Entrance | Entree':10.09672
 }
 let offset=0
@@ -64,4 +65,12 @@ assert.equal(model.catalog[rug.ids[0]].wool.length,3)
 for(const [axis,mm] of [2000,6,3000].entries()){
  const coords=rug.data.filter((_,i)=>i%3===axis)
  assert.equal(Math.round((Math.max(...coords)-Math.min(...coords))*1000),mm)
+}
+
+const tesammans=parts.find(p=>p.ids.includes('TESAMMANS | 155 × 220'))
+assert.equal(tesammans.ids.length,1)
+assert.equal(tesammans.layer,'furniture')
+for(const [axis,bounds] of [[590,2140],[0,6],[-3255,-1055]].entries()){
+ const coords=tesammans.data.filter((_,i)=>i%3===axis)
+ assert.deepEqual([Math.min(...coords),Math.max(...coords)].map(v=>Math.round(v*1000)),bounds)
 }
