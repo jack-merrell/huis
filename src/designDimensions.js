@@ -156,3 +156,21 @@ export function drawBooks(enabled,camera,width,height,gap){
  if(front.distanceTo(right)>8)lines+=dimension(right,front,new Vector2(1,0),'220')
  bookSvg.innerHTML=lines
 }
+
+const worktopSvg=svg.cloneNode(false)
+worktopSvg.setAttribute('aria-label','Kitchen worktop dimensions in millimetres')
+svg.after(worktopSvg)
+export function drawWorktop(enabled,camera,width,height,gap){
+ if(!enabled){worktopSvg.replaceChildren();return}
+ const project=(x,y,z)=>{
+  const v=new Vector3(x,y-gap,z).project(camera)
+  return new Vector2((1+v.x)*width/2,(1-v.y)*height/2)
+ }
+ const a=project(8,.895,-1.07),b=project(8,.895,-2.57)
+ const back=project(7.6,.895,-2.57),foot=project(8,0,-1.07)
+ let lines=''
+ if(a.distanceTo(b)>50)lines+=dimension(a,b,new Vector2(0,-1),'1500 mm')
+ if(b.distanceTo(back)>15)lines+=dimension(b,back,new Vector2(1,0),'400')
+ if(a.distanceTo(foot)>50)lines+=dimension(a,foot,new Vector2(-1,0),'895')
+ worktopSvg.innerHTML=lines
+}

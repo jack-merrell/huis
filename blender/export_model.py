@@ -16,6 +16,7 @@ layer.layer_collection.children['DESIGNS | 01 Hall cupboard'].children['Accessor
 desk = layer.layer_collection.children['DESIGNS | 02 Bedroom desk']
 desk.exclude = False
 layer.layer_collection.children['DESIGNS | 03 Dining bookshelf'].exclude = False
+layer.layer_collection.children['DESIGNS | 04 Kitchen worktop'].exclude = False
 desk.children['Accessories | Bedroom desk'].exclude = False
 layer.update()
 graph = bpy.context.evaluated_depsgraph_get()
@@ -50,6 +51,7 @@ def record(obj,key,start,count,slots=None):
     if collection=='DESIGNS | 02 Bedroom desk': category='deskDrawers' if obj.name.startswith('Desk | Drawer ') and not obj.name.startswith('Desk | Drawer deck') else 'bedroomDesk'
     if collection=='Accessories | Bedroom desk': category='deskAccessories'
     if collection=='DESIGNS | 03 Dining bookshelf': category='bookshelf'
+    if collection=='DESIGNS | 04 Kitchen worktop': category='kitchenWorktop'
     entry=catalog.setdefault(obj.name,dict(layer=category,source=collection,accuracy='estimated',ranges=[]))
     if category=='hallCabinet' and 'tier' in obj:
         entry['hinge']=dict(origin=web_point(obj.matrix_world.translation),sign=obj['hinge_sign'],tier=obj['tier'])

@@ -1,4 +1,4 @@
-import {drawDesign,drawDesk,drawBooks} from './designDimensions.js'
+import {drawDesign,drawDesk,drawBooks,drawWorktop} from './designDimensions.js'
 import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
@@ -421,6 +421,7 @@ function draw(){
  for(const refresh of contours)refresh(camera)
  drawDesk($('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
  drawBooks($('bookshelf').checked&&$('bookDims').checked,camera,widthPx,heightPx,separation())
+ drawWorktop($('kitchenWorktop').checked&&$('worktopDims').checked,camera,widthPx,heightPx,separation())
  drawDesign($('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
  for(const d of dimensions){
   const [a,b]=[project(d.a),project(d.b)]
@@ -722,6 +723,7 @@ function sync(){
  $('lampList').hidden=!$('lamps').checked
  $('deskOptions').hidden=!$('bedroomDesk').checked
  $('bookOptions').hidden=!$('bookshelf').checked
+ $('worktopOptions').hidden=!$('kitchenWorktop').checked
  $('cabinetOptions').hidden=!$('hallCabinet').checked
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
@@ -836,7 +838,7 @@ $('guides').onchange=e=>{
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
-const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories','bookshelf','bookDims']
+const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories','bookshelf','bookDims','kitchenWorktop','worktopDims']
 function resetDesign(){
  for(const id of designFields)$(id).checked=false
  for(const mesh of drawerMeshes)mesh.position.z=0
@@ -857,6 +859,21 @@ $('focusBooks').onclick=()=>{
  camera.position.copy(controls.target).add(vec(6,2.4,2.1))
  const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
  camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/4.85,h/3.55))
+ camera.updateProjectionMatrix()
+ controls.update()
+ updateLayers()
+}
+$('focusWorktop').onclick=()=>{
+ setView('iso')
+ resetSection()
+ $('follow').checked=false
+ $('slice').value='left'
+ $('depth').value=16
+ resize()
+ controls.target.set(7.79,.52,-1.82)
+ camera.position.copy(controls.target).add(vec(6,3,-3))
+ const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
+ camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/2.45,h/1.95))
  camera.updateProjectionMatrix()
  controls.update()
  updateLayers()

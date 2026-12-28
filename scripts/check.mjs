@@ -340,3 +340,18 @@ for(const [side,depth] of [['Left',[-6.18725,-4.41]],['Right',[-7.9645,-6.18725]
  assert.deepEqual(boundsOf(id,2),depth)
 }
 assert.deepEqual(boundsOf('Bookshelf | Arm 5',2),[-6.20225,-6.17225])
+
+for(const [panel,heights] of [['Lower ply',[.865,.88]],['Upper ply',[.88,.895]]]){
+ const id='Worktop | '+panel
+ assert.equal(model.catalog[id].layer,'kitchenWorktop')
+ assert.deepEqual(boundsOf(id,1),heights)
+ assert.deepEqual(boundsOf(id,2),[-2.57,-1.07])
+ assert.equal(boundsOf(id,0)[1],8)
+}
+for(const part of ['Spine','BRACKET back']){
+ assert.equal(Object.keys(model.catalog).filter(id=>id.startsWith('Worktop | '+part)).length,2)
+}
+const [[binKey,binStart,binCount]]=model.catalog['Kitchen bin | body'].ranges
+const binZ=model[binKey].indices.slice(binStart,binStart+binCount).map(i=>model[binKey].positions[i*3+2])
+assert.equal(Math.round((boundsOf('Valve.001',2)[0]-Math.max(...binZ))*1000),20)
+assert(Math.min(...binZ)>boundsOf('Worktop | Return.002',2)[1])

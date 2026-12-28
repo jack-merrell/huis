@@ -87,3 +87,9 @@ The model assumes two full [15 mm birch B/BB panels](https://www.opmaatzagen.nl/
 Rip each strip parallel to the long sheet edge before crosscutting the desktop. The two shelf pieces finish at 1777.25 mm each along the wall. Scribe the balcony end to the angled return. The desktop halves meet over the pedestal. The left half has a 67 mm tongue and radiator vents. Allow separate stock for drawer parts and supports.
 
 Model dimensions are estimates. The desk has front stiffeners and wall cleats. The shelf has nine steel angles at 425 mm centres including one under the joint. Have a carpenter confirm actual spans, fixings, wall substrate, sill bearing, radiator clearance and intended loads before building.
+
+### 04 · Kitchen worktop
+
+Two bonded 1500 × 395 × 15 mm birch panels give a 30 mm top. Allow 5 mm at the wall for the clamp back, projecting 400 mm overall. Two [90 cm graphite TIPTOE legs](https://www.tiptoe.fr/nl-eu/products/poot-voor-werkblad?variant=52949095514454) clamp to the ends near the front edge. A [pair of BRACKET mounts](https://www.tiptoe.fr/nl-eu/products/set-van-2-bracket-wandbevestigingen?variant=53261035209046) supports the rear. The surface is 895 mm high under the 5 mm clamp lips. Four slots vent the radiator.
+
+Hardware profiles are approximate. Before cutting, verify wall substrate, concealed pipe routes, fixings, heat clearances and loaded span. Seal the ply including the vents. The bin has 20 mm to the valve and 208 mm above the lid. Check lid swing and allow for pulling it forward.
