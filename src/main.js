@@ -1,4 +1,4 @@
-import {drawDesign,drawDesk} from './designDimensions.js'
+import {drawDesign,drawDesk,drawBooks} from './designDimensions.js'
 import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
@@ -420,6 +420,7 @@ function draw(){
  }
  for(const refresh of contours)refresh(camera)
  drawDesk($('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
+ drawBooks($('bookshelf').checked&&$('bookDims').checked,camera,widthPx,heightPx,separation())
  drawDesign($('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
  for(const d of dimensions){
   const [a,b]=[project(d.a),project(d.b)]
@@ -720,6 +721,7 @@ function sync(){
  $('showFixtures').checked=$('lighting').checked
  $('lampList').hidden=!$('lamps').checked
  $('deskOptions').hidden=!$('bedroomDesk').checked
+ $('bookOptions').hidden=!$('bookshelf').checked
  $('cabinetOptions').hidden=!$('hallCabinet').checked
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
@@ -834,7 +836,7 @@ $('guides').onchange=e=>{
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
-const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories']
+const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories','bookshelf','bookDims']
 function resetDesign(){
  for(const id of designFields)$(id).checked=false
  for(const mesh of drawerMeshes)mesh.position.z=0
@@ -844,6 +846,21 @@ function resetDesign(){
 }
 $('designs').onchange=()=>{clearMeasure();updateLayers()}
 $('resetDesign').onclick=resetDesign
+$('focusBooks').onclick=()=>{
+ setView('iso')
+ resetSection()
+ $('follow').checked=false
+ $('slice').value='left'
+ $('depth').value=31
+ resize()
+ controls.target.set(5.32,1.25,-6.19)
+ camera.position.copy(controls.target).add(vec(6,2.4,2.1))
+ const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
+ camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/4.85,h/3.55))
+ camera.updateProjectionMatrix()
+ controls.update()
+ updateLayers()
+}
 $('focusDesk').onclick=()=>{
  setView('iso')
  resetSection()

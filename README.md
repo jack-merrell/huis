@@ -74,3 +74,16 @@ Open `blender/apartment.blend` and choose **06 Photorealistic | Cycles** from th
 In Blender, enable the excluded collection **DESIGNS | 01 Hall cupboard** in the Outliner in scene 01 or 06. Each leaf pivots around its hinge. The exporter includes this collection without changing its saved visibility. The one-time modelling script is `blender/hall_cupboard.py`.
 
 The fitted right side and back follow the digital model. Before fabrication, verify the actual walls, ceiling, skirting, hinge clearances, ventilation, appliance access and independent fixing for the upper unit on site.
+
+## Birch sheet layout for Designs 02 and 03
+
+The model assumes two full [15 mm birch B/BB panels](https://www.opmaatzagen.nl/en-nl/plywood-birch-b-bb?thickness=23693), each 2460 × 1220 mm. Request the shelf strips explicitly when ordering cut parts. Confirm usable sizes, grain direction, saw cuts and edge trimming before ordering.
+
+| Sheet | Desktop blank (mm) | Long shelf strip (mm) |
+| --- | --- | --- |
+| A | 1367 × 767 including the sill tongue | 1778 × 220 |
+| B | 1367 × 700 | 1778 × 220 |
+
+Rip each strip parallel to the long sheet edge before crosscutting the desktop. The two shelf pieces finish at 1777.25 mm each along the wall. Scribe the balcony end to the angled return. The desktop halves meet over the pedestal. The left half has a 67 mm tongue and radiator vents. Allow separate stock for drawer parts and supports.
+
+Model dimensions are estimates. The desk has front stiffeners and wall cleats. The shelf has nine steel angles at 425 mm centres including one under the joint. Have a carpenter confirm actual spans, fixings, wall substrate, sill bearing, radiator clearance and intended loads before building.

@@ -47,7 +47,7 @@ def box(label,x,d,z,w,depth,h,mat=ply,collection=desk):
 
 # Rest directly on the sill until 12 mm before the bottom rail.
 top = slab('Worktop',[(0,0),(51,0),(51,-67),(1344,-67),(1344,0),
-                       (width/2,0),(width/2,700),(0,700)],862,24)
+                       (width/2,0),(width/2,700),(0,700)],862,15)
 bpy.context.scene.collection.children.link(desk)
 # Ventilation slots cut through the top above the radiator.
 for d in (32,60,88,116):
@@ -60,7 +60,7 @@ for d in (32,60,88,116):
     bpy.data.objects.remove(tool, do_unlink=True)
 bpy.context.scene.collection.children.unlink(desk)
 # The right half has a small eased edge at the seam to catch the light.
-end = box('Worktop extension',width/2,0,862,width/2,700,24)
+end = box('Worktop extension',width/2,0,862,width/2,700,15)
 edge = end.modifiers.new('Edge relief', 'BEVEL')
 edge.width = .0008
 edge.segments = 1
@@ -69,6 +69,11 @@ box('Joint batten',width/2-60,36,838,120,204,24)
 for x in (0,width-36):
     box('Side cleat',x,0,802,36,645,60)
 box('Rear cleat',1344,0,802,width-1380,36,60)
+
+# Front stiffeners under both free spans, inset to preserve the thin edge.
+bracket = finish('Support | warm white steel', (.87,.86,.81))
+for x in (36,width/2+400):
+    box('Front stiffener',x,585,822,width/2-436,20,40,bracket)
 
 # Recess the plinth and leave a service void behind the pedestal.
 left = width/2-400
@@ -108,7 +113,7 @@ glass = finish('Studio | screen', (.023,.03,.044))
 glass.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value = .23
 cx = 2110
 def display(label,x,d,z,w,depth,h,material):
-    return box('Studio '+label,cx+x-w/2,d,886+z,w,depth,h,material,shelves)
+    return box('Studio '+label,cx+x-w/2,d,877+z,w,depth,h,material,shelves)
 
 display('foot',0,95,0,148,168,5,silver)
 display('stand',0,95,5,148,9,277,silver)
@@ -118,10 +123,28 @@ display('bezel',0,175,117,621,2,360,black)
 display('screen',0,177,129,597,1,336,glass)
 display('camera',0,177,469,5,1,5,glass)
 
+# Design 03. The balcony return angles into the room at the right end.
+books = bpy.data.collections.new('DESIGNS | 03 Dining bookshelf')
+def shelf_part(label, outline, z, height, material=ply):
+    obj = slab(label, outline, z, height, material, books)
+    obj.name = 'Bookshelf | ' + label
+
+# Local depths 4950 and 1395.5 correspond to wall Y 4410 and 7964.5.
+shelf_part('Left',[(5250,3172.75),(5470,3172.75),(5470,4950),(5250,4950)],2070,15)
+shelf_part('Right',[(5250,1395.5),(5470,1430.5),(5470,3172.75),(5250,3172.75)],2070,15)
+# Nine slim steel angles, with one centred on the join.
+for i in range(9):
+    d = 3172.75+(i-4)*425
+    for label,reach,z,h in [('Wall',4,1930,136),('Arm',195,2066,4)]:
+        shelf_part(label+' '+str(i+1),[(5250,d-15),(5250+reach,d-15),
+                   (5250+reach,d+15),(5250,d+15)],z,h,bracket)
+
 for scene in bpy.data.scenes:
     if scene.name.startswith(('01 ', '06 ')):
+        scene.collection.children.link(books)
         scene.collection.children.link(desk)
         for layer in scene.view_layers:
+            layer.layer_collection.children[books.name].exclude = True
             child = layer.layer_collection.children[name]
             child.children[shelves.name].exclude = True
             child.exclude = True

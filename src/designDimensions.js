@@ -125,16 +125,34 @@ export function drawDesk(enabled,camera,width,height,gap){
  }
  const left=project(0,0,.7),right=project(2.7339,0,.7)
  measure(left,right,'2734 mm')
- measure(right,project(2.7339,.886,.7),'886')
+ measure(right,project(2.7339,.877,.7),'877')
  measure(left,project(0,0,0),'700')
- if(left.distanceTo(right)>250&&left.distanceTo(project(0,.886,.7))>65)
+ if(left.distanceTo(right)>250&&left.distanceTo(project(0,.877,.7))>65)
   markup+=dimension(project(.96695,.862,.68),project(1.76695,.862,.68),new Vector2(0,1),'800')
  // The full-width dimension is at floor level. Mark the sheet joint on the top.
- const start=project(0,.886,.7),joint=project(2.7339/2,.886,.7),end=project(2.7339,.886,.7)
+ const start=project(0,.877,.7),joint=project(2.7339/2,.877,.7),end=project(2.7339,.877,.7)
  if(start.distanceTo(end)>230){
   const up=new Vector2(0,-1)
   markup+=dimension(start,joint,up,'1367')
   markup+=dimension(joint,end,up,'1367')
  }
  deskSvg.innerHTML=markup
+}
+
+const bookSvg=svg.cloneNode(false)
+bookSvg.setAttribute('aria-label','Dining bookshelf dimensions in millimetres')
+svg.after(bookSvg)
+export function drawBooks(enabled,camera,width,height,gap){
+ if(!enabled){bookSvg.replaceChildren();return}
+ const project=(x,y,z)=>{
+  const v=new Vector3(x,y-gap,z).project(camera)
+  return new Vector2((1+v.x)*width/2,(1-v.y)*height/2)
+ }
+ const left=project(5.25,2.085,-4.41),right=project(5.25,2.085,-7.9645)
+ const floor=project(5.25,0,-4.41),front=project(5.47,2.085,-7.9295)
+ let lines=''
+ if(left.distanceTo(right)>50)lines+=dimension(left,right,new Vector2(0,-1),'3555 mm')
+ if(left.distanceTo(floor)>50)lines+=dimension(left,floor,new Vector2(-1,0),'2085')
+ if(front.distanceTo(right)>8)lines+=dimension(right,front,new Vector2(1,0),'220')
+ bookSvg.innerHTML=lines
 }
