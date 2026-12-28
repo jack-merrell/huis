@@ -369,3 +369,15 @@ assert.deepEqual(boundsOf('K01  Dishwasher | face',0),[7.708,8.304])
 assert(boundsOf('K01  Dishwasher | face',2)[0]<-.75)
 assert.deepEqual(boundsOf('K01  Sink door 1 | face',0),[8.308,8.754])
 assert.deepEqual(boundsOf('K02  Hob drawer 3 | face',1),[.752,.895])
+
+// The centre of every room must belong only to its own footprint.
+const {footprints}=await import('../src/rooms.js')
+const roomAt=(x,d)=>[...footprints.values()].filter(r=>r.contains({x,y:1,z:-d})).map(r=>r.name)
+for(const [name,x,d] of [
+ ['Hall',6.6,.8],['Hall',3.7,3.65],['Hall',5.7,2.8],['Kitchen',9,1.9],
+ ['Living room',8,6],['Living room',5.6,5.2],['Balcony bedroom',1,9],
+ ['Bedroom',1,2],['Bath',3.8,2],['Storage',4,.4],['WC',5.6,.7],
+ ['Boiler room',5.6,1.8],['Balcony',4.4,9.1],['Balcony',5.65,8.4]
+])assert.deepEqual(roomAt(x,d),[name])
+assert.deepEqual(roomAt(6,-1),[])
+console.log('Room isolation and shared boundaries passed')

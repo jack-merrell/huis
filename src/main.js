@@ -1,3 +1,4 @@
+import {footprints,installRoomClipping} from './rooms.js'
 import {drawDesign,drawDesk,drawBooks,drawWorktop} from './designDimensions.js'
 import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
@@ -31,7 +32,17 @@ controls.maxPolarAngle=Math.PI*.492
 controls.minZoom=.35
 controls.maxZoom=15
 controls.zoomToCursor=true
+installRoomClipping()
 renderer.localClippingEnabled=true
+const isolate=$('isolate')
+for(const name of footprints.keys())isolate.add(new Option(name,name))
+const selectedRoom=()=>footprints.get(isolate.value)
+const inRoom=p=>!selectedRoom()||selectedRoom().contains(p)
+isolate.onchange=()=>{
+ clearMeasure()
+ resetSection($('explode').value)
+ setView(['outside','fps'].includes(mode)?'iso':mode)
+}
 const plane=new T.Plane(vec(0,-1,0),1.18)
 const clipping=[plane]
 const occlusion=createOcclusion(renderer,plane)
@@ -54,10 +65,12 @@ scene.add(ink.border)
 // Count oriented boundary crossings on the retained side. Each stencil draw
 // reuses the visible mesh's vertex buffer, including the wall top material.
 function stencilPass(side,operation){
- return new T.MeshBasicMaterial({
+ const pass=new T.MeshBasicMaterial({
   side,clippingPlanes:clipping,colorWrite:false,depthWrite:false,depthTest:false,
   stencilWrite:true,stencilFunc:T.AlwaysStencilFunc,stencilZPass:operation
  })
+ pass.defines={WALL_WINDING:1}
+ return pass
 }
 const stencilMaterials=[
  stencilPass(T.BackSide,T.IncrementWrapStencilOp),
@@ -280,18 +293,22 @@ function updateLayers(){
  const gap=separation()
  lastGap=gap
  const full=!slice&&!auto && (roof||(height===2430&&!tilt))
+ const room=selectedRoom()
+ const x=room?(room.x0+room.x1)/2:5.095
+ const z=room?-(room.d0+room.d1)/2:-4.68
  center.y=height/1000
  const normal=auto?cutDirection():vec(Math.sin(tilt)*Math.cos(bearing),-Math.cos(tilt),Math.sin(tilt)*Math.sin(bearing))
  if(slice){
   const outward=elevations[slice]||vec(0,1,0)
   const t=+$('depth').value/100
-  center.set(5.095,1.135,-4.68)
-  const extent=outward.x?5.105:outward.z?5.95:1.31+2*gap
+  center.set(x,1.135,z)
+  const extent=outward.x?(room?(room.x1-room.x0)/2:5.105):outward.z?(room?(room.d1-room.d0)/2:5.95):1.31+2*gap
   center.addScaledVector(outward,extent*(1-2*t))
   plane.setFromNormalAndCoplanarPoint(outward.clone().negate(),center)
  }else{
-  center.x=5.095
-  center.z=-4.68
+  center.x=x
+  center.z=z
+  if(auto&&room)center.addScaledVector(normal,-room.cutOffset*(Math.abs(normal.x)*(room.x1-room.x0)+Math.abs(normal.z)*(room.d1-room.d0)))
   plane.setFromNormalAndCoplanarPoint(normal,center)
  }
  if(full)plane.set(vec(0,-1,0),3)
@@ -374,7 +391,7 @@ const dimensions=[
  [vec(0,0,2.23),vec(10.19,0,2.23),'10.19 m'],
  [vec(-1.12,0,0),vec(-1.12,0,-9.36),'9.36 m']
 ].map(([a,b,text])=>({a,b,el:label(text),obj:line(a,b)}))
-const rooms=[['Living room',8,6.55],['Balcony bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63]].map(([text,x,y])=>{
+const rooms=[['Living room',8,6.55],['Balcony bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63],['Boiler room',5.64,1.82]].map(([text,x,y])=>{
  const el=label(text,'room')
  el.dataset.roomId=text.toLowerCase().replaceAll(' ','-')
  return [el,vec(x,.18,-y)]
@@ -416,21 +433,22 @@ function draw(){
   updateLayers()
   dirty=false
  }
+ const room=selectedRoom()
  for(const refresh of contours)refresh(camera)
- drawDesk($('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
- drawBooks($('bookshelf').checked&&$('bookDims').checked,camera,widthPx,heightPx,separation())
- drawWorktop($('kitchenWorktop').checked&&$('worktopDims').checked,camera,widthPx,heightPx,separation())
- drawDesign($('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
+ drawDesk((!room||room.name==='Balcony bedroom')&&$('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
+ drawBooks((!room||room.name==='Living room')&&$('bookshelf').checked&&$('bookDims').checked,camera,widthPx,heightPx,separation())
+ drawWorktop((!room||room.name==='Kitchen')&&$('kitchenWorktop').checked&&$('worktopDims').checked,camera,widthPx,heightPx,separation())
+ drawDesign((!room||room.name==='Hall')&&$('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
  for(const d of dimensions){
   const [a,b]=[project(d.a),project(d.b)]
   let angle=Math.atan2(b.y-a.y,b.x-a.x)
   if(Math.abs(angle)>Math.PI/2)angle+=Math.PI
-  d.obj.visible=!flight&&!elevations[mode]&&!separation()&&!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&mode!=='outside'&&a.distanceTo(b)>100
+  d.obj.visible=!room&&!flight&&!elevations[mode]&&!separation()&&!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&mode!=='outside'&&a.distanceTo(b)>100
   d.el.hidden=!d.obj.visible
   place(d.el,a.lerp(b,.5),angle)
  }
  for(const [el,p] of rooms){
-  el.hidden=!!flight||!!elevations[mode]||!!separation()||!$('names').checked||$('roof').checked||mode==='fps'
+  el.hidden=!inRoom(p)||!!flight||!!elevations[mode]||!!separation()||!$('names').checked||$('roof').checked||mode==='fps'
   place(el,project(p))
  }
  const perspective=camera.isPerspectiveCamera
@@ -453,13 +471,13 @@ function draw(){
  lights.update(paperColor,separation())
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  const slicing=!!$('slice').value
- reflect?.(renderer,camera,!slicing&&!separation()&&!flight&&$('lightStyle').value==='shaded'&&['iso','fps'].includes(mode))
+ reflect?.(renderer,camera,!room&&!slicing&&!separation()&&!flight&&$('lightStyle').value==='shaded'&&['iso','fps'].includes(mode))
  // Leave the stencil cap and its traced border just inside the retained half.
  if(slicing){
   sectionPlanes[0].copy(plane)
   sectionPlanes[0].constant+=.0001
-  renderer.clippingPlanes=sectionPlanes
  }
+ renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
   renderer.render(scene,camera)
   if(!flight&&mode!=='outside')occlusion(parts,camera,+$('ao').value/100,$('lightStyle').value!=='shaded',$('ink').value)
@@ -559,12 +577,31 @@ function animateView(now){
  }
 }
 
+function frameRoom({view,x0,x1,d0,d1}){
+ const gap=separation()
+ const direction=camera.position.clone().sub(controls.target)
+ if(mode==='iso'&&view)direction.fromArray(view)
+ controls.target.set((x0+x1)/2,1.15-gap/2,-(d0+d1)/2)
+ camera.position.copy(controls.target).add(direction)
+ controls.update()
+ camera.updateMatrixWorld()
+ // Fit all eight corners in the visible area above the mobile sheet.
+ const bounds=new T.Box3()
+ for(const x of [x0,x1])for(const d of [d0,d1])for(const y of [-.16-2*gap,2.55+gap]){
+  bounds.expandByPoint(vec(x,y,-d).applyMatrix4(camera.matrixWorldInverse))
+ }
+ const size=bounds.getSize(vec())
+ const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
+ camera.zoom=Math.min(controls.maxZoom,.82*(camera.right-camera.left)/widthPx*Math.min(w/size.x,h/size.y))
+ camera.updateProjectionMatrix()
+}
 function setView(next){
  stop()
  if(measuring)toggleMeasure()
  const changed=mode!==next
  mode=next
  const fps=mode==='fps',iso=mode==='iso',outside=mode==='outside'
+ if(outside||fps)isolate.value=''
  showStreet(outside)
  $('elevation').value=elevations[mode]?mode:'iso'
  controls.maxPolarAngle=elevations[mode]?Math.PI/2:outside?Math.PI*.55:Math.PI*.492
@@ -605,6 +642,7 @@ function setView(next){
   controls.update()
  }
  resize()
+ if(selectedRoom())frameRoom(selectedRoom())
  updateLayers()
  updateGrid()
  document.querySelectorAll('[data-view]').forEach(b=>{
@@ -645,11 +683,11 @@ $('view').addEventListener('pointerup',e=>{
  ray.setFromCamera({x:pointer.x/widthPx*2-1,y:1-pointer.y/heightPx*2},camera)
  const hits=ray.intersectObjects(parts.filter(o=>o.visible).concat(street.visible?street.children:[]),false)
  const wall=h=>h.object.userData.group==='wall'
- const hit=hits.find(h=>(!wall(h)&&!$('slice').value)||plane.distanceToPoint(h.point)>=0)
+ const hit=hits.find(h=>inRoom(h.point)&&((!wall(h)&&!$('slice').value)||plane.distanceToPoint(h.point)>=0))
  // A cut face has no triangles. Detect a solid at the plane by counting
  // wall entries and exits before the ray crosses the section.
  const cutPoint=cap.visible&&ray.ray.intersectPlane(plane,vec())
- if(cutPoint){
+ if(cutPoint&&inRoom(cutPoint)){
   const limit=cutPoint.distanceTo(ray.ray.origin)
   let winding=0
   for(const h of hits){
@@ -668,6 +706,7 @@ $('view').addEventListener('pointerup',e=>{
  for(const i of [hit.face.a,hit.face.b,hit.face.c]){
   const corner=vec().fromBufferAttribute(vertices,i).applyMatrix4(hit.object.matrixWorld)
   const d=project(corner).distanceTo(pointer)
+  if(!inRoom(corner))continue
   if((wall(hit)||$('slice').value)&&plane.distanceToPoint(corner)<0)continue
   if(d<nearest){nearest=d;p.copy(corner)}
  }
@@ -847,6 +886,7 @@ function resetDesign(){
 $('designs').onchange=()=>{clearMeasure();updateLayers()}
 $('resetDesign').onclick=resetDesign
 $('focusBooks').onclick=()=>{
+ isolate.value=''
  setView('iso')
  resetSection()
  $('follow').checked=false
@@ -862,6 +902,7 @@ $('focusBooks').onclick=()=>{
  updateLayers()
 }
 $('focusWorktop').onclick=()=>{
+ isolate.value=''
  setView('iso')
  resetSection()
  $('follow').checked=false
@@ -877,6 +918,7 @@ $('focusWorktop').onclick=()=>{
  updateLayers()
 }
 $('focusDesk').onclick=()=>{
+ isolate.value=''
  setView('iso')
  resetSection()
  $('follow').checked=false
@@ -892,6 +934,7 @@ $('focusDesk').onclick=()=>{
  updateLayers()
 }
 $('focusHall').onclick=()=>{
+ isolate.value=''
  setView('iso')
  resetSection()
  $('follow').checked=false
@@ -908,6 +951,7 @@ $('focusHall').onclick=()=>{
  updateLayers()
 }
 $('defaults').onclick=()=>{
+ isolate.value=''
  resetDesign()
  lights.reset();restore(prefs,initial);setDoors(false)
  $('remember').checked=true
@@ -930,6 +974,7 @@ $('elevationCut').oninput=e=>{
 }
 $('elevation').onchange=()=>flyTo($('elevation').value)
 $('fit').onclick=()=>{
+ isolate.value=''
  restore(['speed','eye','pace','fov','reverse'],initial)
  setView(mode)
  persist()
@@ -1086,13 +1131,14 @@ function walk(dt){
  dirty=true
 }
 const bookmarks=read('views',[])
-const fields=[...designFields,'slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov']
+const fields=[...designFields,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
   const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button')
   go.textContent=v.name
   go.onclick=()=>{
+   isolate.value=v.fields.isolate??''
    setView(v.mode);setDoors(v.closed??false)
    resetDesign()
    restore(fields,v.fields)
@@ -1125,6 +1171,7 @@ function focusBalcony(){
  if(location.hash==='#outside'){setView('outside');panel(false);return}
  const entrance=location.hash==='#entrance'
  if(!entrance&&location.hash!=='#balcony')return
+ isolate.value=''
  setView('iso')
  resetSection()
  $('follow').checked=false

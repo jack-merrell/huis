@@ -1,3 +1,4 @@
+import {hardClip} from './rooms.js'
 import * as T from 'three'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
@@ -43,11 +44,9 @@ export function createLinework(plane) {
   }
   // Hard clip the segment, leaving alpha-to-coverage for the stroke itself.
   // Thin screen-space triangles can have undefined distance gradients.
-  for(const pen of [clipped,regular,joints])pen.fragmentShader=pen.fragmentShader.replace('#include <clipping_planes_fragment>', `
-    #if NUM_CLIPPING_PLANES > 0
-      if (dot(vClipPosition,clippingPlanes[0].xyz)>clippingPlanes[0].w) discard;
-    #endif
-  `)
+  for(const pen of [clipped,regular,joints,hardware]){
+    pen.fragmentShader=pen.fragmentShader.replace('#include <clipping_planes_fragment>',hardClip)
+  }
   function setStyle(color, width, paper) {
     hardware.color.set(color)
     hardware.linewidth = Math.max(1.1,width*1.6)

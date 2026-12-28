@@ -2,6 +2,8 @@
 
 An interactive Three.js apartment model with orthographic, plan and first-person views, adjustable sections and measurement tools.
 
+Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole flat** or reset Camera to leave isolation. FPS and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
+
 ## Local development
 
 Use Node.js 22.12+ and npm.
