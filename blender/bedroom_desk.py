@@ -47,7 +47,7 @@ def box(label,x,d,z,w,depth,h,mat=ply,collection=desk):
 
 # Rest directly on the sill until 12 mm before the bottom rail.
 top = slab('Worktop',[(0,0),(51,0),(51,-67),(1344,-67),(1344,0),
-                       (2460,0),(2460,700),(0,700)],862,24)
+                       (width/2,0),(width/2,700),(0,700)],862,24)
 bpy.context.scene.collection.children.link(desk)
 # Ventilation slots cut through the top above the radiator.
 for d in (32,60,88,116):
@@ -59,12 +59,13 @@ for d in (32,60,88,116):
     bpy.ops.object.modifier_apply(modifier=mod.name)
     bpy.data.objects.remove(tool, do_unlink=True)
 bpy.context.scene.collection.children.unlink(desk)
-# The short piece has a small eased edge at the seam to catch the light.
-end = box('Worktop extension',2460,0,862,width-2460,700,24)
+# The right half has a small eased edge at the seam to catch the light.
+end = box('Worktop extension',width/2,0,862,width/2,700,24)
 edge = end.modifiers.new('Edge relief', 'BEVEL')
 edge.width = .0008
 edge.segments = 1
-box('Joint batten',2400,36,838,120,644,24)
+# The fixed drawer deck supports both halves from 240 to 680 mm.
+box('Joint batten',width/2-60,36,838,120,204,24)
 for x in (0,width-36):
     box('Side cleat',x,0,802,36,645,60)
 box('Rear cleat',1344,0,802,width-1380,36,60)

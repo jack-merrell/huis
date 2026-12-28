@@ -130,11 +130,11 @@ export function drawDesk(enabled,camera,width,height,gap){
  if(left.distanceTo(right)>250&&left.distanceTo(project(0,.886,.7))>65)
   markup+=dimension(project(.96695,.862,.68),project(1.76695,.862,.68),new Vector2(0,1),'800')
  // The full-width dimension is at floor level. Mark the sheet joint on the top.
- const start=project(0,.886,.7),joint=project(2.46,.886,.7),end=project(2.7339,.886,.7)
+ const start=project(0,.886,.7),joint=project(2.7339/2,.886,.7),end=project(2.7339,.886,.7)
  if(start.distanceTo(end)>230){
   const up=new Vector2(0,-1)
-  markup+=dimension(start,joint,up,'2460')
-  markup+=dimension(joint,end,up,'274')
+  markup+=dimension(start,joint,up,'1367')
+  markup+=dimension(joint,end,up,'1367')
  }
  deskSvg.innerHTML=markup
 }
