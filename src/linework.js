@@ -25,6 +25,7 @@ function strokes(geometry, material) {
 export function createLinework(plane) {
   const regular = pen()
   const clipped = pen([plane])
+  const hardware = pen([plane])
   const joints = pen()
   function floorFinish(mesh, finishes) {
     const colors = [], segments = []
@@ -48,6 +49,8 @@ export function createLinework(plane) {
     #endif
   `)
   function setStyle(color, width, paper) {
+    hardware.color.set(color)
+    hardware.linewidth = Math.max(1.1,width*1.6)
     joints.color.set(color).lerp(new T.Color(paper),.48)
     joints.linewidth = width*.76
     for (const material of [regular, clipped]) {
@@ -65,7 +68,7 @@ export function createLinework(plane) {
     const edges = new T.EdgesGeometry(mesh.geometry, 30)
     const geometry = new LineSegmentsGeometry().fromEdgesGeometry(edges)
     edges.dispose()
-    mesh.add(strokes(geometry,isWall ? clipped : regular))
+    mesh.add(strokes(geometry,mesh.userData.handle ? hardware : isWall ? clipped : regular))
     if (isWall) walls.push(mesh)
   }
 

@@ -28,7 +28,8 @@ export function batches(model){
    const door=/^D0[2-8] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
    const glazing=key==='wall12'
    const separate=id.startsWith('Picture | ')||id==='PS lamp | diffuser'||id==='Gallery | lettering 65B'||/^(Cogumelo \| (base|dome)|(Kitchen|Wardrobe|WC|Bathroom|Hall [1-3]) downlight \| lens|Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
-   const group=groups[(separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile)?id:door||layer]??={key,layer,door,glazing,ids:[],runs:[]}
+   const handle=/^(D0[1-8] |CV access ).*\| (lever|handle stem)(\.\d+)?$/.test(id)
+   const group=groups[(separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile)?id:handle?(door||layer)+" hardware":door||layer]??={key,layer,door,handle,glazing,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }

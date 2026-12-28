@@ -34,6 +34,24 @@ const fixtures={
  'Wardrobe downlight | lens':[3.65,2.365,-6.535,0xffdbb6,2.25],
  'VARMBLIXT | orange ring':[9.98,1.73,-4.055,0xff891e,.85]
 }
+// Each switch controls both the visible diffuser and its light samples.
+export const lampNames={
+ 'Opal bulb':'Dining pendant',
+ 'Compass 260 | bulb':'Sofa pendant',
+ 'Cogumelo | dome':'Cogumelo table lamp',
+ 'Corner | gradient diffuser':'Hue light bar',
+ 'VARMBLIXT | orange ring':'VARMBLIXT wall lamp',
+ 'Kitchen downlight | lens':'Kitchen',
+ 'GULLSUDARE | paper':'Bedroom globe',
+ 'PS lamp | diffuser':'Bedroom uplighter',
+ 'Wardrobe downlight | lens':'Wardrobe',
+ 'GULLSUDARE | paper small':'Small bedroom globe',
+ 'Bathroom downlight | lens':'Bathroom',
+ 'WC downlight | lens':'WC',
+ 'Hall 1 downlight | lens':'Hall 1',
+ 'Hall 2 downlight | lens':'Hall 2',
+ 'Hall 3 downlight | lens':'Hall 3'
+}
 // A small repeating weave with mipmaps keeps the yarn from shimmering at plan scale.
 function flatweave(geometry, tint, upholstery=false){
  const size=256
@@ -83,11 +101,21 @@ export function setupLighting(scene,renderer,bearing,redraw){
  // Three evenly spaced samples approximate the 1.21 m Signe strip.
  const strip=[0xffad69,0xffce99,0xffeac4]
  const samples=strip.map((color,i)=>[10.098,.905+i*.403,-9.235,color,.24])
- const bulbs=[...Object.values(fixtures),...samples].map(([x,y,z,color,power])=>{
+ const switches=new Map()
+ for(const [id,name] of Object.entries(lampNames)){
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox'
+  input.checked=true
+  label.append(name,input)
+  $('lampList').append(label)
+  switches.set(id,input)
+ }
+ const sources=[...Object.entries(fixtures),...samples.map(sample=>['Corner | gradient diffuser',sample])]
+ const bulbs=sources.map(([id,[x,y,z,color,power]])=>{
   const lamp=new T.PointLight(color,0,3.7,1.7)
   lamp.position.set(x,y,z)
   scene.add(lamp)
-  return {lamp,power,y}
+  return {lamp,power,y,control:switches.get(id)}
  })
  let live=true,time,solar,previous
  const uniforms={
@@ -158,7 +186,8 @@ export function setupLighting(scene,renderer,bearing,redraw){
    }
    mesh.receiveShadow=true
    mesh.castShadow=mesh.userData.layer!=='lighting'
-   faces.push({mesh,flat,lit,tinted})
+   const control=switches.get(id==='Cogumelo | base'?'Cogumelo | dome':id)
+   faces.push({mesh,flat,lit,tinted,control})
    // Keep a shadow caster when the ceiling is hidden for inspection.
    if(mesh.userData.group==='roof'){
     const cover=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}))
@@ -201,7 +230,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
    if(!sunSwitch.checked&&!lampSwitch.checked){
     sunSwitch.checked=resume?.sun??true
     lampSwitch.checked=resume?.lamps??false
-    if(lampSwitch.checked)$('lighting').checked=true
+    if(lampSwitch.checked)showFixtures()
    }
    resume=null
   }
@@ -220,7 +249,13 @@ export function setupLighting(scene,renderer,bearing,redraw){
    show(t)
   }
  }
- $('lamps').onchange=()=>{if($('lamps').checked)$('lighting').checked=true}
+ function showFixtures(){
+  if($('lighting').checked)return
+  $('lighting').checked=true
+  $('lighting').dispatchEvent(new Event('change',{bubbles:true}))
+ }
+ lampSwitch.onchange=()=>{if(lampSwitch.checked)showFixtures()}
+ $('lampList').oninput=()=>{previous=null;redraw()}
  $('lighting').addEventListener('change',()=>{if(!$('lighting').checked&&lampSwitch.checked){lampSwitch.checked=false;syncStyle()}})
  now()
  setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
@@ -233,7 +268,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const lamps=$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
-  const key=[daylight,lamps,power,style.value].join()
+  const key=[daylight,lamps,power,style.value,$('wallTint').checked].join()
   if(key===previous)return
   previous=key
   const active=daylight||lamps
@@ -247,11 +282,12 @@ export function setupLighting(scene,renderer,bearing,redraw){
   sun.intensity=4*T.MathUtils.smoothstep(elevation,0,14)
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
-  for(const b of bulbs)b.lamp.intensity=lamps?b.power*power:0
-  for(const {mesh,flat,lit,tinted} of faces){
+  for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked?b.power*power:0
+  for(const {mesh,flat,lit,tinted,control} of faces){
+   if(mesh.userData.facade)mesh.geometry.userData.tintWalls?.(style.value==='shaded'||$('wallTint').checked)
    if(tinted)lit.color=uniforms.diagramMode.value?flat.color:white
    mesh.material=active?lit:flat
-   lit.emissiveIntensity=lamps?power:0
+   lit.emissiveIntensity=lamps&&control?.checked?power:0
   }
  }
  // A cut exposes solid wall. Match the Lambert ambient term on nearby
@@ -270,6 +306,8 @@ export function setupLighting(scene,renderer,bearing,redraw){
   resume=null
   $('sunlight').checked=$('lamps').checked=false
   $('ao').value=0
+  $('lighting').checked=true
+  for(const input of switches.values())input.checked=true
   $('power').value=100
   now()
  }}

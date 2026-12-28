@@ -44,12 +44,26 @@ export async function streetMeshes(ink){
 
 // Non-masonry faces sample the white centre of the first brick.
 export function applyBrickwork(geo,mat,wallColors=null){
- const pos=geo.attributes.position, uv=[]
+ const pos=geo.attributes.position, uv=[], plaster=[]
  for(let i=0;i<pos.count;i++){
   // The shell batch also includes white balcony panels and window trim.
-  if(wallColors&&wallColors[i*3]<2*wallColors[i*3+1])uv.push(31/512,9/160)
+  if(wallColors&&wallColors[i*3]<2*wallColors[i*3+1]){
+   plaster.push(i)
+   uv.push(31/512,9/160)
+  }
   else uv.push((pos.getX(i)-pos.getZ(i))/1.72,pos.getY(i)/.52)
  }
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ // CanvasTexture flips Y. The white patch at the top left gives an exact
+ // paper match, while the opposite sample retains the original grey wash.
+ if(plaster.length){
+  let tinted=true
+  geo.userData.tintWalls=enabled=>{
+   if(tinted===enabled)return
+   tinted=enabled
+   for(const i of plaster)geo.attributes.uv.setY(i,enabled?9/160:1-9/160)
+   geo.attributes.uv.needsUpdate=true
+  }
+ }
  mat.map=brickwork()
 }

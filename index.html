@@ -75,10 +75,10 @@
 <div class="timeTrack"><input type="range" aria-label="Time of day" min="0" max="1439" id="minutes"></div>
 <div class="row"><output id="solar"></output><button id="now">Now ↺</button></div>
 <div class="subhead">Interior</div>
+<label>Show light fixtures<input type="checkbox" id="showFixtures" checked></label>
 <label>Lamps<input type="checkbox" id="lamps"></label>
 <div data-range="power Lamp_level 0 200 5 100 %"></div>
-
-
+<div id="lampList" hidden></div>
 </div>
 </details>
 <details id="settings"><summary>Layers<button class="localReset" type="button" id="resetLayers" title="Reset layers" aria-label="Reset layers">↺</button></summary>
@@ -104,6 +104,7 @@
 <details id="appearance"><summary>Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></summary>
 <div class="groupBody">
 <label>Paper<output id="paperCode"></output><input type="color" id="paper" value="#f1f0ea"></label>
+<label>Tint interior walls<input type="checkbox" id="wallTint" checked></label>
 <label>Ink<output id="inkCode"></output><input type="color" id="ink" value="#252943"></label>
 <div data-range="stroke Stroke 0.35 2 0.05 0.50 px"></div>
 </div>

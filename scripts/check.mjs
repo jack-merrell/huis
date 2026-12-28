@@ -1,4 +1,5 @@
 import './check-model.mjs'
+import {lampNames} from '../src/lighting.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {wallTest,batches,blenderColors} from '../src/twin.js'
@@ -271,3 +272,19 @@ for(const [row,base] of [[1,.08],[2,.47]]){
  assert.deepEqual(hallExtent(label,1),[base,row===1?.36:.75])
  assert.deepEqual(hallExtent(label,2),[-2.95322,-2.37322])
 }
+
+assert.equal(Object.keys(lampNames).length,15)
+for(const id of Object.keys(lampNames)){
+ const source=parts.find(p=>p.ids.includes(id))
+ assert.equal(source?.layer,'lighting',id)
+ assert.deepEqual(source.ids,[id],id)
+}
+const hardware=parts.filter(p=>p.handle)
+assert.equal(hardware.flatMap(p=>p.ids).length,36)
+for(const batch of hardware){
+ for(const id of batch.ids){
+  assert.match(id,/\| (lever|handle stem)(\.\d+)?$/)
+  assert.equal(batch.door,/^D0[2-8]/.test(id)?id.slice(0,3):null)
+ }
+}
+console.log('All 15 lamp controls and nine sets of door handles verified')

@@ -176,7 +176,7 @@ async function load(){
   const mesh=new T.Mesh(geo,material)
   const hinge=model.catalog[ids[0]].hinge
   const parent=hinge?cupboardPivot(hinge):swings.find(s=>s.id===batch.door)?.contents||scene
-  mesh.userData={ids,layer,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
+  mesh.userData={ids,layer,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
   if(mesh.userData.textile){
    const tones=model.catalog[ids[0]].ink
    geo.setAttribute('color',new T.Float32BufferAttribute(tones.flatMap(t=>Array(9).fill(1-t)),3))
@@ -380,7 +380,7 @@ function applyStyle(){
  paperColor.set(paper)
  for(const mesh of parts){
   const baseColor=mesh.userData.paperColor??mesh.material.color
-  baseColor.set(mesh.userData.cord||mesh.userData.ids[0]==='Gallery | lettering 65B'?color:paper)
+  baseColor.set(mesh.userData.handle||mesh.userData.cord||mesh.userData.ids[0]==='Gallery | lettering 65B'?color:paper)
   if(mesh.userData.weave==='dark')baseColor.lerp(new T.Color(color),.59)
  }
  for(const mesh of street.children){
@@ -394,6 +394,7 @@ function applyStyle(){
 }
 $('appearance').oninput=applyStyle
 $('resetStyle').onclick=()=>{
+ $('wallTint').checked=$('wallTint').defaultChecked
  for(const id of ['paper','ink','stroke']) $(id).value=$(id).defaultValue
  applyStyle()
 }
@@ -702,6 +703,8 @@ panel(!narrow.matches)
 const closeGroup=setupGroups(narrow)
 const rows=setupRanges()
 function sync(){
+ $('showFixtures').checked=$('lighting').checked
+ $('lampList').hidden=!$('lamps').checked
  $('cabinetOptions').hidden=!$('hallCabinet').checked
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
@@ -722,7 +725,7 @@ function sync(){
  $('ao').parentElement.hidden=mode==='outside'
  if($('section').hidden&&$('section').open)closeGroup()
 }
-const prefs=['ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
+const prefs=['wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
@@ -738,6 +741,8 @@ if(get('remember')){
   if(Number(saved.stroke)===.7)delete saved.stroke
   if(saved.dims===true)delete saved.dims
  }
+ // Restore fixtures once for preferences saved before the lighting sync fix.
+ if(!('wallTint' in saved))delete saved.lighting
  restore(prefs,saved)
 }
 function persist(){
@@ -802,6 +807,10 @@ $('controls').oninput=e=>{
 }
 $('controls').onchange=persist
 $('resetStyle').addEventListener('click',persist)
+$('showFixtures').oninput=e=>{
+ $('lighting').checked=e.target.checked
+ $('lighting').dispatchEvent(new Event('change',{bubbles:true}))
+}
 $('settings').onchange=e=>{
  if(e.target.id==='roof'&&get('roof'))$('slice').value=''
  clearMeasure();updateLayers()
@@ -920,7 +929,7 @@ controls.addEventListener('change',()=>dirty=true)
 addEventListener('resize',resize)
 const balconyBearing=164
 const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true})
-$('resetLighting').onclick=()=>{lights.reset();sync();persist()}
+$('resetLighting').onclick=()=>{lights.reset();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})

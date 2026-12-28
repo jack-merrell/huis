@@ -50,9 +50,13 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 ## Lighting
 
+**Lighting → Show light fixtures** mirrors the Layers switch. Enable **Lamps** to restore hidden fixtures and control each of the 15 lights individually. Lighting reset shows the fixtures and returns to the unlit drawing.
+
+Disable **Linework → Tint interior walls** to match the walls to the paper in Default and Diagram. Shaded keeps its material colours.
+
 **Default** returns to the flat drawing. Choose **Diagram** or **Shaded** to resume the previous lights, or sunlight on first use. Fine ink dots mark shadows and contours show approximate lamp coverage. Choose **Shaded** for continuous lighting. The drawing stays flat while both light switches are off.
 
-[Lighting controls](src/lighting.js) use Amsterdam local time, including daylight saving, and a 164° plan bearing. Now follows the clock. Editing the date or time pauses live updates and enables sunlight. Turn off sunlight and interior lamps to restore the drawing view. The ceiling continues casting shadows in section views. The six fixture lights are approximate, with no photometric calibration or indirect light simulation.
+[Lighting controls](src/lighting.js) use Amsterdam local time, including daylight saving, and a 164° plan bearing. Now follows the clock. Editing the date or time pauses live updates and enables sunlight. Turn off sunlight and interior lamps to restore the drawing view. The ceiling continues casting shadows in section views. Fixture lights are approximate, with no photometric calibration or indirect light simulation.
 
 ## Cycles photography
 
