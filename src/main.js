@@ -1,3 +1,5 @@
+import {setupMirrors} from './mirrors.js'
+let reflect
 import {streetMeshes,applyBrickwork} from './outside.js'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {setupLighting} from './lighting.js'
@@ -173,6 +175,7 @@ async function load(){
   parts.push(mesh)
  }
  lights.prepare(parts)
+ reflect=setupMirrors(scene,model,parts,plane)
  applyStyle()
  updateLayers()
 }
@@ -354,6 +357,7 @@ function draw(){
  }
  lights.update(paperColor)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
+ reflect?.(renderer,camera,$('lightStyle').value==='shaded'&&['iso','fps'].includes(mode))
  renderer.render(scene,camera)
 }
 function resize(){

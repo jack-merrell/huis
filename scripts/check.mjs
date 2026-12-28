@@ -220,3 +220,17 @@ for(const id of pictures){
  const paper=parts.find(part=>part.ids.includes(sheet))
  assert(blenderColors(model,paper).every(c=>c===1))
 }
+
+// Mirror overlays follow the front faces, including the curved WC outline.
+const {paneGeometry}=await import('../src/mirrors.js')
+for(const [id,side,x,width,height] of [
+ ['HOVET | mirror',-1,10.1355,.756,1.936],
+ ['Vanity | mirror',1,2.888,.678,.902],
+ ['PS mirror',1,5.202,.19065,.26036]
+]){
+ const pane=paneGeometry(model,id,side)
+ const {min,max}=pane.boundingBox
+ assert(Math.abs(min.x-x-side*.0005)<.00001&&min.x===max.x,id)
+ assert(Math.abs(max.z-min.z-width)<.00001&&Math.abs(max.y-min.y-height)<.00001,id)
+ if(id==='PS mirror')assert(pane.attributes.position.count>100)
+}
