@@ -1,8 +1,13 @@
 """Street elevation around the real apartment. Metres, estimated from street photos."""
-import bpy, math, random
+import bpy, math, random, json
+from pathlib import Path
 from mathutils import Vector
 from collections import defaultdict
 
+# Finished apartment floor is local Z=0. Street level means top of pavement.
+levels = json.loads((Path(__file__).resolve().parents[1] / 'site-levels.json').read_text())
+pavement = -levels['floorAbovePavementM']
+road = pavement - .13
 D = bpy.data
 if D.scenes.get('07  Outside'):
     D.scenes.remove(D.scenes['07  Outside'])
@@ -56,7 +61,7 @@ def window(x,z,w,h,split=True,y=9.61):
 pitch=10.69
 west=-.25-pitch
 width=3*pitch
-box('Brick',west,-.25,-6.16,width,9.86,6.16)
+box('Brick',west,-.25,pavement,width,9.86,-pavement)
 box('Brick',west,-.25,2.43,width,9.86,5.73)
 box('Zinc',west-.04,-.29,8.16,width+.08,9.97,.11)
 for offset in [-pitch,0,pitch]:
@@ -103,40 +108,40 @@ for offset in [-pitch,0,pitch]:
             box('Brick',x+dx-.02,9.61,4.9,.775,.028,.16)
     # Entry pair and stepped ceramic mosaic beneath the balcony.
     for x in (X+3.12,X+4.8):
-        box('Graphite',x,9.61,-6.16,1.055,.065,6.04)
+        box('Graphite',x,9.61,pavement,1.055,.065,6.04)
         window(x,-1.74,1.055,1.59,False,9.675)
         window(x,-4.23,1.055,1.46,False,9.675)
         box('Zinc',x,9.675,-2.76,1.055,.035,.99)
         box('Zinc',x+.34,9.68,-5.43,.38,.04,.055)
     for j in range(30):
         for i in range(3):
-            box('Aqua' if (i-j//2)%5<2 else 'Tile',X+4.18+i*.205,9.61,-6.16+j*.201,.203,.095,.199)
+            box('Aqua' if (i-j//2)%5<2 else 'Tile',X+4.18+i*.205,9.61,pavement+j*.201,.203,.095,.199)
     for x,w in [(X+.02,2.87),(X+6.22,3.96)]:
-        box('Graphite',x,9.61,-6.16,w,.055,3.16)
+        box('Graphite',x,9.61,pavement,w,.055,3.16)
         box('Aqua',x,9.61,-3,w,.13,.155)
         window(x+.04,-5.51,w-.08,2.47,True,9.665)
         box('Frame',x+w*.24,9.76,-5.51,.046,.05,2.47)
         box('Zinc',x+w*.25,9.768,-5.48,w*.245,.026,.57)
 
     # The wider shopfront incorporates a recessed dark entrance.
-    box('Graphite',X+7.56,9.775,-6.16,1.24,.04,3.15)
-    box('Zinc',X+7.64,9.815,-6.16,1.08,.032,2.44)
-    box('Iron',X+7.69,9.847,-6.16,.98,.034,2.38)
+    box('Graphite',X+7.56,9.775,pavement,1.24,.04,3.15)
+    box('Zinc',X+7.64,9.815,pavement,1.08,.032,2.44)
+    box('Iron',X+7.69,9.847,pavement,.98,.034,2.38)
     box('Glass',X+7.87,9.881,-5.56,.62,.025,1.44)
     box('Zinc',X+7.74,9.882,-5.32,.06,.052,.18)
 
 # Kerb, paving, drainage strip, tram rails and intermittent lane marks.
-box('Road',west,9.61,-6.53,width,13,.24)
-box('Paving',west,9.61,-6.29,width,3.27,.13)
-box('Concrete',west,12.88,-6.29,width,.19,.13)
+box('Road',west,9.61,road-.24,width,13,.24)
+box('Paving',west,9.61,road,width,3.27,.13)
+box('Concrete',west,12.88,road,width,.19,.13)
 for j in range(32):
-    box('Iron',west+j,12.88,-6.16,.007,.19,.002)
+    box('Iron',west+j,12.88,pavement,.007,.19,.002)
 for y in [16.9,18.335,20.19,21.625]:
-    box('Iron',west,y,-6.29,width,.088,.008)
-    box('Zinc',west,y,-6.282,width,.034,.003)
+    box('Iron',west,y,road,width,.088,.008)
+    box('Zinc',west,y,road+.008,width,.034,.003)
 for j in range(16):
-    box('Mark',west+.22+j*2,19.24,-6.29,1.48,.1,.003)
-    box('Concrete',west+.12+j*2,15.44,-6.29,1.94,.37,.075)
+    box('Mark',west+.22+j*2,19.24,road,1.48,.1,.003)
+    box('Concrete',west+.12+j*2,15.44,road,1.94,.37,.075)
 
 # Separate seed keeps the branch skeleton fixed when the canopy changes.
 foliage=random.Random(85)
@@ -169,8 +174,8 @@ def twig(p,d,r,level):
             twig(q,direction.normalized()*d.length*rng.uniform(.56,.79),r*.61,level-1)
 
 for x in (-3.04,16.38):
-    box('Iron',x-.47,11.8,-6.16,.94,.94,.01)
-    trunk=Vector((x,12.27,-6.15))
+    box('Iron',x-.47,11.8,pavement,.94,.94,.01)
+    trunk=Vector((x,12.27,pavement+.01))
     for j in range(6):
         p=trunk+Vector((rng.uniform(-.12,.12),rng.uniform(-.07,.07),1.35))
         beam('Bark',trunk,p,.153-j*.021,.132-j*.021)

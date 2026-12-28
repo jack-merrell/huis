@@ -1,3 +1,4 @@
+import levels from '../site-levels.json'
 import {setupMirrors} from './mirrors.js'
 let reflect
 import {streetMeshes,applyBrickwork} from './outside.js'
@@ -114,6 +115,7 @@ async function load(){
  scene.userData.objects=model.catalog
  scene.userData.units='m'
  scene.userData.dimensions={
+  ...levels,
   plan:{width:10.19,depth:9.36,height:2.43,source:'floor plan'},
   'Table | eased edge':{width:1.8,depth:.9,source:'owner confirmed'},
   'HOVET | mirror':{width:.78,height:1.96,depth:.06,source:'IKEA overall'},
@@ -719,6 +721,7 @@ function instruments(){
  $('coords').hidden=!get('xyz')
  const {x,y,z}=camera.position
  $('coords').textContent='XYZ '+[x,-z,y].map(n=>Math.round(n*1000)).join(' ')+' mm'
+  +' · Floor ≈ +'+levels.floorAbovePavementM.toFixed(2)+' m above pavement'
 }
 $('controls').addEventListener('change',e=>{
  if(e.target.type==='range'||e.target.tagName==='SELECT')e.target.blur()

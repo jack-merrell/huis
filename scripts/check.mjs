@@ -177,6 +177,9 @@ for(const id of ['Cogumelo | dome','Cogumelo | base','Kitchen downlight | lens',
 }
 
 const street=JSON.parse(readFileSync('public/outside.json'))
+const levels=JSON.parse(readFileSync('site-levels.json'))
+const pavementTop=Math.max(...street.Paving.positions.filter((_,i)=>i%3===1))
+assert.equal(-pavementTop,levels.floorAbovePavementM,'Floor elevation must match the Blender pavement')
 for(const key of ['Brick','Bark','Leaves','Tips','Road','Frame','Petrol','Glass'])assert(street[key])
 for(const {positions,indices} of Object.values(street)){
  assert(positions.length>0&&positions.length%3===0&&positions.every(Number.isFinite))
