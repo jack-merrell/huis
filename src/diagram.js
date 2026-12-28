@@ -10,6 +10,16 @@ export function diagramShader(uniforms){
     uniform float pixelRatioDiagram;
     uniform bool diagramMode;
    `)
+   .replace('#include <map_fragment>',`
+    #ifdef PRINT
+     // Preserve the whole print, leaving paper around mismatched aspect ratios.
+     vec3 printColor=texture2D(map,vMapUv).rgb;
+     if(any(greaterThan(abs(vMapUv-.5),vec2(.5)))) printColor=vec3(1.);
+     diffuseColor.rgb*=printColor;
+    #else
+     #include <map_fragment>
+    #endif
+   `)
    .replace('#include <color_fragment>',`
     #if !defined(USE_MAP) || defined(STREET)
      #include <color_fragment>
@@ -36,7 +46,13 @@ export function diagramShader(uniforms){
      float radius=pitch*sqrt(density/(2.*PI));
      float coverage=(1.-smoothstep(radius-.55,radius+.55,dist))
                     *smoothstep(0.,.55,radius);
-     #if defined(USE_MAP) && defined(USE_COLOR) && !defined(STREET)
+     #ifdef PRINT
+      // A finer screen retains the line drawings and small type on the prints.
+      float darkness=1.-sqrt(dot(printColor,luma));
+      vec2 cell=floor(gl_FragCoord.xy/max(1.,floor(pixelRatioDiagram*.5)));
+      float threshold=fract(52.982*fract(dot(cell,vec2(.06711056,.00583715))));
+      coverage=max(coverage,step(threshold+.001,darkness));
+     #elif defined(USE_MAP) && defined(USE_COLOR) && !defined(STREET)
       coverage=max(coverage,1.0-vColor.r);
      #endif
      // Blend edge pixels in display space so fine ink survives downsampling.

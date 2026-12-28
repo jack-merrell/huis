@@ -1,4 +1,5 @@
 import './check-model.mjs'
+import {prints} from '../src/prints.js'
 import {lampNames} from '../src/lighting.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -288,3 +289,11 @@ for(const batch of hardware){
  }
 }
 console.log('All 15 lamp controls and nine sets of door handles verified')
+
+assert.equal(new Set(Object.values(prints)).size,7)
+assert(!('Square' in prints),'Reserve the square frame for the portrait')
+for(const [frame,name] of Object.entries(prints)){
+ const id='Picture | '+frame
+ assert.deepEqual(parts.find(p=>p.ids.includes(id))?.ids,[id])
+ assert.equal(readFileSync('public/prints/'+name+'.jpg').readUInt16BE(),0xffd8)
+}

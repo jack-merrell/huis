@@ -1,3 +1,4 @@
+import {mountPrint} from './prints.js'
 import {skyGradient,createSkyTexture} from "./sky.js"
 import {diagramShader} from './diagram.js'
 import * as T from 'three'
@@ -135,6 +136,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
     polygonOffset:true,polygonOffsetFactor:flat.polygonOffsetFactor,polygonOffsetUnits:2,
     clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
    lit.onBeforeCompile=compile
+   mountPrint(mesh,lit,redraw)
    if(mesh.userData.street||mesh.userData.facade){
     lit.map=flat.map
     lit.defines={...lit.defines,STREET:1}
