@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {pose,flightPose,frameCamera} from '../src/cameraFlight.js'
+import {photoProjection} from '../src/photography.js'
 
 const aspect=1.6
 const focus=new T.Vector3(5,.8,-5)
@@ -16,6 +17,24 @@ const views=[
  camera.updateMatrixWorld()
  return camera
 })
+const photo=new T.PerspectiveCamera()
+photo.position.copy(focus).add(new T.Vector3(1,.65,3))
+photo.rotation.set(0,.32,0,'YXZ')
+photo.updateMatrixWorld()
+for(const [width,height] of [[390,844],[1440,900]]){
+ for(const lens of [14,24,70]){
+  for(const shift of [-45,0,27,45]){
+   photoProjection(photo,width,height,lens,shift)
+   const foot=focus.clone().setY(0).project(photo)
+   const top=focus.clone().setY(2.43).project(photo)
+   assert(Math.abs(top.x-foot.x)<1e-8)
+   const horizon=focus.clone().setY(photo.position.y).project(photo)
+   assert(Math.abs(horizon.y+2*shift/100)<1e-8)
+   assert(Math.abs(photo.getFocalLength()-lens)<1e-8)
+  }
+ }
+}
+views.push(photo)
 const moving=new T.PerspectiveCamera()
 for(const from of views)for(const to of views){
  if(from===to)continue

@@ -120,7 +120,10 @@ export function createLinework(plane) {
     const vertices = points.flatMap(point => point.toArray())
     return strokes(new LineSegmentsGeometry().setPositions(vertices), regular)
   }
-  return { border, outline, floorFinish, trace, setStyle, guide }
+  function showInk(visible){
+    for(const material of [regular,clipped,hardware,joints])material.visible=visible
+  }
+  return { border, outline, floorFinish, trace, setStyle, guide, showInk }
 }
 
 // Smooth powder-coated legs and seat rims have few sharp edges. Track the

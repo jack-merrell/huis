@@ -19,10 +19,15 @@ export function wallTest(vertices){
  })
 }
 
+// Lamps on the floor and cabinet leave with the movable furnishings.
+export const portableLamp=id=>/^(Cogumelo|Corner|PS lamp) \| /.test(id)
+
 // Retain the exporter’s object IDs and triangle ranges without duplicating geometry.
 export function batches(model){
  const byKey={}
- for(const [id,{layer,ranges}] of Object.entries(model.catalog)){
+ for(const [id,{layer:sourceLayer,ranges}] of Object.entries(model.catalog)){
+  const layer=/^(Vanity|Berging) \| /.test(id)?'equipment':sourceLayer
+  const portable=layer==='lighting'&&portableLamp(id)
   for(const [key,start,count] of ranges){
    const groups=byKey[key]??={}
    const door=/^D0[2-8] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
@@ -32,7 +37,9 @@ export function batches(model){
    // Split by exploded level before merging surfaces that share a material.
    const floorPart=layer==='architecture'&&key.startsWith('fixed')&&
     /^(Structural slab|Kitchen \| Keuken|Bath \| Badkamer|Store \| Berging|WC & services \| floor|Balcony \| Balkon|D0. .*threshold|CV access .*threshold|Gallery )/.test(id)
-   const group=groups[floorPart?'floorPart':(separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile)?id:handle?(door||layer)+" hardware":door||layer]??={key,layer,door,handle,glazing,floorPart,ids:[],runs:[]}
+   const individual=separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile
+   const label=floorPart?'floorPart':individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer
+   const group=groups[label]??={key,layer,door,handle,glazing,floorPart,portable,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }

@@ -22,7 +22,7 @@
 <div id="groups">
 <details open id="camera"><summary>Camera<button class="localReset" type="button" id="fit" title="Reset camera" aria-label="Reset camera">↺</button></summary>
 <div class="groupBody">
-<nav aria-label="Camera views"><button data-view="iso">3D</button><button data-view="plan">Plan</button><button data-view="fps">FPS</button><button data-view="outside">Outside</button></nav>
+<nav aria-label="Camera views"><button data-view="iso">3D</button><button data-view="plan">Plan</button><button data-view="fps">FPS</button><button data-view="photo">Photo</button><button data-view="outside">Outside</button></nav>
 <div class="pair"><button id="minus" aria-label="Zoom out">Zoom −</button><button id="plus" aria-label="Zoom in">Zoom +</button><button id="snap" title="Snap to diagonal (S)">Snap 45°</button></div>
 <label>Isolate room<select id="isolate" autocomplete="off"><option value="">Whole flat</option></select></label>
 <label>Elevation<select id="elevation"><option value="iso">None</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option></select></label>
@@ -33,9 +33,16 @@
 <div data-range="speed Speed 0.25 2 0.25 1 ×"></div>
 </div>
 <div id="walk" hidden>
-<div data-range="eye Eye_height 1200 2000 10 1650 mm"></div>
+<div id="walkEye" data-range="eye Eye_height 1200 2000 10 1650 mm"></div>
 <div data-range="pace Walk_speed 0.4 3 0.1 1.2 m/s"></div>
-<div data-range="fov Field_of_view 45 95 1 70 °"></div>
+<div id="walkFov" data-range="fov Field_of_view 45 95 1 70 °"></div>
+<div id="photoTools" hidden>
+<div data-range="lens Lens 14 70 1 24 mm"></div>
+<div data-range="tripod Height 800 2000 10 1450 mm"></div>
+<div data-range="shift Lens_shift -45 45 1 0 %"></div>
+<small>Verticals locked · Drag up or down to shift</small>
+<div class="pair"><button id="capture">Save photo · PNG</button></div>
+</div>
 <small id="hint">WASD / arrows · Drag to look</small>
 </div>
 <div id="anglesRead">AZ <output id="az"></output> EL <output id="el"></output></div>
@@ -104,7 +111,7 @@
 <button id="doors">Close doors</button>
 <label>Ceiling<input id="roof" type="checkbox"></label>
 <label>Floor joints<input id="joints" type="checkbox" checked></label>
-<label>Furniture<input id="furniture" type="checkbox" checked></label>
+<label>Furnished<input id="furniture" type="checkbox" checked></label>
 <label>Light fixtures<input id="lighting" type="checkbox" checked></label>
 <label>Equipment<input id="equipment" type="checkbox" checked></label>
 </div>

@@ -4,6 +4,9 @@ import {lampNames} from '../src/lighting.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {wallTest,batches,blenderColors} from '../src/twin.js'
+import * as T from 'three'
+import {mapPlywood} from '../src/plywood.js'
+import {glassPlane} from '../src/windows.js'
 
 const model=JSON.parse(readFileSync('public/model.json'))
 const parts=batches(model)
@@ -25,6 +28,13 @@ assert.equal(bays.ids.length,18)
 assert(bays.ids.includes('B03  Screen glazing'))
 assert(parts.some(p=>p.key==='wall12'&&p.door==='D07'&&p.glazing&&p.ids.length===1&&p.ids[0]==='D07  Balcony | door glass'))
 assert.equal(bays.key,'wall12')
+for(const id of ['Living window A | glass 1','Loggia | bay 1 upper glass']){
+ const [[key,start,count]]=model.catalog[id].ranges
+ const plane=glassPlane(new T.Float32BufferAttribute(model[key].slice(3*start,3*(start+count)),3))
+ assert(Math.abs(plane.normal.y)<1e-5)
+ const slope=id.startsWith('Loggia') ? .45938/3.04935 : 0
+ assert(Math.abs(plane.normal.x+plane.normal.z*slope)<1e-4)
+}
 for(const t of [.125,.375,.625,.875]){
  const x=2.97288+t*3.04935,y=10.14478-t*.45938
  assert(blocked(x,-y),'Panel at '+x)
@@ -243,6 +253,19 @@ for(const [id,side,x,width,height] of [
 }
 
 // The optional hall design uses the same wall planes as the Bosch recess.
+for(const layer of ['hallCabinet','bedroomDesk','bookshelf','kitchenWorktop']){
+ const batch=parts.find(p=>p.key==='fixed08'&&p.layer===layer)
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(batch.data,3))
+ mapPlywood(geo,batch)
+ const ply=geo.attributes.ply
+ assert.equal(ply.count,geo.attributes.position.count)
+ assert(ply.array.every(Number.isFinite))
+ const density=new Set()
+ for(let i=0;i<ply.count;i++)density.add(Math.round(ply.getW(i)))
+ assert(density.has(0),layer+' veneer face')
+ if(layer!=='hallCabinet')assert(density.has(600),layer+' nine layers across 15 mm')
+}
 const hallParts=parts.filter(p=>p.layer==='hallCabinet')
 const leaves=hallParts.filter(p=>model.catalog[p.ids[0]].hinge)
 assert.equal(leaves.length,4)
@@ -279,6 +302,10 @@ for(const id of Object.keys(lampNames)){
  const source=parts.find(p=>p.ids.includes(id))
  assert.equal(source?.layer,'lighting',id)
  assert.deepEqual(source.ids,[id],id)
+ assert.equal(source.portable,['Cogumelo | dome','PS lamp | diffuser','Corner | gradient diffuser'].includes(id))
+}
+for(const id of ['Vanity | inset ceramic basin','Berging | left shelf']){
+ assert.equal(parts.find(p=>p.ids.includes(id)).layer,'equipment')
 }
 const hardware=parts.filter(p=>p.handle)
 assert.equal(hardware.flatMap(p=>p.ids).length,36)

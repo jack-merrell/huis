@@ -2,7 +2,13 @@
 
 An interactive Three.js apartment model with orthographic, plan and first-person views, adjustable sections and measurement tools.
 
-Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole flat** or reset Camera to leave isolation. FPS and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
+Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole flat** or reset Camera to leave isolation. FPS, Photo and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
+
+**Camera → Photo** keeps verticals parallel. Switch from FPS to keep your location and heading. Walk with WASD, the arrow keys or the touch pad. Drag horizontally to turn and vertically to shift the frame. Adjust lens and height under Camera. **Save photo · PNG** exports the current canvas without controls. Photo starts in Shaded and restores your previous lighting on exit unless you edit Lighting.
+
+**Layers → Furnished** fades loose furniture, artwork and portable lamps together. Fitted equipment and optional designs have separate controls. Reduced motion switches instantly.
+
+**Lighting → Shaded** shows plywood grain and layered edges. For performance, 3D, FPS and Photo render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
 
 ## Local development
 

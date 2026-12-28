@@ -1,3 +1,5 @@
+import {portableLamp} from './twin.js'
+import {plywoodShader} from './plywood.js'
 import {mountPrint} from './prints.js'
 import {skyGradient,createSkyTexture} from "./sky.js"
 import {diagramShader} from './diagram.js'
@@ -116,7 +118,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const lamp=new T.PointLight(color,0,3.7,1.7)
   lamp.position.set(x,y,z)
   scene.add(lamp)
-  return {lamp,power,y,control:switches.get(id)}
+  return {lamp,power,y,portable:portableLamp(id),control:switches.get(id)}
  })
  let live=true,time,solar,previous
  const uniforms={
@@ -136,6 +138,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
     polygonOffset:true,polygonOffsetFactor:flat.polygonOffsetFactor,polygonOffsetUnits:2,
     clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
    lit.onBeforeCompile=compile
+   if(mesh.geometry.hasAttribute("ply"))lit.onBeforeCompile=shader=>{compile(shader);plywoodShader(shader)}
    mountPrint(mesh,lit,redraw)
    if(mesh.userData.street||mesh.userData.facade){
     lit.map=flat.map
@@ -220,6 +223,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
  let resume=null
  style.value='default'
  function syncStyle(){
+  if(style.value!=='default')lastStyle=style.value
   resume=null
   style.value=sunSwitch.checked||lampSwitch.checked?lastStyle:'default'
  }
@@ -262,7 +266,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
  now()
  setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
  const renderSky=createSkyTexture()
- function update(paperColor,gap){
+ function update(paperColor,gap,furnished){
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
@@ -270,7 +274,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const lamps=$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
-  const key=[daylight,lamps,power,style.value,$('wallTint').checked].join()
+  const key=[daylight,lamps,power,furnished,style.value,$('wallTint').checked].join()
   if(key===previous)return
   previous=key
   const active=daylight||lamps
@@ -284,7 +288,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   sun.intensity=4*T.MathUtils.smoothstep(elevation,0,14)
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
-  for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked?b.power*power:0
+  for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked&&(furnished||!b.portable)?b.power*power:0
   for(const {mesh,flat,lit,tinted,control} of faces){
    if(mesh.userData.facade)mesh.geometry.userData.tintWalls?.(style.value==='shaded'||$('wallTint').checked)
    if(tinted)lit.color=uniforms.diagramMode.value?flat.color:white

@@ -24,6 +24,8 @@ header{justify-content:space-between;padding-left:10px;height:30px;position:stic
 header button,#prompt button{background:transparent;font-size:17px;width:32px}
 #openPanel{border:1px solid;height:30px;background:var(--bg);padding:0 10px}
 nav{padding:4px 0;gap:2px}
+nav button{padding-inline:3px;letter-spacing:.02em}
+nav [data-view=outside]{flex-grow:1.4}
 nav button,.pair button,form input,#list button:first-child{flex:1}
 details{border-top:1px solid var(--rule);padding:0 8px}
 details[open]{padding-bottom:6px}
@@ -85,7 +87,6 @@ summary svg,.step{display:none}
  #controls input{user-select:auto}
  #controls :is(summary,button):active{background:var(--fg);color:var(--bg)}
  nav{gap:4px;font-size:12px}
- nav button{padding:0 3px;letter-spacing:.02em}
  #groups{flex:1;overflow-anchor:none}
  details{min-width:0;border:0;padding:0}
  summary{display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;letter-spacing:.035em;margin:0}
@@ -134,3 +135,6 @@ summary svg,.step{display:none}
  .open #stick,.open .scale{bottom:calc(var(--edge) + 12px);left:max(16px,env(safe-area-inset-left))}
  .open #prompt{bottom:calc(56px + var(--edge));left:max(8px,env(safe-area-inset-left));transform:none}
 }
+
+.beforeFurniture{pointer-events:none}
+#photoTools .pair{margin-top:6px}

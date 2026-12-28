@@ -14,7 +14,7 @@ export function pose(camera,target){
   focus.add(shift.divideScalar(camera.zoom).applyQuaternion(camera.quaternion))
  }
  const height=fps?2*radius*Math.tan(degToRad(camera.fov)/2):camera.top-camera.bottom
- return {focus,radius,yaw:Math.atan2(back.x,back.z),pitch:Math.asin(T.MathUtils.clamp(back.y,-1,1)),
+ return {focus,radius,shift:fps?camera.projectionMatrix.elements[9]:0,yaw:Math.atan2(back.x,back.z),pitch:Math.asin(T.MathUtils.clamp(back.y,-1,1)),
   height:height/camera.zoom,perspective:fps?1:0}
 }
 
@@ -27,6 +27,7 @@ export function flightPose(a,b,t){
  const lift=4*u*(1-u)*Math.abs(b.perspective-a.perspective)
  const pitch=lerp(a.pitch,b.pitch,u)
  return {
+  shift:lerp(a.shift,b.shift,u),
   focus:a.focus.clone().lerp(b.focus,u),
   radius:lerp(a.radius,b.radius,u),
   yaw:a.yaw+turn*u,
@@ -47,7 +48,7 @@ export function frameCamera(camera,p,aspect){
  const slope=(2*a+b*(far+near))/(far-near)
  camera.projectionMatrix.set(
   2/(height*aspect),0,0,0,
-  0,2/height,0,0,
+  0,2/height,p.shift*b,-p.shift*a,
   0,0,-slope,-a-near*(slope+b),
   0,0,-b,a)
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
