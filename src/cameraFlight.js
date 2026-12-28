@@ -6,6 +6,13 @@ export function pose(camera,target){
  const radius=fps?1.6:camera.position.distanceTo(target)
  const back=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion)
  const focus=camera.position.clone().addScaledVector(back,-radius)
+ // For an offset orthographic view the screen centre differs from the orbit target.
+ if(!fps&&camera.view?.enabled){
+  const v=camera.view
+  const shift=new T.Vector3(v.offsetX*(camera.right-camera.left)/v.fullWidth,
+   -v.offsetY*(camera.top-camera.bottom)/v.fullHeight,0)
+  focus.add(shift.divideScalar(camera.zoom).applyQuaternion(camera.quaternion))
+ }
  const height=fps?2*radius*Math.tan(degToRad(camera.fov)/2):camera.top-camera.bottom
  return {focus,radius,yaw:Math.atan2(back.x,back.z),pitch:Math.asin(T.MathUtils.clamp(back.y,-1,1)),
   height:height/camera.zoom,perspective:fps?1:0}

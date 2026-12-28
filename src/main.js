@@ -1,3 +1,4 @@
+import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
 import levels from '../site-levels.json'
@@ -441,16 +442,28 @@ function resize(){
   dirty=true
   return
  }
+ frameViewport()
+}
+// Keep drawing under the controls. Shift the orthographic projection so
+// opening the sheet never changes the orbit target or the saved zoom.
+function frameViewport(){
+ if(!widthPx||!camera.isOrthographicCamera)return
+ const panel=narrow.matches&&$('controls').getBoundingClientRect()
+ const portrait=heightPx>=widthPx
+ const w=panel?.width&&!portrait?panel.left:widthPx
+ const h=panel?.height&&portrait?panel.top:heightPx
+ const ratio=w/h
  const gap=separation()
  let width=Math.max(16.9,(14.5+gap*3.25)*ratio)
  if(elevations[mode])width=Math.max(13.6,(4.2+gap*4.2)*ratio)
  if(mode==='outside')width=Math.max(38,21*ratio)
  if(mode==='plan')width=Math.max(13.6,15.5*ratio)
+ width*=widthPx/w
  camera.left=-width/2
  camera.right=width/2
- camera.top=width/ratio/2
+ camera.top=width*heightPx/widthPx/2
  camera.bottom=-camera.top
- camera.updateProjectionMatrix()
+ camera.setViewOffset(widthPx,heightPx,(widthPx-w)/2,(heightPx-h)/2,widthPx,heightPx)
  dirty=true
 }
 let flight=null
@@ -523,7 +536,8 @@ function setView(next){
  for(const id of ['walk','stick'])$(id).hidden=!fps
  for(const id of ['orbit','snap'])$(id).hidden=!iso
  for(const id of ['minus','plus'])$(id).hidden=fps
- for(const id of ['roof','dims','names','grid','dots'])$(id).parentElement.hidden=fps||outside
+ $('roof').parentElement.hidden=fps||outside
+ for(const id of ['dims','names','grid','dots'])$(id).parentElement.hidden=fps||outside||!!elevations[mode]
  if(changed||fps){
   resetSection(iso||elevations[mode]?$('explode').value:0)
   $('names').checked=mode==='plan'
@@ -645,6 +659,7 @@ let drag=null,joy=[0,0],snap=null,grid=null
 function panel(open){
  document.body.classList.toggle('open',open)
  $('openPanel').setAttribute('aria-expanded',open)
+ frameViewport()
 }
 canvas.ondblclick=()=>{if(document.body.classList.contains('clean'))clean()}
 canvas.addEventListener('pointerdown',()=>{
@@ -652,6 +667,7 @@ canvas.addEventListener('pointerdown',()=>{
 })
 function clean(){
  document.body.classList.toggle('clean')
+ frameViewport()
  dirty=true
  if(document.body.classList.contains('clean')&&measuring)toggleMeasure()
 }
@@ -660,22 +676,8 @@ $('openPanel').onclick=()=>panel(true)
 $('hidePanel').onclick=()=>panel(false)
 narrow.onchange=()=>panel(!narrow.matches)
 panel(!narrow.matches)
-const rows=[...document.querySelectorAll('[data-range]')]
-for(const row of rows){
- const [id,name,min,max,step,value,unit]=row.dataset.range.split(' ')
- row.className='row'
- const title=name.replaceAll('_',' ')
- const attrs='min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"'
- row.innerHTML='<label for="'+id+'">'+title+'</label><input type="range" id="'+id+'" '+attrs+'><span><input aria-label="'+title+' in '+unit+'" type="number" '+attrs+'>'+unit+'</span>'
- const slider=$(id),num=row.querySelector('input[type=number]')
- num.onkeydown=e=>{if(e.key==='Enter')num.blur()}
- num.onchange=()=>{
-  if(num.value!=='')slider.value=num.value
-  num.value=slider.value
-  slider.dispatchEvent(new Event('input',{bubbles:true}))
-  sync()
- }
-}
+const closeGroup=setupGroups(narrow)
+const rows=setupRanges()
 function sync(){
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
@@ -694,6 +696,7 @@ function sync(){
  $('explode').parentElement.hidden=mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
  $('ao').parentElement.hidden=mode==='outside'
+ if($('section').hidden&&$('section').open)closeGroup()
 }
 const prefs=['ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
@@ -777,6 +780,9 @@ $('controls').onchange=persist
 $('resetStyle').addEventListener('click',persist)
 $('settings').onchange=e=>{
  if(e.target.id==='roof'&&get('roof'))$('slice').value=''
+ clearMeasure();updateLayers()
+}
+$('guides').onchange=e=>{
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
@@ -802,28 +808,32 @@ $('elevationCut').oninput=e=>{
 }
 $('elevation').onchange=()=>flyTo($('elevation').value)
 $('fit').onclick=()=>{
- restore(['speed','eye','pace','fov'],initial)
+ restore(['speed','eye','pace','fov','reverse'],initial)
  setView(mode)
  persist()
 }
 $('resetLayers').onclick=()=>{
- restore(['joints','furniture','lighting','equipment','dims','grid','dots'],initial)
+ restore(['joints','furniture','lighting','equipment'],initial)
  $('roof').checked=mode==='fps'||mode==='outside'
+ updateLayers()
+ persist()
+}
+$('resetGuides').onclick=()=>{
+ restore(['dims','grid','dots','xyz'],initial)
  $('names').checked=mode==='plan'
  updateLayers()
  updateGrid()
  persist()
 }
 $('resetSettings').onclick=()=>{
- restore(['xyz','reverse'],initial)
  $('remember').checked=true
  dirty=true
  persist()
 }
 $('resetDraft').onclick=()=>{ $('title').value='' }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+ if(narrow.matches||b.dataset.view==='outside')panel(false)
  flyTo(b.dataset.view)
- if(narrow.matches||mode==='outside')panel(false)
  canvas.focus()
 })
 function stop(){
@@ -879,7 +889,7 @@ function instruments(){
   +' · Floor ≈ +'+levels.floorAbovePavementM.toFixed(2)+' m above pavement'
 }
 $('controls').addEventListener('change',e=>{
- if(e.target.type==='range'||e.target.tagName==='SELECT')e.target.blur()
+ if(mode==='fps'&&e.target.tagName==='SELECT')e.target.blur()
 })
 const moves=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift']
 addEventListener('keydown',e=>{
@@ -888,7 +898,7 @@ addEventListener('keydown',e=>{
   stop()
   if(measuring)toggleMeasure()
   else if(document.body.classList.contains('clean'))clean()
-  else panel(false)
+  else if(!closeGroup())panel(false)
   document.activeElement.blur()
   return
  }

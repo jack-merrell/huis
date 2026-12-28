@@ -34,3 +34,17 @@ for(const from of views)for(const to of views){
  }
 }
 console.log(`All ${views.length*(views.length-1)} camera transitions match their endpoint framing`)
+
+// Mobile controls move the screen centre, but leave the orbit pivot intact.
+for(const [width,height,x,y] of [[390,844,0,214],[812,375,199,0]]){
+ const view=views[0].clone()
+ view.top=view.right*height/width
+ view.bottom=-view.top
+ view.setViewOffset(width,height,x,y,width,height)
+ frameCamera(moving,pose(view,focus),width/height)
+ for(const point of [focus,new T.Vector3(4,1,-6)]){
+  const a=point.clone().project(moving),b=point.clone().project(view)
+  assert(Math.hypot(a.x-b.x,a.y-b.y)<1e-6)
+ }
+}
+console.log('Mobile panel framing matches in portrait and landscape')
