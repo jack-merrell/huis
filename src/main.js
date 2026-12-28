@@ -127,6 +127,26 @@ function animateDoors(){
  dirty=true
  if(t===1)transition=null
 }
+const cupboardDoors=[]
+function cupboardPivot({origin,sign,tier}){
+ const pivot=new T.Group(),contents=new T.Group()
+ pivot.position.fromArray(origin)
+ contents.position.copy(pivot.position).negate()
+ pivot.add(contents)
+ scene.add(pivot)
+ cupboardDoors.push({pivot,sign,tier})
+ return contents
+}
+function animateCupboard(dt){
+ if(!$('hallCabinet').checked)return
+ for(const {pivot,sign,tier} of cupboardDoors){
+  const target=$(tier+'Doors').checked?sign*Math.PI/2:0
+  if(pivot.rotation.y===target)continue
+  pivot.rotation.y=matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(target-pivot.rotation.y)<.001
+   ?target:T.MathUtils.damp(pivot.rotation.y,target,10,dt)
+  dirty=true
+ }
+}
 async function load(){
  const model=await fetch('./model.json?format=3').then(r=>r.json())
  // Preserve the source name as a stable key across layer splits and exports.
@@ -153,7 +173,8 @@ async function load(){
   // distance. Keep the floor joints depth-tested behind the rug instead.
   if(ids.some(id=>/^(TIDTABELL|TESAMMANS|STOCKHOLM)/.test(id)))material.polygonOffsetFactor=0
   const mesh=new T.Mesh(geo,material)
-  const parent=swings.find(s=>s.id===batch.door)?.contents||scene
+  const hinge=model.catalog[ids[0]].hinge
+  const parent=hinge?cupboardPivot(hinge):swings.find(s=>s.id===batch.door)?.contents||scene
   mesh.userData={ids,layer,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
   if(mesh.userData.textile){
    const tones=model.catalog[ids[0]].ink
@@ -679,6 +700,8 @@ panel(!narrow.matches)
 const closeGroup=setupGroups(narrow)
 const rows=setupRanges()
 function sync(){
+ $('cabinetOptions').hidden=!$('hallCabinet').checked
+ $('cabinetSize').hidden=!$('designDims').checked
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
  $('elevationCut').parentElement.hidden=!elevations[mode]
@@ -786,7 +809,33 @@ $('guides').onchange=e=>{
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
+const designFields=['hallCabinet','lowerDoors','upperDoors','designDims']
+function resetDesign(){
+ for(const id of designFields)$(id).checked=false
+ for(const {pivot} of cupboardDoors)pivot.rotation.y=0
+ clearMeasure()
+ updateLayers()
+}
+$('designs').onchange=()=>{clearMeasure();updateLayers()}
+$('resetDesign').onclick=resetDesign
+$('focusHall').onclick=()=>{
+ setView('iso')
+ resetSection()
+ $('follow').checked=false
+ // Remove the opposite hall wall, keeping the full door sweep.
+ $('slice').value='front'
+ $('depth').value=59
+ resize()
+ controls.target.set(5.55,1.215,-2.8)
+ camera.position.copy(controls.target).add(vec(2.6,1.1,-6))
+ const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
+ camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/2.3,h/3.1))
+ camera.updateProjectionMatrix()
+ controls.update()
+ updateLayers()
+}
 $('defaults').onclick=()=>{
+ resetDesign()
  lights.reset();restore(prefs,initial);setDoors(false)
  $('remember').checked=true
  setView('iso');resetSection();frameSpread();$('names').checked=false
@@ -964,7 +1013,7 @@ function walk(dt){
  dirty=true
 }
 const bookmarks=read('views',[])
-const fields=['slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov']
+const fields=[...designFields,'slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
@@ -972,6 +1021,7 @@ function showViews(){
   go.textContent=v.name
   go.onclick=()=>{
    setView(v.mode);setDoors(v.closed??false)
+   resetDesign()
    restore(fields,v.fields)
    camera.position.fromArray(v.position)
    camera.zoom=v.zoom
@@ -1023,6 +1073,7 @@ renderer.setAnimationLoop(now=>{
  animateDoors()
  const dt=T.MathUtils.clamp((now-last)/1000,0,.15)
  last=now
+ animateCupboard(dt)
  if(flight){
   animateView(performance.now())
   if(flight)return

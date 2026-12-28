@@ -11,6 +11,7 @@ scene = bpy.data.scenes['01  Apartment | full height']
 bpy.context.window.scene = scene
 layer = scene.view_layers[0]
 layer.layer_collection.children['00  Ceiling | toggle'].exclude = False
+layer.layer_collection.children['DESIGNS | 01 Hall cupboard'].exclude = False
 layer.update()
 graph = bpy.context.evaluated_depsgraph_get()
 walls = bpy.data.collections['02  Walls & openings'].all_objects
@@ -39,7 +40,10 @@ def record(obj,key,start,count,slots=None):
     elif obj.name in bpy.data.collections['09  Furniture | your designs'].all_objects or collection.startswith(('Dining','Lounge','Balcony bedroom |','KALLAX','Lobi','Doon')):
         category='furniture'
     if key.startswith(('roof','wall')): category='architecture'
+    if collection=='DESIGNS | 01 Hall cupboard': category='hallCabinet'
     entry=catalog.setdefault(obj.name,dict(layer=category,source=collection,accuracy='estimated',ranges=[]))
+    if category=='hallCabinet' and 'tier' in obj:
+        entry['hinge']=dict(origin=web_point(obj.matrix_world.translation),sign=obj['hinge_sign'],tier=obj['tier'])
     entry['ranges'].append([key,start,count])
     # Preserve linear Blender colours in triangle order, including object overrides.
     if key!='floor' and obj.material_slots:

@@ -62,3 +62,11 @@ Open `blender/apartment.blend` and choose **06 Photorealistic | Cycles** from th
 - The sky and sun are set to 15 April 2026 at 11:00 Amsterdam time. Their directions are fixed. The six lamp powers, colour temperatures and exposure are starting estimates. Disable **06 | Practical lights** for daylight only. Adjust exposure in Color Management.
 - The ceiling is included. Walls and ceiling share the same RAL 9010 finish. Window glass passes shadow rays to admit sunlight. There is no exterior neighbourhood model.
 - The architecture and furniture collections are linked to scene 01. Edits to shared objects apply in both scenes. Keep photography-only additions inside **Render only | Cycles**. The browser exporter reads scene 01. The one-time setup in `blender/cycles_setup.py` is already applied.
+
+## Designs
+
+**Designs → 01 · Hall cupboard** enables the optional birch plywood study for the session. Focus cupboard sections the hall for inspection. The upper and washer doors operate independently. Named views remember the design state.
+
+In Blender, enable the excluded collection **DESIGNS | 01 Hall cupboard** in the Outliner in scene 01 or 06. Each leaf pivots around its hinge. The exporter includes this collection without changing its saved visibility. The one-time modelling script is `blender/hall_cupboard.py`.
+
+The fitted right side and back follow the digital model. Before fabrication, verify the actual walls, ceiling, skirting, hinge clearances, ventilation, appliance access and independent fixing for the upper unit on site.

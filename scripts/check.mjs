@@ -239,3 +239,21 @@ for(const [id,side,x,width,height] of [
  assert(Math.abs(max.z-min.z-width)<.00001&&Math.abs(max.y-min.y-height)<.00001,id)
  if(id==='PS mirror')assert(pane.attributes.position.count>100)
 }
+
+// The optional hall design uses the same wall planes as the Bosch recess.
+const hallParts=parts.filter(p=>p.layer==='hallCabinet')
+const leaves=hallParts.filter(p=>model.catalog[p.ids[0]].hinge)
+assert.equal(leaves.length,4)
+assert(leaves.every(p=>p.ids.length===1))
+function hallExtent(label,axis){
+ const [[key,start,count]]=model.catalog['Hall ply | '+label].ranges
+ const values=model[key].slice(start*3,(start+count)*3).filter((_,i)=>i%3===axis)
+ return [Math.min(...values),Math.max(...values)]
+}
+for(const part of ['Right lining','Right lower','Right upper','Worktop','Upper base']){
+ assert.equal(hallExtent(part,0)[0],5.15)
+}
+assert.deepEqual(hallExtent('Peg back',2),[-2.28622,-2.26822])
+assert.deepEqual(hallExtent('Peg back',1),[.9,1.46])
+assert.equal(hallExtent('Ceiling scribe',1)[1],2.43)
+console.log('Hall cupboard hinges and wall fit passed')
