@@ -1,3 +1,4 @@
+import {pose,flightPose,frameCamera} from './cameraFlight.js'
 import levels from '../site-levels.json'
 import {setupMirrors} from './mirrors.js'
 let reflect
@@ -323,7 +324,7 @@ $('resetStyle').onclick=()=>{
 function draw(){
  dirty=false
  camera.updateMatrixWorld()
- if(followView() && plane.normal.distanceToSquared(cutDirection())>1e-14){
+ if(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14){
   updateLayers()
   dirty=false
  }
@@ -332,12 +333,12 @@ function draw(){
   const [a,b]=[project(d.a),project(d.b)]
   let angle=Math.atan2(b.y-a.y,b.x-a.x)
   if(Math.abs(angle)>Math.PI/2)angle+=Math.PI
-  d.obj.visible=!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&mode!=='outside'&&a.distanceTo(b)>100
+  d.obj.visible=!flight&&!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&mode!=='outside'&&a.distanceTo(b)>100
   d.el.hidden=!d.obj.visible
   place(d.el,a.lerp(b,.5),angle)
  }
  for(const [el,p] of rooms){
-  el.hidden=!$('names').checked||$('roof').checked||mode==='fps'
+  el.hidden=!!flight||!$('names').checked||$('roof').checked||mode==='fps'
   place(el,project(p))
  }
  const perspective=camera.isPerspectiveCamera
@@ -359,10 +360,11 @@ function draw(){
  }
  lights.update(paperColor)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
- reflect?.(renderer,camera,$('lightStyle').value==='shaded'&&['iso','fps'].includes(mode))
+ reflect?.(renderer,camera,!flight&&$('lightStyle').value==='shaded'&&['iso','fps'].includes(mode))
  renderer.render(scene,camera)
 }
 function resize(){
+ endFlight()
  widthPx=stage.clientWidth
  heightPx=stage.clientHeight
  renderer.setSize(widthPx,heightPx)
@@ -382,6 +384,61 @@ function resize(){
  camera.updateProjectionMatrix()
  dirty=true
 }
+let flight=null
+const movingCamera=new T.PerspectiveCamera()
+function endFlight(){
+ if(!flight)return
+ flight=null
+ street.visible=mode==='outside'
+ updateLayers()
+ updateGrid()
+}
+function flyTo(next){
+ const start=flight?.current??pose(camera,controls.target)
+ const wasOutside=street.visible
+ const oldPlane=plane.clone(), cut=cap.visible
+ const animate=mode!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ setView(next)
+ if(!animate)return
+ flight={start,current:start,end:pose(camera,controls.target),oldPlane,cut,wasOutside,
+  newPlane:plane.clone(),newCut:cap.visible,time:performance.now()}
+}
+
+function animateView(now){
+ const f=flight
+ const t=T.MathUtils.clamp((now-f.time)/1550,0,1)
+ if(t===1){endFlight();return}
+ const p=f.current=flightPose(f.start,f.end,t)
+ const destination=camera
+ const target=controls.target.clone()
+ camera=movingCamera
+ frameCamera(camera,p,widthPx/heightPx)
+ controls.target.copy(p.focus)
+ // Withdraw the old section before bringing in the destination section.
+ const entering=t>=.5
+ const section=entering?f.newPlane:f.oldPlane
+ const amount=T.MathUtils.smoothstep(entering?1-t:t,0,.48)
+ plane.copy(section)
+ plane.constant+=amount*16
+ cap.visible=(entering?f.newCut:f.cut)&&amount<1
+ if(cap.visible){
+  plane.projectPoint(center,cap.position)
+  cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
+ }
+ for(const mesh of stencilMeshes)mesh.visible=cap.visible
+ ink.trace(cap.visible)
+ street.visible=entering?mode==='outside':f.wasOutside
+ for(const mesh of parts)if(mesh.userData.group==='roof'){
+  mesh.visible=street.visible||p.perspective>.985
+ }
+ if(grid)grid.visible=false
+ dirty=true
+ try{draw()}finally{
+  camera=destination
+  controls.target.copy(target)
+ }
+}
+
 function setView(next){
  stop()
  if(measuring)toggleMeasure()
@@ -621,6 +678,7 @@ function updateGrid(){
  dirty=true
 }
 $('controls').oninput=e=>{
+ endFlight()
  if(e.target.type==='number')return
  sync()
  if(mode==='fps'){
@@ -668,11 +726,12 @@ $('resetSettings').onclick=()=>{
 }
 $('resetDraft').onclick=()=>{ $('title').value='' }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
- setView(b.dataset.view)
+ flyTo(b.dataset.view)
  if(narrow.matches||mode==='outside')panel(false)
  canvas.focus()
 })
 function stop(){
+ endFlight()
  snap=null
  $('spin').checked=false
  keys.clear()
@@ -740,6 +799,7 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input:not([type=checkbox]),select,textarea'))return
  if(mode==='fps'&&moves.includes(k)){
   e.preventDefault()
+  endFlight()
   if(!measuring)keys.add(k)
   return
  }
@@ -755,6 +815,7 @@ addEventListener('blur',stop)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 canvas.addEventListener('pointerdown',e=>{
  canvas.focus()
+ endFlight()
  if(mode!=='fps'||measuring)return
  canvas.setPointerCapture(e.pointerId)
  drag=e
@@ -854,6 +915,10 @@ renderer.setAnimationLoop(now=>{
  animateDoors()
  const dt=T.MathUtils.clamp((now-last)/1000,0,.15)
  last=now
+ if(flight){
+  animateView(performance.now())
+  if(flight)return
+ }
  if(mode==='fps')walk(dt)
  else if(snap){
   let t=T.MathUtils.clamp((performance.now()-snap.start)/300,0,1)
