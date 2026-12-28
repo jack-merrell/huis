@@ -299,7 +299,6 @@ function applyStyle(){
  for(const mesh of parts){
   const baseColor=mesh.userData.paperColor??mesh.material.color
   baseColor.set(mesh.userData.cord||mesh.userData.ids[0]==='Gallery | lettering 65B'?color:paper)
-  if(mesh.userData.ids[0]?.startsWith('Picture | '))baseColor.set(0xffffff)
   if(mesh.userData.weave==='dark')baseColor.lerp(new T.Color(color),.59)
  }
  for(const mesh of street.children){
