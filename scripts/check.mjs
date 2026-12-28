@@ -198,3 +198,8 @@ for(const [id,{ranges}] of gallery){
   }
  }
 }
+
+assert.equal(model.catalog['PS table | handle'].layer,'furniture')
+const bedsideLight=parts.find(p=>p.ids.includes('PS lamp | diffuser'))
+assert.equal(bedsideLight.layer,'lighting')
+assert.deepEqual(bedsideLight.ids,['PS lamp | diffuser'])

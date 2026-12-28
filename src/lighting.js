@@ -19,6 +19,7 @@ export function solarPosition(time,bearing){
 
 // Light origins offset from the shades to illuminate the adjacent surfaces.
 const fixtures={
+ 'PS lamp | diffuser':[.2,1.6,-5.04,0xffda96,1.05],
  'Compass 260 | bulb':[9.504,1.36,-6.553,0xffda9b,1.05],
  'Opal bulb':[6.29,1.47,-6.64,0xffda9b,1.65],
  'GULLSUDARE | paper small':[1.365,2.06,-2.155,0xffdfad,1.9],
