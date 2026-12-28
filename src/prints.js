@@ -1,15 +1,7 @@
 import {Float32BufferAttribute,TextureLoader,SRGBColorSpace} from 'three'
 
-export const prints={
- 'Upper left':'houses',
- 'Lower left':'brudenell',
- 'Landscape':'badhuis',
- 'Portrait':'chenin',
- 'Small portrait':'bingo',
- 'Beside mirror':'blue',
- 'Above deck':'technique'
-}
-
+import prints from './prints.json' with {type:'json'}
+export {prints}
 export function mountPrint(mesh,lit,redraw){
  const id=mesh.userData.ids[0]
  if(!id.startsWith('Picture | '))return
