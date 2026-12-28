@@ -6,7 +6,6 @@ export function diagramShader(uniforms){
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <shadowmap_pars_fragment>',`
     #include <shadowmap_pars_fragment>
-    #include <shadowmask_pars_fragment>
     uniform vec3 diagramInk;
     uniform float pixelRatioDiagram;
     uniform bool diagramMode;
@@ -16,37 +15,33 @@ export function diagramShader(uniforms){
      #include <color_fragment>
     #endif
    `)
+   .replace('#include <lights_lambert_fragment>',`
+    #include <lights_lambert_fragment>
+    // Measure illumination on a neutral surface, independent of Blender tints.
+    if(diagramMode) material.diffuseColor=vec3(1.);
+   `)
    .replace('#include <opaque_fragment>',`
     if(diagramMode){
-     float exposed=0.0;
-     #if NUM_DIR_LIGHTS > 0
-      exposed=step(0.001,dot(normal,directionalLights[0].direction))*step(0.5,getShadowMask());
-     #endif
+     // Reuse Three's filtered sun shadows, lamp attenuation and sky fill.
+     vec3 luma=vec3(.2126,.7152,.0722);
+     float direct=dot(reflectedLight.directDiffuse+totalEmissiveRadiance,luma);
+     float sky=dot(reflectedLight.indirectDiffuse,luma);
+     float density=clamp(.48-.51*sky,.12,.47)*exp2(-4.5*direct);
 
-     // Contours mark three levels of the strongest nearby lamp.
-     float field=0.0;
-     #if NUM_POINT_LIGHTS > 0
-      for(int j=0;j<NUM_POINT_LIGHTS;++j){
-       vec3 delta=pointLights[j].position-geometryPosition;
-       float strength=pointLights[j].color.r;
-       field=max(field,strength*step(0.0,dot(normal,delta))/(0.04+dot(delta,delta)));
-      }
-     #endif
-     float level=log2(max(field,0.001)/0.6);
-     float edge=min(abs(level),min(abs(level-1.0),abs(level-2.0)));
-     float width=clamp(fwidth(level),0.0001,0.45);
-     float contour=1.0-smoothstep(0.15,0.95,edge/width);
-
-     float pitch=round(3.5*pixelRatioDiagram);
-     vec2 cell=mod(gl_FragCoord.xy,pitch)-pitch*0.5;
-     float radius=0.56*pixelRatioDiagram;
-     float mark=1.0-smoothstep(radius-0.5,radius+0.5,length(cell));
-     float shade=(1.0-exposed)*(1.0-step(0.6,field));
-     float coverage=max(mark*shade,contour);
+     // Two staggered dots per repeat. Integer device-pixel spacing keeps
+     // the screen stationary and avoids bands at fractional display scales.
+     float pitch=2.*max(2.,round(2.*pixelRatioDiagram));
+     vec2 p=mod(gl_FragCoord.xy,pitch);
+     float dist=min(length(p-.5*pitch),length(min(p,pitch-p)));
+     float radius=pitch*sqrt(density/(2.*PI));
+     float coverage=(1.-smoothstep(radius-.55,radius+.55,dist))
+                    *smoothstep(0.,.55,radius);
      #if defined(USE_MAP) && defined(USE_COLOR) && !defined(STREET)
       coverage=max(coverage,1.0-vColor.r);
      #endif
-     outgoingLight=mix(diffuse,diagramInk,coverage);
+     // Blend edge pixels in display space so fine ink survives downsampling.
+     vec3 tone=mix(sqrt(diffuse),sqrt(diagramInk),coverage);
+     outgoingLight=tone*tone;
     }
     #include <opaque_fragment>
    `)
