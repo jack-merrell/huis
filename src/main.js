@@ -813,12 +813,14 @@ $('fit').onclick=()=>{
  persist()
 }
 $('resetLayers').onclick=()=>{
+ if(closed)setDoors(false)
  restore(['joints','furniture','lighting','equipment'],initial)
  $('roof').checked=mode==='fps'||mode==='outside'
  updateLayers()
  persist()
 }
 $('resetGuides').onclick=()=>{
+ if(measuring)toggleMeasure()
  restore(['dims','grid','dots','xyz'],initial)
  $('names').checked=mode==='plan'
  updateLayers()

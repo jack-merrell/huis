@@ -9,12 +9,13 @@ const icons={camera:Camera,section:Slice,illumination:Sun,settings:Layers,
 export function setupGroups(narrow){
  const groups=$('groups')
  const panels=[...groups.children]
+ let indexScroll=0
  let desktopOpen=panels.filter(p=>p.open)
  const closeGroup=()=>{
   const current=groups.querySelector('details[open]')
   if(!narrow.matches||!current)return false
   current.open=false
-  groups.scrollTop=0
+  groups.scrollTop=indexScroll
   current.querySelector('summary').focus({preventScroll:true})
   return true
  }
@@ -27,6 +28,7 @@ export function setupGroups(narrow){
    if(!narrow.matches||event.target.closest('button'))return
    event.preventDefault()
    if(panel.open){closeGroup();return}
+   indexScroll=groups.scrollTop
    panel.open=true
    panel.querySelector(".groupBody").scrollTop=0
    groups.scrollTop=0

@@ -18,12 +18,12 @@
 </main>
 <button id="openPanel" aria-controls="controls" aria-expanded="false">Controls ＋</button>
 <aside id="controls" aria-label="Viewer controls">
-<header><span>Apartment</span><button id="hidePanel" title="Collapse controls" aria-label="Collapse controls">−</button></header>
-<nav><button data-view="iso">3D</button><button data-view="plan">Plan</button><button data-view="fps">FPS</button><button data-view="outside">Outside</button></nav>
+<header><span>Controls</span><button id="hidePanel" title="Collapse controls" aria-label="Collapse controls">−</button></header>
 <div id="groups">
 <details open id="camera"><summary>Camera<button class="localReset" type="button" id="fit" title="Reset camera" aria-label="Reset camera">↺</button></summary>
 <div class="groupBody">
-<div class="pair"><button id="snap" title="Snap to diagonal (S)">Snap 45°</button></div>
+<nav aria-label="Camera views"><button data-view="iso">3D</button><button data-view="plan">Plan</button><button data-view="fps">FPS</button><button data-view="outside">Outside</button></nav>
+<div class="pair"><button id="minus" aria-label="Zoom out">Zoom −</button><button id="plus" aria-label="Zoom in">Zoom +</button><button id="snap" title="Snap to diagonal (S)">Snap 45°</button></div>
 <label>Elevation<select id="elevation"><option value="iso">None</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option></select></label>
 <div data-range="elevationCut Cut_depth 0 100 0.1 0 %"></div>
 <div id="orbit">
@@ -71,6 +71,7 @@
 </details>
 <details id="settings"><summary>Layers<button class="localReset" type="button" id="resetLayers" title="Reset layers" aria-label="Reset layers">↺</button></summary>
 <div class="groupBody">
+<button id="doors">Close doors</button>
 <label>Ceiling<input id="roof" type="checkbox"></label>
 <label>Floor joints<input id="joints" type="checkbox" checked></label>
 <label>Furniture<input id="furniture" type="checkbox" checked></label>
@@ -80,6 +81,7 @@
 </details>
 <details id="guides"><summary>Guides<button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></summary>
 <div class="groupBody">
+<button id="measure" aria-pressed="false">Measure</button>
 <label>Dimensions<input id="dims" type="checkbox"></label>
 <label>Room names<input id="names" type="checkbox"></label>
 <label>Grid<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
@@ -106,6 +108,5 @@
 </div>
 </details>
 </div>
-<div class="tools"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="measure" aria-pressed="false">Measure</button><button id="doors">Close doors</button></div>
 </aside>
 <script type="module" src="/src/main.js"></script></body></html>

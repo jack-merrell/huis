@@ -13,20 +13,18 @@ aside,#openPanel{right:16px;top:16px}
 aside{width:268px;background:rgb(248 248 245/.95);border:1px solid var(--fg);max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;display:none}
 .open aside{display:flex;flex-direction:column}
 #groups{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-header,nav,.tools{flex-shrink:0}
+header{flex-shrink:0}
 button,input,select{font:inherit;color:inherit;min-width:0;border:0;border-radius:0;background:var(--field);height:24px;padding:0 6px}
 button,summary,select,input:not([type=text]){cursor:pointer}
 @media(hover:hover){button:hover,summary:hover{background:#d5d5d5;color:#111}}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #888;outline-offset:-2px}
-header,nav,.tools,.pair,label,.row,#anglesRead,form,#list div,#prompt,#instrument,.scale{display:flex;align-items:center;gap:4px}
-header,summary,nav button,#openPanel,.tools button{text-transform:uppercase;letter-spacing:.08em}
+header,nav,.pair,label,.row,#anglesRead,form,#list div,#prompt,#instrument,.scale{display:flex;align-items:center;gap:4px}
+header,summary,nav button,#openPanel{text-transform:uppercase;letter-spacing:.08em}
 header{justify-content:space-between;padding-left:10px;height:30px;position:sticky;top:0;z-index:1}
 header button,#prompt button{background:transparent;font-size:17px;width:32px}
 #openPanel{border:1px solid;height:30px;background:var(--bg);padding:0 10px}
-nav,.tools{padding:7px 8px;gap:2px}
-nav button,.pair button,#measure,form input,#list button:first-child{flex:1}
-#minus,#plus{width:32px;font-size:16px}
-.tools{border-top:1px solid var(--rule);position:sticky;bottom:0;background:var(--bg)}
+nav{padding:4px 0;gap:2px}
+nav button,.pair button,form input,#list button:first-child{flex:1}
 details{border-top:1px solid var(--rule);padding:0 8px}
 details[open]{padding-bottom:6px}
 summary{list-style:none;cursor:pointer;line-height:28px;margin:0 -8px;padding:0 9px;font-size:11px}
@@ -70,7 +68,6 @@ summary .localReset{position:absolute;right:24px;top:0;height:100%;width:28px;fo
 summary .localReset:hover{background:var(--fg);color:var(--bg)}
 summary svg,.step{display:none}
 .subhead{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#585858;margin:8px 0 3px;padding-top:6px;border-top:1px solid var(--rule)}
-#doors{letter-spacing:0}
 #anglesRead{border-top:1px solid var(--rule);margin-top:5px}
 @media(max-width:800px),(pointer:coarse){
  body{--sheet:min(420px,54dvh);--edge:max(8px,env(safe-area-inset-bottom))}
@@ -82,29 +79,23 @@ summary svg,.step{display:none}
  #openPanel{font-size:12px;padding:0 15px}
  input[type=number],form input,select,#illumination input:is([type=date],[type=time]){font-size:16px}
  select,#illumination input:is([type=date],[type=time]){width:54%;padding-inline:8px}
- header{position:absolute;right:5px;top:5px;padding:0;height:44px;background:none}
- header span{display:none}
+ header{height:44px;padding-left:14px;font-size:12px}
  #hidePanel{font-size:22px;background:var(--fg);color:var(--bg)}
  #controls{-webkit-tap-highlight-color:transparent;user-select:none}
  #controls input{user-select:auto}
  #controls :is(summary,button):active{background:var(--fg);color:var(--bg)}
- nav,.tools{padding:5px;gap:3px;font-size:12px;letter-spacing:0}
- nav{padding-right:52px;border-bottom:1px solid var(--rule)}
- nav button,.tools button{padding:0 3px;letter-spacing:.02em}
- #minus,#plus{width:44px;font-size:22px}
- #doors,#measure{flex:auto}
- #groups{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);overflow-anchor:none}
+ nav{gap:4px;font-size:12px}
+ nav button{padding:0 3px;letter-spacing:.02em}
+ #groups{flex:1;overflow-anchor:none}
  details{min-width:0;border:0;padding:0}
  summary{display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;letter-spacing:.035em;margin:0}
- details:not([open]) summary{height:100%;padding:0 12px;border-bottom:1px solid var(--rule)}
- #groups:not(:has(details[open])){background:linear-gradient(var(--rule),var(--rule)) center/1px 100% no-repeat}
+ details:not([open]) summary{height:max(46px,(var(--sheet) - 46px)/8);padding:0 16px;border-bottom:1px solid var(--rule)}
  details:not([open]) .localReset{display:none}
  summary svg{display:block;width:18px;height:18px;stroke-width:1.6;flex:none}
  summary:after,details[open] summary:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-left:auto}
- #groups:has(details[open]){display:block}
  #groups:has(details[open]) details:not([open]){display:none}
  details[open]{padding:0}
- .groupBody{padding:4px 12px 10px;max-height:calc(var(--sheet) - 160px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .groupBody{padding:4px 12px 10px;max-height:calc(var(--sheet) - 94px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  details[open] summary{background:var(--bg);border-bottom:1px solid var(--rule);height:48px;padding:0 16px;margin:0}
  details[open] summary svg{display:none}
  details[open] summary:after{order:-1;margin:0;transform:rotate(-135deg)}
@@ -136,10 +127,6 @@ summary svg,.step{display:none}
  #prompt{bottom:calc(56px + var(--edge))}
  .open :is(#stick,#prompt){bottom:calc(var(--sheet) + var(--edge) + 8px)}
  .open .scale{bottom:calc(var(--sheet) + var(--edge) + 12px);background:var(--paper);padding:2px 4px;color:var(--ink)!important;left:8px}
-}
-@media(max-width:365px){
- nav,.tools,summary{font-size:11px}
- details:not([open]) summary{padding-inline:8px;gap:6px}
 }
 @media(max-width:800px) and (orientation:landscape),(pointer:coarse) and (orientation:landscape){
  body{--sheet:min(540px,100dvh - var(--edge) - 8px)}
