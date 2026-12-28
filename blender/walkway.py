@@ -9,8 +9,12 @@ roof = D.collections['00  Ceiling | toggle']
 deck = D.collections['01  Floors & balcony']
 white = D.objects['D01  Entrance | jamb A'].active_material
 
+for obj in list(D.objects):
+    if obj.name.startswith('Gallery | '):
+        D.objects.remove(obj,do_unlink=True)
+
 def finish(name, rgb, rough=.65):
-    m = D.materials.new('07 / Gallery · '+name)
+    m = D.materials.get('07 / Gallery · '+name) or D.materials.new('07 / Gallery · '+name)
     m.diffuse_color = (*rgb,1)
     m.roughness = rough
     return m
@@ -39,25 +43,27 @@ def part(name,mat,pos,size,collection=walls,round_face=False):
     collection.objects.link(o)
     o.location = pos
 
-# Four precast bays, ending flush with the two external walls.
+# Two concrete panels span four guard bays.
 left, right = -.25, 10.44
 span = right-left
 mid = (left+right)/2
 part('soffit',concrete,(mid,-.975,2.51),(span,1.45,.16),roof)
 part('kerb',concrete,(mid,-1.639,.018),(span,.122,.096),deck)
+for i in range(2):
+    x = left+(i+.5)*span/2
+    part('deck',concrete,(x,-.975,-.105),(span/2-.003,1.45,.15),deck)
 for i in range(4):
     x = left+(i+.5)*span/4
-    part('deck',concrete,(x,-.975,-.105),(span/4-.003,1.45,.15),deck)
     for row in range(6):
         part('guard board',timber[(row+i)%3],(x,-1.668,.17+.159*row),
-             (span/4-.006,.036,.149),deck)
+             (span/4-.006,.036,.149),walls)
 for i in range(9):
     x = left+.035+i*(span-.07)/8
     part('post',steel,(x,-1.62,1.248),(.055,.055,2.364))
     if i%2==0:
         part('cross beam',concrete,(max(left+.085,min(right-.085,x)),-.975,2.315),
              (.17,1.45,.23),roof)
-part('rail cap',steel,(mid,-1.647,1.053),(span,.096,.027),deck)
+part('rail cap',steel,(mid,-1.647,1.053),(span,.096,.027),walls)
 # Closed service door to the left of the entrance, seen from the gallery.
 part('fuse surround',white,(5.55,-.275,1.055),(.76,.05,2.11))
 part('fuse door',enamel,(5.55,-.31,1.036),(.691,.02,2.028))
