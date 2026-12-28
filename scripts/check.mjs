@@ -181,3 +181,18 @@ for(const {positions,indices} of Object.values(street)){
  assert(indices.length>0&&indices.length%3===0)
  assert(indices.every(i=>Number.isInteger(i)&&i>=0&&3*i<positions.length))
 }
+
+// The access gallery stops at the end walls, with the canopy on the ceiling layer.
+const gallery=Object.entries(model.catalog).filter(([id])=>id.startsWith('Gallery | '))
+assert.equal(gallery.filter(([id])=>id.startsWith('Gallery | deck')).length,4)
+assert(model.catalog['Gallery | lettering 65B']&&model.catalog['Gallery | doorbell'])
+assert(model.catalog['Gallery | fuse door'])
+for(const [id,{ranges}] of gallery){
+ for(const [key,start,count] of ranges){
+  if(/soffit|cross beam/.test(id))assert(key.startsWith('roof'))
+  for(let i=start;i<start+count;i++){
+   const x=model[key][3*i]
+   assert(x>=-.25&&x<=10.44,id)
+  }
+ }
+}

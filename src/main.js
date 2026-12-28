@@ -278,7 +278,7 @@ function place(el,p,angle=0){
  el.style.transform='translate('+p.x+'px,'+p.y+'px) translate(-50%,-50%) rotate('+angle+'rad)'
 }
 const dimensions=[
- [vec(0,0,.92),vec(10.19,0,.92),'10.19 m'],
+ [vec(0,0,2.23),vec(10.19,0,2.23),'10.19 m'],
  [vec(-1.12,0,0),vec(-1.12,0,-9.36),'9.36 m']
 ].map(([a,b,text])=>({a,b,el:label(text),obj:line(a,b)}))
 const rooms=[['Living room',8,6.55],['Balcony bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63]].map(([text,x,y])=>{
@@ -298,7 +298,7 @@ function applyStyle(){
  paperColor.set(paper)
  for(const mesh of parts){
   const baseColor=mesh.userData.paperColor??mesh.material.color
-  baseColor.set(mesh.userData.cord?color:paper)
+  baseColor.set(mesh.userData.cord||mesh.userData.ids[0]==='Gallery | lettering 65B'?color:paper)
   if(mesh.userData.weave==='dark')baseColor.lerp(new T.Color(color),.59)
  }
  for(const mesh of street.children){
@@ -824,12 +824,15 @@ resetSection()
 setView('iso')
 function focusBalcony(){
  if(location.hash==='#outside'){setView('outside');panel(false);return}
- if(location.hash!=='#balcony')return
+ const entrance=location.hash==='#entrance'
+ if(!entrance&&location.hash!=='#balcony')return
  setView('iso')
  resetSection()
  $('follow').checked=false
- controls.target.set(4.25,1.17,-9.82)
- camera.position.set(-6,8,-29)
+ if(entrance)controls.target.set(6.16,1.17,.25)
+ else controls.target.set(4.25,1.17,-9.82)
+ if(entrance)camera.position.set(12.5,7,15)
+ else camera.position.set(-6,8,-29)
  camera.zoom=(camera.right-camera.left)/Math.max(6.3,4.65*widthPx/heightPx)
  camera.updateProjectionMatrix()
  controls.update()
