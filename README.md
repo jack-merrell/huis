@@ -86,7 +86,7 @@ The model assumes two full [15 mm birch B/BB panels](https://www.opmaatzagen.nl/
 
 Rip each strip parallel to the long sheet edge before crosscutting the desktop. The two shelf pieces finish at 1777.25 mm each along the wall. Scribe the balcony end to the angled return. The desktop halves meet over the pedestal. The left half has a 67 mm tongue and radiator vents. Allow separate stock for drawer parts and supports.
 
-Model dimensions are estimates. The desk has front stiffeners and wall cleats. The shelf has nine steel angles at 425 mm centres including one under the joint. Have a carpenter confirm actual spans, fixings, wall substrate, sill bearing, radiator clearance and intended loads before building.
+Model dimensions are estimates. The desk has front stiffeners and wall cleats. The shelf has nine conceptual concealed steel blades at 425 mm centres with recessed wall plates and one blade shared at the joint. The model omits machining pockets. Confirm a rated fixing for 15 mm ply and the expected book load before routing. Have a carpenter confirm actual spans, fixings, wall substrate, sill bearing, radiator clearance and intended loads before building.
 
 ### 04 · Kitchen worktop
 

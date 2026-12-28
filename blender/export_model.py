@@ -111,6 +111,10 @@ def export_floor(obj):
 
 
 for obj in layer.objects:
+    # Embedded fixings would show through the wall in technical linework.
+    if obj.name.startswith(("Bookshelf | Arm ", "Bookshelf | Wall ")):
+        assert obj.dimensions.z <= .0051 if "Arm " in obj.name else obj.location.x + obj.dimensions.x/2 <= 5.25001
+        continue
     if 'finish_outline' in obj:
         export_floor(obj)
         continue

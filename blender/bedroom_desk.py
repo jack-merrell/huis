@@ -132,12 +132,13 @@ def shelf_part(label, outline, z, height, material=ply):
 # Local depths 4950 and 1395.5 correspond to wall Y 4410 and 7964.5.
 shelf_part('Left',[(5250,3172.75),(5470,3172.75),(5470,4950),(5250,4950)],2070,15)
 shelf_part('Right',[(5250,1395.5),(5470,1430.5),(5470,3172.75),(5250,3172.75)],2070,15)
-# Nine slim steel angles, with one centred on the join.
+# Nine concealed steel blades, with one centred on the join.
 for i in range(9):
     d = 3172.75+(i-4)*425
-    for label,reach,z,h in [('Wall',4,1930,136),('Arm',195,2066,4)]:
-        shelf_part(label+' '+str(i+1),[(5250,d-15),(5250+reach,d-15),
-                   (5250+reach,d+15),(5250,d+15)],z,h,bracket)
+    for label,reach,z,h in [('Wall',4,2009.5,136),('Arm',170,2075,5)]:
+        x = 5246 if label == 'Wall' else 5250
+        shelf_part(label+' '+str(i+1),[(x,d-15),(x+reach,d-15),
+                   (x+reach,d+15),(x,d+15)],z,h,bracket)
 
 for scene in bpy.data.scenes:
     if scene.name.startswith(('01 ', '06 ')):

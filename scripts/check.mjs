@@ -339,7 +339,7 @@ for(const [side,depth] of [['Left',[-6.18725,-4.41]],['Right',[-7.9645,-6.18725]
  assert.deepEqual(boundsOf(id,1),[2.07,2.085])
  assert.deepEqual(boundsOf(id,2),depth)
 }
-assert.deepEqual(boundsOf('Bookshelf | Arm 5',2),[-6.20225,-6.17225])
+assert(!Object.keys(model.catalog).some(id=>/^Bookshelf [|] (Arm|Wall) /.test(id)))
 
 for(const [panel,heights] of [['Lower ply',[.865,.88]],['Upper ply',[.88,.895]]]){
  const id='Worktop | '+panel
