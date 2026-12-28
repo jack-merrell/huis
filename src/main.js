@@ -840,7 +840,7 @@ $('guides').onchange=e=>{
 }
 const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories','bookshelf','bookDims','kitchenWorktop','worktopDims']
 function resetDesign(){
- for(const id of designFields)$(id).checked=false
+ for(const id of designFields)$(id).checked=$(id).defaultChecked
  for(const mesh of drawerMeshes)mesh.position.z=0
  for(const {pivot} of cupboardDoors)pivot.rotation.y=0
  clearMeasure()
