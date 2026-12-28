@@ -38,7 +38,7 @@ function detail(width,anchor){
   <path d="M-34 -60H2V49H-34Z M-34 -33H2 M-34 9H2 M-16 -60V-33 M-16 9V49" fill="none" stroke="currentColor"/>
   ${dimension(v(-34,49),v(2,49),v(0,1),'800')}
   ${dimension(v(2,-60),v(2,49),v(1,0),'2430 mm')}
-  ${caption(-16,-69,'790 deep')}
+  ${caption(0,-69,'1000 top · 790 deep')}
  </g>`
 }
 
@@ -77,10 +77,21 @@ export function drawDesign(enabled,camera,width,height,gap){
   edges.sort((a,b)=>b.score-a.score)
   if(!edges.length)continue
   const {a,b,n}=edges[0]
+  // In plan the top defines the footprint. In a closer elevation, dimension
+  // its front edge independently of the 800 mm washer enclosure.
+  if(bit===1&&(span(2)<4||a.distanceTo(b)>65)){
+   const z=edges[0].i&4?-2.26822:-3.05822
+   const top=[5.15,6.15].map(x=>{
+    const p=new Vector3(x,.9-gap,z).project(camera)
+    return new Vector2((1+p.x)*width/2,(1-p.y)*height/2)
+   })
+   markup+=dimension(top[0],top[1],n,'1000')
+   if(span(2)<4)continue
+  }
   markup+=dimension(a,b,n,text)
   if(bit===2&&edges.length>1&&a.distanceTo(b)>165){
    const other=edges.at(-1)
-   const levels=[0,900,1840,2430]
+   const levels=[0,900,1560,2430]
    const points=levels.map(h=>{
     // Account for foreshortening when looking up or down in first person.
     const t=h*depths[other.i+2]
