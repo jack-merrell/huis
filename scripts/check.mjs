@@ -254,6 +254,11 @@ for(const part of ['Right lining','Right lower','Right upper','Worktop','Upper b
  assert.equal(hallExtent(part,0)[0],5.15)
 }
 assert.deepEqual(hallExtent('Peg back',2),[-2.28622,-2.26822])
-assert.deepEqual(hallExtent('Peg back',1),[.9,1.46])
+assert.deepEqual(hallExtent('Peg back',1),[.9,1.84])
 assert.equal(hallExtent('Ceiling scribe',1)[1],2.43)
 console.log('Hall cupboard hinges and wall fit passed')
+assert.deepEqual(hallExtent('Upper base',1),[1.84,1.858])
+assert.deepEqual(hallExtent('PS birch rail',2),[-3.04322,-2.28322])
+for(const name of ['GREJIG wall grid and rail','GREJIG shoe pocket','PS five folding hooks','Shoe 4 upper']){
+ assert.equal(model.catalog['Hall ply | '+name].layer,'hallAccessories')
+}

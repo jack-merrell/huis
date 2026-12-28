@@ -1,3 +1,4 @@
+import {drawDesign} from './designDimensions.js'
 import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
@@ -297,7 +298,7 @@ function updateLayers(){
  }
  for(const mesh of parts){
   const layer=mesh.userData.layer
-  if(layer!=='architecture')mesh.visible=$(layer).checked
+  if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
  }
  sync()
  ink.trace(cap.visible)
@@ -404,6 +405,7 @@ function draw(){
   dirty=false
  }
  for(const refresh of contours)refresh(camera)
+ drawDesign($('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
  for(const d of dimensions){
   const [a,b]=[project(d.a),project(d.b)]
   let angle=Math.atan2(b.y-a.y,b.x-a.x)
@@ -701,7 +703,6 @@ const closeGroup=setupGroups(narrow)
 const rows=setupRanges()
 function sync(){
  $('cabinetOptions').hidden=!$('hallCabinet').checked
- $('cabinetSize').hidden=!$('designDims').checked
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
  $('elevationCut').parentElement.hidden=!elevations[mode]
@@ -809,7 +810,7 @@ $('guides').onchange=e=>{
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
-const designFields=['hallCabinet','lowerDoors','upperDoors','designDims']
+const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories']
 function resetDesign(){
  for(const id of designFields)$(id).checked=false
  for(const {pivot} of cupboardDoors)pivot.rotation.y=0
@@ -827,9 +828,9 @@ $('focusHall').onclick=()=>{
  $('depth').value=59
  resize()
  controls.target.set(5.55,1.215,-2.8)
- camera.position.copy(controls.target).add(vec(2.6,1.1,-6))
+ camera.position.copy(controls.target).add(vec(3.7,1.1,-6))
  const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
- camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/2.3,h/3.1))
+ camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/2.3,h/3.5))
  camera.updateProjectionMatrix()
  controls.update()
  updateLayers()

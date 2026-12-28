@@ -1,0 +1,93 @@
+import {Vector2,Vector3} from 'three'
+
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+svg.setAttribute('width','100%')
+svg.setAttribute('height','100%')
+svg.setAttribute('aria-label','Hall cupboard dimensions in millimetres')
+svg.style.cssText='position:absolute;inset:0;font:500 11px "IBM Plex Mono",monospace'
+document.getElementById('labels').append(svg)
+
+function caption(x,y,text){
+ const w=text.length*6.7+8
+ return `<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-8" width="${w}" height="16" fill="var(--paper)"/><text y="4" text-anchor="middle" fill="currentColor">${text}</text></g>`
+}
+
+function dimension(a,b,normal,text){
+ const length=a.distanceTo(b)
+ const unit=b.clone().sub(a).normalize()
+ if(unit.x<0 || (!unit.x&&unit.y>0)) [a,b]=[b,a]
+ const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI
+ const offset=normal.dot(new Vector2(a.y-b.y,b.x-a.x))>0?20:-20
+ const tip=Math.min(6,length/4)
+ const labelY=length<text.length*7+23?Math.sign(offset)*-10:0
+ return `<g transform="translate(${a.x} ${a.y}) rotate(${angle}) scale(1 ${Math.sign(offset)})">
+  <path d="M0 4V25 M${length} 4V25 M0 20H${length}" fill="none" stroke="currentColor" stroke-width=".9"/>
+  <path d="M0 20l${tip} -2v4Z M${length} 20l-${tip} -2v4Z" fill="currentColor"/>
+  <g transform="scale(1 ${Math.sign(offset)})">${caption(length/2,offset+labelY,text)}</g></g>`
+}
+
+// Keep measurements readable when the actual cupboard is behind the viewer
+// or only a few pixels across in the street view.
+function detail(width,anchor){
+ const x=Math.min(width-80,Math.max(86,(anchor?.x??0)+112))
+ const y=Math.max(86,Math.min(165,anchor?.y??135))
+ const v=(a,b)=>new Vector2(a,b)
+ const leader=anchor?`<path d="M${anchor.x} ${anchor.y}L${x-68} ${y}" stroke="currentColor" stroke-dasharray="3 3"/>`:''
+ svg.innerHTML=leader+`<g transform="translate(${x} ${y})">
+  <rect x="-68" y="-78" width="136" height="168" fill="var(--paper)" opacity=".95"/>
+  <path d="M-34 -60H2V49H-34Z M-34 -33H2 M-34 9H2 M-16 -60V-33 M-16 9V49" fill="none" stroke="currentColor"/>
+  ${dimension(v(-34,49),v(2,49),v(0,1),'800')}
+  ${dimension(v(2,-60),v(2,49),v(1,0),'2430 mm')}
+  ${caption(-16,-69,'790 deep')}
+ </g>`
+}
+
+// Pick silhouette edges in screen space. Keep arrows and lettering at CSS pixel
+// size while the anchors follow the cabinet through camera and exploded views.
+export function drawDesign(enabled,camera,width,height,gap){
+ if(!enabled){
+  if(svg.firstChild)svg.replaceChildren()
+  return
+ }
+ const corners=[],depths=[]
+ for(let i=0;i<8;i++){
+  const v=new Vector3(i&1?5.95:5.15,(i&2?2.43:0)-gap,i&4?-2.26822:-3.05822)
+  v.applyMatrix4(camera.matrixWorldInverse)
+  if(camera.isPerspectiveCamera&&v.z>=-camera.near){return detail(width)}
+  depths.push(camera.isPerspectiveCamera?-v.z:1)
+  v.applyMatrix4(camera.projectionMatrix)
+  corners.push(new Vector2((1+v.x)*width/2,(1-v.y)*height/2))
+ }
+ const center=corners.reduce((sum,p)=>sum.add(p),new Vector2()).multiplyScalar(1/8)
+ const span=bit=>corners[0].distanceTo(corners[bit])
+ if(center.x<0||center.x>width||center.y<0||center.y>height)return detail(width)
+ if(Math.max(span(1),span(4))<14)return detail(width,center)
+ let markup=''
+ for(const [bit,text] of [[1,'800'],[4,'790'],[2,'2430 mm']]){
+  const edges=[]
+  for(let i=0;i<8;i++){
+   if(i&bit)continue
+   const a=corners[i],b=corners[i+bit]
+   if(a.distanceTo(b)<4)continue
+   const n=new Vector2(a.y-b.y,b.x-a.x).normalize()
+   if(a.clone().sub(center).dot(n)<0)n.negate()
+   if(corners.some(p=>p.clone().sub(a).dot(n)>.1))continue
+   edges.push({a,b,n,i,score:bit===2?n.x:n.y})
+  }
+  edges.sort((a,b)=>b.score-a.score)
+  if(!edges.length)continue
+  const {a,b,n}=edges[0]
+  markup+=dimension(a,b,n,text)
+  if(bit===2&&edges.length>1&&a.distanceTo(b)>165){
+   const other=edges.at(-1)
+   const levels=[0,900,1840,2430]
+   const points=levels.map(h=>{
+    // Account for foreshortening when looking up or down in first person.
+    const t=h*depths[other.i+2]
+    return other.a.clone().lerp(other.b,t/(t+(2430-h)*depths[other.i]))
+   })
+   for(let j=1;j<4;j++)markup+=dimension(points[j-1],points[j],other.n,String(levels[j]-levels[j-1]))
+  }
+ }
+ svg.innerHTML=markup
+}
