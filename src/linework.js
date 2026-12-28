@@ -42,7 +42,7 @@ export function createLinework(plane) {
   }
   // Hard clip the segment, leaving alpha-to-coverage for the stroke itself.
   // Thin screen-space triangles can have undefined distance gradients.
-  clipped.fragmentShader=clipped.fragmentShader.replace('#include <clipping_planes_fragment>', `
+  for(const pen of [clipped,regular,joints])pen.fragmentShader=pen.fragmentShader.replace('#include <clipping_planes_fragment>', `
     #if NUM_CLIPPING_PLANES > 0
       if (dot(vClipPosition,clippingPlanes[0].xyz)>clippingPlanes[0].w) discard;
     #endif

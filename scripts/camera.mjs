@@ -5,7 +5,8 @@ import {pose,flightPose,frameCamera} from '../src/cameraFlight.js'
 const aspect=1.6
 const focus=new T.Vector3(5,.8,-5)
 const views=[
- [-9,16,17,17],[0,22,.0001,22],[-6,5,-32,38],[1,.4,-2,0]
+ [-9,16,17,17],[0,22,.0001,22],[-6,5,-32,38],[1,.4,-2,0],
+ [0,0,-22,13.6],[0,0,22,13.6],[22,0,0,13.6],[-22,0,0,13.6]
 ].map(([x,y,z,w])=>{
  const camera=w?new T.OrthographicCamera(-w/2,w/2,w/2/aspect,-w/2/aspect):new T.PerspectiveCamera(70,aspect)
  camera.position.copy(focus).add(new T.Vector3(x,y,z))
@@ -32,4 +33,4 @@ for(const from of views)for(const to of views){
   }
  }
 }
-console.log('All 12 camera transitions match their endpoint framing')
+console.log(`All ${views.length*(views.length-1)} camera transitions match their endpoint framing`)

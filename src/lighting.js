@@ -87,7 +87,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const lamp=new T.PointLight(color,0,3.7,1.7)
   lamp.position.set(x,y,z)
   scene.add(lamp)
-  return {lamp,power}
+  return {lamp,power,y}
  })
  let live=true,time,solar,previous
  const uniforms={
@@ -225,13 +225,14 @@ export function setupLighting(scene,renderer,bearing,redraw){
  now()
  setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
  const renderSky=createSkyTexture()
- function update(paperColor){
+ function update(paperColor,gap){
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
   const daylight=$('sunlight').checked
   const lamps=$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
+  for(const b of bulbs)b.lamp.position.y=b.y+gap
   const key=[daylight,lamps,power,style.value].join()
   if(key===previous)return
   previous=key
@@ -268,6 +269,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   lastStyle='diagram'
   resume=null
   $('sunlight').checked=$('lamps').checked=false
+  $('ao').value=0
   $('power').value=100
   now()
  }}

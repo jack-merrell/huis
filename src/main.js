@@ -1,3 +1,4 @@
+import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
 import levels from '../site-levels.json'
 import {setupMirrors} from './mirrors.js'
@@ -31,6 +32,21 @@ controls.zoomToCursor=true
 renderer.localClippingEnabled=true
 const plane=new T.Plane(vec(0,-1,0),1.18)
 const clipping=[plane]
+const occlusion=createOcclusion(renderer,plane)
+const sectionPlanes=[new T.Plane()]
+// Outward normals, looking at the flat from the street or walkway.
+const elevations={front:vec(0,0,-1),rear:vec(0,0,1),left:vec(1,0,0),right:vec(-1,0,0)}
+function separation(){return +$('explode').value*.05}
+function spread(mesh,gap){
+ const {layer,group,ids}=mesh.userData
+ if(group==='wall'||group==='roof')return
+ // Floor finishes, thresholds and gallery deck are separate export batches.
+ const floor=group==='floor'||(layer==='architecture'&&
+  /^(Structural slab|Kitchen |Bath |Store |WC & services|Balcony |D0. .*threshold|CV access .*threshold|Gallery )/.test(ids[0]))
+ const level=layer==='lighting'?1:floor?-2:-1
+ mesh.userData.baseY??=mesh.position.y
+ mesh.position.y=mesh.userData.baseY+level*gap
+}
 const parts=[]
 let floorJoints
 const ink=createLinework(plane)
@@ -203,7 +219,10 @@ const presets={outside:2430,iso:2430,plan:1180,fps:2430}
 function resetSection(){
  $('cutRow').hidden=mode!=='iso'
  $('follow').checked=mode==='iso'
- $('height').value=presets[mode]
+ $('slice').value=''
+ $('depth').value=50
+ $('explode').value=0
+ $('height').value=presets[mode]??2430
  $('tilt').value=0
  $('bearing').value=0
  $('roof').checked=mode==='fps'||mode==='outside'
@@ -212,30 +231,46 @@ function resetSection(){
 // Project the view direction onto the floor so orbit elevation never tilts the cut.
 const viewNormal=vec(0,0,-1)
 function followView(){
- return mode==='iso' && $('follow').checked && !$('roof').checked
+ return !$('slice').value && mode==='iso' && $('follow').checked && !$('roof').checked
 }
 function cutDirection(){
  const dx=controls.target.x-camera.position.x,dz=controls.target.z-camera.position.z
  if(Math.hypot(dx,dz)>1e-7)viewNormal.set(dx,0,dz).normalize()
  return viewNormal
 }
+let lastGap=0
 function updateLayers(){
  const height=Number($('height').value)
  const tilt=T.MathUtils.degToRad(Number($('tilt').value))
  const bearing=T.MathUtils.degToRad(Number($('bearing').value))
  const roof=$('roof').checked
  const auto=followView()
- const full=!auto && (roof||(height===2430&&!tilt))
+ const slice=$('slice').value
+ const gap=separation()
+ lastGap=gap
+ const full=!slice&&!auto && (roof||(height===2430&&!tilt))
  center.y=height/1000
  const normal=auto?cutDirection():vec(Math.sin(tilt)*Math.cos(bearing),-Math.cos(tilt),Math.sin(tilt)*Math.sin(bearing))
- plane.setFromNormalAndCoplanarPoint(normal,center)
+ if(slice){
+  const outward=elevations[slice]||vec(0,1,0)
+  const t=+$('depth').value/100
+  center.set(5.095,1.135,-4.68)
+  const extent=outward.x?5.105:outward.z?5.95:1.31+2*gap
+  center.addScaledVector(outward,extent*(1-2*t))
+  plane.setFromNormalAndCoplanarPoint(outward.clone().negate(),center)
+ }else{
+  center.x=5.095
+  center.z=-4.68
+  plane.setFromNormalAndCoplanarPoint(normal,center)
+ }
  if(full)plane.set(vec(0,-1,0),3)
  cap.position.copy(center)
  cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
- cap.visible=!full&&(height>0||tilt>0)
+ cap.visible=!full&&(!!slice||height>0||tilt>0)
  if(floorJoints)floorJoints.visible=$('joints').checked
  for(const mesh of stencilMeshes)mesh.visible=cap.visible
  for(const mesh of parts){
+  spread(mesh,gap)
   if(mesh.userData.group==='roof')mesh.visible=roof
   if(mesh.userData.group==='wall')mesh.visible=full||cap.visible
  }
@@ -247,6 +282,13 @@ function updateLayers(){
  ink.trace(cap.visible)
  dirty=true
 }
+function frameSpread(){
+ // Keep the midpoint of the four levels in frame without disturbing pan.
+ const dy=(lastGap-separation())/2
+ camera.position.y+=dy
+ controls.target.y+=dy
+ resize()
+}
 function editPlane(){
  $('roof').checked=false
  clearMeasure()
@@ -254,11 +296,23 @@ function editPlane(){
 }
 $('section').oninput=e=>{
  if(e.target.type==='number')return
- if(e.target===$('follow') && $('follow').checked)resetSection()
+ if(e.target.id==='explode'){
+  clearMeasure()
+  frameSpread()
+  updateLayers()
+  return
+ }
+ if(e.target===$('follow')){
+  $('slice').value=''
+  if($('follow').checked){
+   $('height').value=2430
+   $('tilt').value=$('bearing').value=0
+  }
+ }
  else $('follow').checked=false
  editPlane()
 }
-$('reset').onclick=()=>{resetSection();editPlane()}
+$('reset').onclick=()=>{resetSection();frameSpread();editPlane()}
 function line(a,b){
  const perp=vec(-(b.z-a.z),0,b.x-a.x).normalize().multiplyScalar(.105)
  const ends=[a,b]
@@ -333,12 +387,12 @@ function draw(){
   const [a,b]=[project(d.a),project(d.b)]
   let angle=Math.atan2(b.y-a.y,b.x-a.x)
   if(Math.abs(angle)>Math.PI/2)angle+=Math.PI
-  d.obj.visible=!flight&&!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&mode!=='outside'&&a.distanceTo(b)>100
+  d.obj.visible=!flight&&!elevations[mode]&&!separation()&&!document.body.classList.contains('clean')&&$('dims').checked&&mode!=='fps'&&mode!=='outside'&&a.distanceTo(b)>100
   d.el.hidden=!d.obj.visible
   place(d.el,a.lerp(b,.5),angle)
  }
  for(const [el,p] of rooms){
-  el.hidden=!!flight||!$('names').checked||$('roof').checked||mode==='fps'
+  el.hidden=!!flight||!!elevations[mode]||!!separation()||!$('names').checked||$('roof').checked||mode==='fps'
   place(el,project(p))
  }
  const perspective=camera.isPerspectiveCamera
@@ -355,19 +409,31 @@ function draw(){
  }
  instruments()
  if(grid?.visible){
-  grid.position.set(Math.round(controls.target.x),.012,Math.round(controls.target.z))
+  grid.position.set(Math.round(controls.target.x),.012-2*separation(),Math.round(controls.target.z))
   grid.material.uniforms.zoom.value=camera.zoom
  }
- lights.update(paperColor)
+ lights.update(paperColor,separation())
  lights.tintSection(cap.material.color,paperColor,plane.normal)
- reflect?.(renderer,camera,!flight&&$('lightStyle').value==='shaded'&&['iso','fps'].includes(mode))
- renderer.render(scene,camera)
+ const slicing=!!$('slice').value
+ reflect?.(renderer,camera,!slicing&&!separation()&&!flight&&$('lightStyle').value==='shaded'&&['iso','fps'].includes(mode))
+ // Leave the stencil cap and its traced border just inside the retained half.
+ if(slicing){
+  sectionPlanes[0].copy(plane)
+  sectionPlanes[0].constant+=.0001
+  renderer.clippingPlanes=sectionPlanes
+ }
+ try{
+  renderer.render(scene,camera)
+  if(!flight&&mode!=='outside')occlusion(parts,camera,+$('ao').value/100,$('lightStyle').value!=='shaded',$('ink').value)
+ }finally{renderer.clippingPlanes=[]}
 }
 function resize(){
  endFlight()
- widthPx=stage.clientWidth
- heightPx=stage.clientHeight
- renderer.setSize(widthPx,heightPx)
+ if(widthPx!==stage.clientWidth||heightPx!==stage.clientHeight){
+  widthPx=stage.clientWidth
+  heightPx=stage.clientHeight
+  renderer.setSize(widthPx,heightPx)
+ }
  const ratio=widthPx/heightPx
  if(camera.isPerspectiveCamera){
   camera.aspect=ratio
@@ -376,7 +442,11 @@ function resize(){
   dirty=true
   return
  }
- const width=mode==='outside'?Math.max(38,21*ratio):mode==='plan'?Math.max(13.6,15.5*ratio):Math.max(16.9,14.5*ratio)
+ const gap=separation()
+ let width=Math.max(16.9,(14.5+gap*2.7)*ratio)
+ if(elevations[mode])width=Math.max(13.6,(4.2+gap*3.3)*ratio)
+ if(mode==='outside')width=Math.max(38,21*ratio)
+ if(mode==='plan')width=Math.max(13.6,15.5*ratio)
  camera.left=-width/2
  camera.right=width/2
  camera.top=width/ratio/2
@@ -446,7 +516,8 @@ function setView(next){
  mode=next
  const fps=mode==='fps',iso=mode==='iso',outside=mode==='outside'
  showStreet(outside)
- controls.maxPolarAngle=outside?Math.PI*.55:Math.PI*.492
+ $('elevation').value=elevations[mode]?mode:'iso'
+ controls.maxPolarAngle=elevations[mode]?Math.PI/2:outside?Math.PI*.55:Math.PI*.492
  controls.minAzimuthAngle=outside?Math.PI-.96:-Infinity
  controls.maxAzimuthAngle=outside?Math.PI+.96:Infinity
  document.body.classList.toggle('fps',fps)
@@ -461,12 +532,16 @@ function setView(next){
  camera=fps?interior:axonometric
  controls.enabled=!fps
  controls.object=camera
- controls.target.set(5.16,.78,-4.83)
+ controls.target.set(5.16,.78-separation()/2,-4.83)
  controls.enableRotate=iso||outside
  controls.mouseButtons.LEFT=iso||outside?T.MOUSE.ROTATE:T.MOUSE.PAN
  controls.touches.ONE=iso||outside?T.TOUCH.ROTATE:T.TOUCH.PAN
  camera.zoom=1
- if(outside){
+ if(elevations[mode]){
+  controls.target.set(5.095,1.15-separation()/2,-4.68)
+  camera.position.copy(controls.target).addScaledVector(elevations[mode],22)
+  controls.update()
+ }else if(outside){
   controls.target.set(5.05,.48,-10.3)
   camera.position.copy(controls.target).add(vec(-6,5,-32))
   controls.update()
@@ -519,7 +594,7 @@ $('view').addEventListener('pointerup',e=>{
  ray.setFromCamera({x:pointer.x/widthPx*2-1,y:1-pointer.y/heightPx*2},camera)
  const hits=ray.intersectObjects(parts.filter(o=>o.visible).concat(street.visible?street.children:[]),false)
  const wall=h=>h.object.userData.group==='wall'
- const hit=hits.find(h=>!wall(h)||plane.distanceToPoint(h.point)>=0)
+ const hit=hits.find(h=>(!wall(h)&&!$('slice').value)||plane.distanceToPoint(h.point)>=0)
  // A cut face has no triangles. Detect a solid at the plane by counting
  // wall entries and exits before the ray crosses the section.
  const cutPoint=cap.visible&&ray.ray.intersectPlane(plane,vec())
@@ -542,7 +617,7 @@ $('view').addEventListener('pointerup',e=>{
  for(const i of [hit.face.a,hit.face.b,hit.face.c]){
   const corner=vec().fromBufferAttribute(vertices,i).applyMatrix4(hit.object.matrixWorld)
   const d=project(corner).distanceTo(pointer)
-  if(wall(hit)&&plane.distanceToPoint(corner)<0)continue
+  if((wall(hit)||$('slice').value)&&plane.distanceToPoint(corner)<0)continue
   if(d<nearest){nearest=d;p.copy(corner)}
  }
  pick(p)
@@ -609,8 +684,12 @@ function sync(){
   if(document.activeElement!==n)n.value=(+s.value).toFixed(s.step.split('.')[1]?.length||0)
  }
  $('section').hidden=$('roof').checked||mode==='fps'
+ $('depth').parentElement.hidden=!$('slice').value
+ $('explode').parentElement.hidden=mode==='plan'
+ for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=!!$('slice').value
+ $('ao').parentElement.hidden=mode==='outside'
 }
-const prefs=['lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
+const prefs=['ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
@@ -674,7 +753,7 @@ function updateGrid(){
  }
  grid.material.uniforms.spacing.value=step||1
  grid.material.uniforms.dots.value=get('dots')
- grid.visible=step>0&&mode!=='fps'&&mode!=='outside'
+ grid.visible=step>0&&!elevations[mode]&&mode!=='fps'&&mode!=='outside'
  dirty=true
 }
 $('controls').oninput=e=>{
@@ -691,13 +770,14 @@ $('controls').oninput=e=>{
 $('controls').onchange=persist
 $('resetStyle').addEventListener('click',persist)
 $('settings').onchange=e=>{
+ if(e.target.id==='roof'&&get('roof')){ $('slice').value='';$('explode').value=0;frameSpread() }
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
 $('defaults').onclick=()=>{
  lights.reset();restore(prefs,initial);setDoors(false)
  $('remember').checked=true
- setView('iso');resetSection();$('names').checked=false
+ setView('iso');resetSection();frameSpread();$('names').checked=false
  applyStyle();updateLayers();persist()
 }
 $('measure').onclick=$('close').onclick=toggleMeasure
@@ -705,6 +785,7 @@ $('clear').onclick=clearMeasure
 for(const button of document.querySelectorAll('.localReset')){
  button.addEventListener('click',event=>event.preventDefault())
 }
+$('elevation').onchange=()=>flyTo($('elevation').value)
 $('fit').onclick=()=>{
  restore(['speed','eye','pace','fov'],initial)
  setView(mode)
@@ -856,7 +937,7 @@ function walk(dt){
  dirty=true
 }
 const bookmarks=read('views',[])
-const fields=['height','tilt','bearing','follow','roof','names','dims','eye','fov']
+const fields=['slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
