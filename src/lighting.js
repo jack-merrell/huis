@@ -19,6 +19,11 @@ export function solarPosition(time,bearing){
 
 // Light origins offset from the shades to illuminate the adjacent surfaces.
 const fixtures={
+ 'WC downlight | lens':[5.64347,2.365,-.775215,0xffdbb6,1.35],
+ 'Bathroom downlight | lens':[3.855,2.365,-2.005,0xffdbb6,1.89],
+ 'Hall 1 downlight | lens':[6.86,2.365,-1.175,0xffdbb6,1.89],
+ 'Hall 2 downlight | lens':[6.56,2.365,-3.435,0xffdbb6,1.89],
+ 'Hall 3 downlight | lens':[4.3,2.365,-3.735,0xffdbb6,1.89],
  'PS lamp | diffuser':[.2,1.6,-5.04,0xffda96,1.05],
  'Compass 260 | bulb':[9.504,1.36,-6.553,0xffda9b,1.05],
  'Opal bulb':[6.29,1.47,-6.64,0xffda9b,1.65],

@@ -168,6 +168,8 @@ for(let i=start*3;i<(start+count)*3;i+=3){
 
 // Emissive surfaces must remain independent from the trim and furniture.
 for(const id of ['Cogumelo | dome','Cogumelo | base','Kitchen downlight | lens',
+ 'WC downlight | lens','Bathroom downlight | lens',
+ 'Hall 1 downlight | lens','Hall 2 downlight | lens','Hall 3 downlight | lens',
  'Wardrobe downlight | lens','Corner | gradient diffuser']){
  const part=parts.find(p=>p.ids.includes(id))
  assert.equal(part.layer,'lighting')
