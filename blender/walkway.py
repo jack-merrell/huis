@@ -57,11 +57,10 @@ for i in range(4):
     for row in range(6):
         part('guard board',timber[(row+i)%3],(x,-1.668,.17+.159*row),
              (span/4-.006,.036,.149),walls)
-for i in range(9):
-    x = left+.035+i*(span-.07)/8
+for i in range(5):
+    x = left+.035+i*(span-.07)/4
     part('post',steel,(x,-1.62,1.248),(.055,.055,2.364))
-    if i%2==0:
-        part('cross beam',concrete,(max(left+.085,min(right-.085,x)),-.975,2.315),
+    part('cross beam',concrete,(max(left+.085,min(right-.085,x)),-.975,2.315),
              (.17,1.45,.23),roof)
 part('rail cap',steel,(mid,-1.647,1.053),(span,.096,.027),walls)
 # Closed service door to the left of the entrance, seen from the gallery.

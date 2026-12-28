@@ -185,6 +185,7 @@ for(const {positions,indices} of Object.values(street)){
 // The access gallery stops at the end walls, with the canopy on the ceiling layer.
 const gallery=Object.entries(model.catalog).filter(([id])=>id.startsWith('Gallery | '))
 assert.equal(gallery.filter(([id])=>id.startsWith('Gallery | deck')).length,2)
+assert.equal(gallery.filter(([id])=>id.startsWith('Gallery | post')).length,5)
 assert(model.catalog['Gallery | lettering 65B']&&model.catalog['Gallery | doorbell'])
 assert(model.catalog['Gallery | fuse door'])
 for(const [id,{ranges}] of gallery){
