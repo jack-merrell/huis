@@ -677,6 +677,10 @@ for(const row of rows){
  }
 }
 function sync(){
+ // The elevation shortcut shares the section plane and saved-view fields.
+ const aligned=!!elevations[mode]&&$('slice').value===mode
+ $('elevationCut').parentElement.hidden=!elevations[mode]
+ $('elevationCut').value=aligned?$('depth').value:0
  for(const row of rows){
   const [s,n]=row.querySelectorAll('input')
   s.style.setProperty('--fill',(s.value-s.min)/(s.max-s.min)*100+'%')
@@ -686,7 +690,7 @@ function sync(){
  $('section').hidden=mode==='outside'||mode==='fps'||(covered&&mode==='plan')
  $('cutRow').hidden=covered||mode!=='iso'
  $('slice').parentElement.hidden=covered
- $('depth').parentElement.hidden=!$('slice').value
+ $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
  $('ao').parentElement.hidden=mode==='outside'
@@ -786,6 +790,15 @@ $('measure').onclick=$('close').onclick=toggleMeasure
 $('clear').onclick=clearMeasure
 for(const button of document.querySelectorAll('.localReset')){
  button.addEventListener('click',event=>event.preventDefault())
+}
+$('elevationCut').oninput=e=>{
+ const depth=+e.target.value
+ endFlight()
+ $('slice').value=depth?mode:''
+ $('depth').value=depth||50
+ $('height').value=2430
+ $('tilt').value=0
+ editPlane()
 }
 $('elevation').onchange=()=>flyTo($('elevation').value)
 $('fit').onclick=()=>{

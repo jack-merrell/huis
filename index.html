@@ -23,6 +23,7 @@
 <details open id="camera"><summary>Camera<button class="localReset" type="button" id="fit" title="Reset camera" aria-label="Reset camera">↺</button></summary>
 <div class="pair"><button id="snap" title="Snap to diagonal (S)">Snap 45°</button></div>
 <label>Elevation<select id="elevation"><option value="iso">—</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option></select></label>
+<div data-range="elevationCut Cut_depth 0 100 0.1 0 %"></div>
 <div id="orbit">
 <label>Auto rotate<input id="spin" type="checkbox"></label>
 <div data-range="speed Speed 0.25 2 0.25 1 ×"></div>
@@ -38,7 +39,7 @@
 <details id="section" open><summary>Section<button class="localReset" type="button" id="reset" title="Reset section" aria-label="Reset section">↺</button></summary>
 <label id="cutRow">Auto cut<input id="follow" type="checkbox" checked></label>
 <label>Section cut<select id="slice"><option value="">Off</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option></select></label>
-<div data-range="depth Depth 0 100 1 50 %"></div>
+<div data-range="depth Depth 0 100 0.1 50 %"></div>
 <div data-range="explode Explode 0 100 1 0 %"></div>
 <div data-range="height Height 0 2430 1 2430 mm"></div>
 <div data-range="tilt Tilt 0 90 1 0 °"></div>
