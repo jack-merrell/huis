@@ -355,3 +355,17 @@ const [[binKey,binStart,binCount]]=model.catalog['Kitchen bin | body'].ranges
 const binZ=model[binKey].indices.slice(binStart,binStart+binCount).map(i=>model[binKey].positions[i*3+2])
 assert.equal(Math.round((boundsOf('Valve.001',2)[0]-Math.max(...binZ))*1000),20)
 assert(Math.min(...binZ)>boundsOf('Worktop | Return.002',2)[1])
+
+// Thresholds and slab share materials with counters and the bar wall.
+for(const id of ['D01  Entrance | threshold','Structural slab | inferred 160 mm','Kitchen | Keuken']){
+ assert.equal(parts.find(p=>p.ids.includes(id))?.floorPart,true,id)
+}
+for(const part of parts){
+ for(const id of part.ids){
+  if(/^K\d\d[ .]|^Recess side |^Window recess /.test(id))assert(!part.floorPart,id)
+ }
+}
+assert.deepEqual(boundsOf('K01  Dishwasher | face',0),[7.708,8.304])
+assert(boundsOf('K01  Dishwasher | face',2)[0]<-.75)
+assert.deepEqual(boundsOf('K01  Sink door 1 | face',0),[8.308,8.754])
+assert.deepEqual(boundsOf('K02  Hob drawer 3 | face',1),[.752,.895])

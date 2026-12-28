@@ -40,11 +40,9 @@ const sectionPlanes=[new T.Plane()]
 const elevations={front:vec(0,0,-1),rear:vec(0,0,1),left:vec(1,0,0),right:vec(-1,0,0)}
 function separation(){return +$('explode').value*.05}
 function spread(mesh,gap){
- const {layer,group,ids}=mesh.userData
+ const {layer,group,floorPart}=mesh.userData
  if(group==='wall')return
- // Floor finishes, thresholds and gallery deck are separate export batches.
- const floor=group==='floor'||(layer==='architecture'&&
-  /^(Structural slab|Kitchen |Bath |Store |WC & services|Balcony |D0. .*threshold|CV access .*threshold|Gallery )/.test(ids[0]))
+ const floor=group==='floor'||floorPart
  const level=group==='roof'?1.6:layer==='lighting'?1:floor?-2:-1
  mesh.userData.baseY??=mesh.position.y
  mesh.position.y=mesh.userData.baseY+level*gap
@@ -187,7 +185,7 @@ async function load(){
   if(layer==='deskDrawers')drawerMeshes.push(mesh)
   const hinge=model.catalog[ids[0]].hinge
   const parent=hinge?cupboardPivot(hinge):swings.find(s=>s.id===batch.door)?.contents||scene
-  mesh.userData={ids,layer,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
+  mesh.userData={ids,layer,floorPart:batch.floorPart,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
   if(mesh.userData.textile){
    const tones=model.catalog[ids[0]].ink
    geo.setAttribute('color',new T.Float32BufferAttribute(tones.flatMap(t=>Array(9).fill(1-t)),3))

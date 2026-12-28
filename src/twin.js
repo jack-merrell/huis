@@ -29,7 +29,10 @@ export function batches(model){
    const glazing=key==='wall12'
    const separate=id.startsWith('Picture | ')||id==='PS lamp | diffuser'||id==='Gallery | lettering 65B'||/^(Cogumelo \| (base|dome)|(Kitchen|Wardrobe|WC|Bathroom|Hall [1-3]) downlight \| lens|Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
    const handle=/^(D0[1-8] |CV access ).*\| (lever|handle stem)(\.\d+)?$/.test(id)
-   const group=groups[(separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile)?id:handle?(door||layer)+" hardware":door||layer]??={key,layer,door,handle,glazing,ids:[],runs:[]}
+   // Split by exploded level before merging surfaces that share a material.
+   const floorPart=layer==='architecture'&&key.startsWith('fixed')&&
+    /^(Structural slab|Kitchen \| Keuken|Bath \| Badkamer|Store \| Berging|WC & services \| floor|Balcony \| Balkon|D0. .*threshold|CV access .*threshold|Gallery )/.test(id)
+   const group=groups[floorPart?'floorPart':(separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile)?id:handle?(door||layer)+" hardware":door||layer]??={key,layer,door,handle,glazing,floorPart,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }
