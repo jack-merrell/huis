@@ -10,7 +10,7 @@ deck = D.collections['01  Floors & balcony']
 white = D.objects['D01  Entrance | jamb A'].active_material
 
 for obj in list(D.objects):
-    if obj.name.startswith('Gallery | '):
+    if obj.name.startswith('Gallery | ') and any(c in (deck, roof, walls) for c in obj.users_collection):
         D.objects.remove(obj,do_unlink=True)
 
 def finish(name, rgb, rough=.65):

@@ -203,3 +203,20 @@ assert.equal(model.catalog['PS table | handle'].layer,'furniture')
 const bedsideLight=parts.find(p=>p.ids.includes('PS lamp | diffuser'))
 assert.equal(bedsideLight.layer,'lighting')
 assert.deepEqual(bedsideLight.ids,['PS lamp | diffuser'])
+
+// A walkway rebuild previously removed the living-room gallery parent.
+const pictures=Object.keys(model.catalog).filter(id=>id.startsWith('Frame | '))
+assert.equal(pictures.length,8)
+for(const id of pictures){
+ const sheet=id.replace('Frame | ','Picture | ')
+ for(const name of [id,sheet]){
+  const [key,start,count]=model.catalog[name].ranges[0]
+  const data=model[key]
+  for(let i=start;i<start+count;i++){
+   const x=(data.positions||data)[3*(data.indices?.[i]??i)]
+   assert(x>=10.17&&x<=10.19,name)
+  }
+ }
+ const paper=parts.find(part=>part.ids.includes(sheet))
+ assert(blenderColors(model,paper).every(c=>c===1))
+}

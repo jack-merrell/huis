@@ -1,6 +1,15 @@
-exec(open('audio_shelf.py').read().split("col=group('Audio")[0])
-col=group('Lounge | Gallery wall',furniture)
-root=pivot('Gallery | sofa and audio',(10.19,0,0))
+import bpy
+D = bpy.data
+col = D.collections['Lounge | Gallery wall']
+root = D.objects.get('Gallery | sofa and audio')
+if root is None:
+    root = D.objects.new('Gallery | sofa and audio', None)
+    col.objects.link(root)
+    root.empty_display_size = .045
+root.location = (10.19, 0, 0)
+white = D.materials.get('Picture | white paper') or D.materials.new('Picture | white paper')
+white.diffuse_color = (1, 1, 1, 1)
+white.roughness = .9
 # Wall centres and outer sizes in mm, from window towards bar.
 layout=[
  ('Upper left',8680,1790,300,420),
@@ -11,14 +20,21 @@ layout=[
  ('Small portrait',7250,1250,300,400),
  ('Beside mirror',6790,1610,500,700),
  ('Above deck',5070,1630,420,594)]
-for i,(name,y,z,w,h) in enumerate(layout):
- assert 735<z-h/2<z+h/2<2430
- assert y+w/2<9360 and (y-w/2>6420 or y+w/2<5640)
- for _,a,b,c,d in layout[:i]:
-    assert abs(y-a)>(w+c)/2 or abs(z-b)>(h+d)/2
- verts=[(x,s*(w/2-t),u*(h/2-t)) for x,t in [(0,0),(-20,0),(-20,13),(0,13)] for s,u in [(-1,-1),(1,-1),(1,1),(-1,1)]]
- def v(r,k):return (r%4)*4+k%4
- faces=[(v(r,k),v(r,k+1),v(r+1,k+1),v(r+1,k)) for r in range(4) for k in range(4)]
- solid('Frame | '+name,black,verts,faces,(0,y,z))
-bpy.context.view_layer.update()
-bpy.ops.wm.save_as_mainfile(filepath='./Apartment - Gallery.blend',compress=True)
+
+for name, y, z, w, h in layout:
+    frame = col.objects['Frame | '+name]
+    frame.parent = root
+    frame.location = (0, y*.001, z*.001)
+    # Blank paper recessed 4 mm behind the front of the 13 mm frame.
+    label = 'Picture | '+name
+    sheet = col.objects.get(label)
+    if sheet is None:
+        mesh = D.meshes.new(label)
+        a, b = (w/2-13)*.001, (h/2-13)*.001
+        mesh.from_pydata([(0,-a,-b),(0,-a,b),(0,a,b),(0,a,-b)],[],[(0,1,2,3)])
+        mesh.materials.append(white)
+        sheet = D.objects.new(label, mesh)
+        col.objects.link(sheet)
+    sheet.parent = frame
+    sheet.location = (-.016,0,0)
+bpy.ops.wm.save_as_mainfile(filepath=D.filepath,compress=True)
