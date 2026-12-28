@@ -305,9 +305,9 @@ function boundsOf(id,axis){
  return [Math.min(...coords),Math.max(...coords)]
 }
 const top='Desk | Worktop'
-assert.deepEqual(boundsOf(top,0),[0,2.7339])
+assert.deepEqual(boundsOf(top,0),[0,2.46])
 assert.deepEqual(boundsOf(top,1),[boundsOf('Study window | sill',1)[1],.886])
-assert.deepEqual(boundsOf(top,2),[-9.427,-8.57])
+assert.deepEqual(boundsOf(top,2),[-9.427,-8.66])
 assert(boundsOf(top,2)[0]>boundsOf('Study window | bottom rail',2)[1])
 assert(boundsOf('Desk | Divider',2)[0]>boundsOf('Top lip',2)[1])
 for(let i=1;i<=6;i++)assert.equal(model.catalog['Desk | Drawer '+i+' front'].layer,'deskDrawers')
@@ -317,3 +317,12 @@ for(let i=1;i<=3;i++){
  assert.deepEqual(boundsOf(shelf,0),[2.5839,2.7339])
  assert.deepEqual(boundsOf(shelf,2),[-9.264,-8.664])
 }
+assert.deepEqual(boundsOf('Desk | Worktop extension',0),[2.46,2.7339])
+assert.deepEqual(boundsOf('Desk | Worktop extension',2),[-9.36,-8.66])
+assert.deepEqual(boundsOf('Desk | Joint batten',0),[2.4,2.52])
+assert.deepEqual(boundsOf('Desk | Drawer 1 front',2),[-8.7,-8.682])
+assert.equal(model.catalog['Desk | Studio housing'].layer,'deskAccessories')
+assert.deepEqual(boundsOf('Desk | Studio housing',0),[1.7985,2.4215])
+assert.equal(boundsOf('Desk | Studio foot',1)[0],.886)
+assert.equal(boundsOf('Desk | Studio housing',1)[1],1.364)
+assert.equal(boundsOf('Desk | PLI 1 return',1)[0],1.66)

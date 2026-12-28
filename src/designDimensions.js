@@ -116,18 +116,25 @@ export function drawDesk(enabled,camera,width,height,gap){
   const p=new Vector3(x,h-gap,d-9.36).project(camera)
   return new Vector2((1+p.x)*width/2,(1-p.y)*height/2)
  }
- const center=project(1.367,.443,.395)
+ const center=project(1.367,.443,.35)
  let markup=''
  function measure(a,b,text){
-  if(a.distanceTo(b)<25)return
+  if(a.distanceTo(b)<14)return
   const outward=a.clone().lerp(b,.5).sub(center)
   markup+=dimension(a,b,outward,text)
  }
- const left=project(0,0,.79),right=project(2.7339,0,.79)
+ const left=project(0,0,.7),right=project(2.7339,0,.7)
  measure(left,right,'2734 mm')
- measure(right,project(2.7339,.886,.79),'886')
- measure(left,project(0,0,0),'790')
- if(left.distanceTo(right)>250&&left.distanceTo(project(0,.886,.79))>65)
-  measure(project(.96695,.862,.77),project(1.76695,.862,.77),'800')
+ measure(right,project(2.7339,.886,.7),'886')
+ measure(left,project(0,0,0),'700')
+ if(left.distanceTo(right)>250&&left.distanceTo(project(0,.886,.7))>65)
+  markup+=dimension(project(.96695,.862,.68),project(1.76695,.862,.68),new Vector2(0,1),'800')
+ // The full-width dimension is at floor level. Mark the sheet joint on the top.
+ const start=project(0,.886,.7),joint=project(2.46,.886,.7),end=project(2.7339,.886,.7)
+ if(start.distanceTo(end)>230){
+  const up=new Vector2(0,-1)
+  markup+=dimension(start,joint,up,'2460')
+  markup+=dimension(joint,end,up,'274')
+ }
  deskSvg.innerHTML=markup
 }

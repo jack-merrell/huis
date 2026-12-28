@@ -47,7 +47,7 @@ def box(label,x,d,z,w,depth,h,mat=ply,collection=desk):
 
 # Rest directly on the sill until 12 mm before the bottom rail.
 top = slab('Worktop',[(0,0),(51,0),(51,-67),(1344,-67),(1344,0),
-                       (width,0),(width,790),(0,790)],862,24)
+                       (2460,0),(2460,700),(0,700)],862,24)
 bpy.context.scene.collection.children.link(desk)
 # Ventilation slots cut through the top above the radiator.
 for d in (32,60,88,116):
@@ -59,32 +59,38 @@ for d in (32,60,88,116):
     bpy.ops.object.modifier_apply(modifier=mod.name)
     bpy.data.objects.remove(tool, do_unlink=True)
 bpy.context.scene.collection.children.unlink(desk)
+# The short piece has a small eased edge at the seam to catch the light.
+end = box('Worktop extension',2460,0,862,width-2460,700,24)
+edge = end.modifiers.new('Edge relief', 'BEVEL')
+edge.width = .0008
+edge.segments = 1
+box('Joint batten',2400,36,838,120,644,24)
 for x in (0,width-36):
-    box('Side cleat',x,0,802,36,735,60)
+    box('Side cleat',x,0,802,36,645,60)
 box('Rear cleat',1344,0,802,width-1380,36,60)
 
 # Recess the plinth and leave a service void behind the pedestal.
 left = width/2-400
-box('Plinth',left+35,294,0,730,430,60)
+box('Plinth',left+35,294,0,730,340,60)
 pitch = (862-60-18)/3
 for z in (60,60+pitch,60+2*pitch,844):
-    box('Drawer deck',left,240,z,800,530,18)
+    box('Drawer deck',left,240,z,800,440,18)
 for x in (left,left+391,left+782):
     for z in (78,78+pitch,78+2*pitch):
-        box('Divider',x,240,z,18,530,pitch-18)
+        box('Divider',x,240,z,18,440,pitch-18)
 for col in range(2):
     for row in range(3):
         x,z = left+21+391*col,81+pitch*row
         label = f'Drawer {1+row*2+col} '
-        box(label+'front',x,750,z,370,18,pitch-24,ochre)
-        box(label+'bottom',x+6,286,z+6,358,464,12)
+        box(label+'front',x,660,z,370,18,pitch-24,ochre)
+        box(label+'bottom',x+6,286,z+6,358,374,12)
         for offset in (6,352):
-            box(label+'side',x+offset,286,z+18,12,464,136)
+            box(label+'side',x+offset,286,z+18,12,374,136)
         box(label+'back',x+18,286,z+18,334,12,136)
 
 # TIPTOE PLI KPL060K03ST674. Three folded trays, each 600 x 150 x 200.
 for i in range(3):
-    z = 1160+i*200
+    z = 1660+i*200
     def fold(label,x,d,y,w,depth,h,mat=pink):
         box(f'PLI {i+1} '+label,width-x-w,d,z+y,w,depth,h,mat,shelves)
     fold('tray',0,96,36,150,600,2)
@@ -93,6 +99,23 @@ for i in range(3):
         fold('return',0,d,0,150,2,200)
     for d in (152,632):
         fold('fixing',2,d,90,3,9,9,steel)
+
+# Apple Studio Display, standard tilt stand. Screen off, facing the room.
+silver = finish('Studio | aluminium', (.58,.6,.62))
+black = finish('Studio | bezel', (.006,.007,.009))
+glass = finish('Studio | screen', (.023,.03,.044))
+glass.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value = .23
+cx = 2110
+def display(label,x,d,z,w,depth,h,material):
+    return box('Studio '+label,cx+x-w/2,d,886+z,w,depth,h,material,shelves)
+
+display('foot',0,95,0,148,168,5,silver)
+display('stand',0,95,5,148,9,277,silver)
+display('hinge',0,104,257,132,44,25,silver)
+display('housing',0,148,116,623,27,362,silver)
+display('bezel',0,175,117,621,2,360,black)
+display('screen',0,177,129,597,1,336,glass)
+display('camera',0,177,469,5,1,5,glass)
 
 for scene in bpy.data.scenes:
     if scene.name.startswith(('01 ', '06 ')):
