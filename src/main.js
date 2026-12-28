@@ -39,11 +39,11 @@ const elevations={front:vec(0,0,-1),rear:vec(0,0,1),left:vec(1,0,0),right:vec(-1
 function separation(){return +$('explode').value*.05}
 function spread(mesh,gap){
  const {layer,group,ids}=mesh.userData
- if(group==='wall'||group==='roof')return
+ if(group==='wall')return
  // Floor finishes, thresholds and gallery deck are separate export batches.
  const floor=group==='floor'||(layer==='architecture'&&
   /^(Structural slab|Kitchen |Bath |Store |WC & services|Balcony |D0. .*threshold|CV access .*threshold|Gallery )/.test(ids[0]))
- const level=layer==='lighting'?1:floor?-2:-1
+ const level=group==='roof'?1.6:layer==='lighting'?1:floor?-2:-1
  mesh.userData.baseY??=mesh.position.y
  mesh.position.y=mesh.userData.baseY+level*gap
 }
@@ -216,12 +216,11 @@ function showStreet(active){
  })
 }
 const presets={outside:2430,iso:2430,plan:1180,fps:2430}
-function resetSection(){
- $('cutRow').hidden=mode!=='iso'
+function resetSection(spacing=0){
  $('follow').checked=mode==='iso'
  $('slice').value=''
  $('depth').value=50
- $('explode').value=0
+ $('explode').value=spacing
  $('height').value=presets[mode]??2430
  $('tilt').value=0
  $('bearing').value=0
@@ -443,8 +442,8 @@ function resize(){
   return
  }
  const gap=separation()
- let width=Math.max(16.9,(14.5+gap*2.7)*ratio)
- if(elevations[mode])width=Math.max(13.6,(4.2+gap*3.3)*ratio)
+ let width=Math.max(16.9,(14.5+gap*3.25)*ratio)
+ if(elevations[mode])width=Math.max(13.6,(4.2+gap*4.2)*ratio)
  if(mode==='outside')width=Math.max(38,21*ratio)
  if(mode==='plan')width=Math.max(13.6,15.5*ratio)
  camera.left=-width/2
@@ -526,7 +525,7 @@ function setView(next){
  for(const id of ['minus','plus'])$(id).hidden=fps
  for(const id of ['roof','dims','names','grid','dots'])$(id).parentElement.hidden=fps||outside
  if(changed||fps){
-  resetSection()
+  resetSection(iso||elevations[mode]?$('explode').value:0)
   $('names').checked=mode==='plan'
  }
  camera=fps?interior:axonometric
@@ -683,10 +682,13 @@ function sync(){
   s.style.setProperty('--fill',(s.value-s.min)/(s.max-s.min)*100+'%')
   if(document.activeElement!==n)n.value=(+s.value).toFixed(s.step.split('.')[1]?.length||0)
  }
- $('section').hidden=$('roof').checked||mode==='fps'
+ const covered=$('roof').checked
+ $('section').hidden=mode==='outside'||mode==='fps'||(covered&&mode==='plan')
+ $('cutRow').hidden=covered||mode!=='iso'
+ $('slice').parentElement.hidden=covered
  $('depth').parentElement.hidden=!$('slice').value
  $('explode').parentElement.hidden=mode==='plan'
- for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=!!$('slice').value
+ for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
  $('ao').parentElement.hidden=mode==='outside'
 }
 const prefs=['ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
@@ -770,7 +772,7 @@ $('controls').oninput=e=>{
 $('controls').onchange=persist
 $('resetStyle').addEventListener('click',persist)
 $('settings').onchange=e=>{
- if(e.target.id==='roof'&&get('roof')){ $('slice').value='';$('explode').value=0;frameSpread() }
+ if(e.target.id==='roof'&&get('roof'))$('slice').value=''
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
