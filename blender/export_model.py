@@ -13,6 +13,9 @@ layer = scene.view_layers[0]
 layer.layer_collection.children['00  Ceiling | toggle'].exclude = False
 layer.layer_collection.children['DESIGNS | 01 Hall cupboard'].exclude = False
 layer.layer_collection.children['DESIGNS | 01 Hall cupboard'].children['Accessories | Hall cupboard'].exclude = False
+desk = layer.layer_collection.children['DESIGNS | 02 Bedroom desk']
+desk.exclude = False
+desk.children['Accessories | Bedroom desk'].exclude = False
 layer.update()
 graph = bpy.context.evaluated_depsgraph_get()
 walls = bpy.data.collections['02  Walls & openings'].all_objects
@@ -43,6 +46,8 @@ def record(obj,key,start,count,slots=None):
     if key.startswith(('roof','wall')): category='architecture'
     if collection=='DESIGNS | 01 Hall cupboard': category='hallCabinet'
     if collection=='Accessories | Hall cupboard': category='hallAccessories'
+    if collection=='DESIGNS | 02 Bedroom desk': category='deskDrawers' if obj.name.startswith('Desk | Drawer ') and not obj.name.startswith('Desk | Drawer deck') else 'bedroomDesk'
+    if collection=='Accessories | Bedroom desk': category='deskAccessories'
     entry=catalog.setdefault(obj.name,dict(layer=category,source=collection,accuracy='estimated',ranges=[]))
     if category=='hallCabinet' and 'tier' in obj:
         entry['hinge']=dict(origin=web_point(obj.matrix_world.translation),sign=obj['hinge_sign'],tier=obj['tier'])

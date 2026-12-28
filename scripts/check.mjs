@@ -297,3 +297,23 @@ for(const [frame,name] of Object.entries(prints)){
  assert.deepEqual(parts.find(p=>p.ids.includes(id))?.ids,[id])
  assert.equal(readFileSync('public/prints/'+name+'.jpg').readUInt16BE(),0xffd8)
 }
+
+// Desk bears on the window sill, with the back of the pedestal clear of services.
+function boundsOf(id,axis){
+ const [[key,start,count]]=model.catalog[id].ranges
+ const coords=model[key].slice(3*start,3*(start+count)).filter((_,i)=>i%3===axis)
+ return [Math.min(...coords),Math.max(...coords)]
+}
+const top='Desk | Worktop'
+assert.deepEqual(boundsOf(top,0),[0,2.7339])
+assert.deepEqual(boundsOf(top,1),[boundsOf('Study window | sill',1)[1],.886])
+assert.deepEqual(boundsOf(top,2),[-9.427,-8.57])
+assert(boundsOf(top,2)[0]>boundsOf('Study window | bottom rail',2)[1])
+assert(boundsOf('Desk | Divider',2)[0]>boundsOf('Top lip',2)[1])
+for(let i=1;i<=6;i++)assert.equal(model.catalog['Desk | Drawer '+i+' front'].layer,'deskDrawers')
+for(let i=1;i<=3;i++){
+ const shelf='Desk | PLI '+i+' tray'
+ assert.equal(model.catalog[shelf].layer,'deskAccessories')
+ assert.deepEqual(boundsOf(shelf,0),[2.5839,2.7339])
+ assert.deepEqual(boundsOf(shelf,2),[-9.264,-8.664])
+}

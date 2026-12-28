@@ -1,4 +1,4 @@
-import {drawDesign} from './designDimensions.js'
+import {drawDesign,drawDesk} from './designDimensions.js'
 import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
@@ -138,7 +138,17 @@ function cupboardPivot({origin,sign,tier}){
  cupboardDoors.push({pivot,sign,tier})
  return contents
 }
+const drawerMeshes=[]
 function animateCupboard(dt){
+ if($('bedroomDesk').checked){
+  const target=$('deskOpen').checked?.34:0
+  for(const mesh of drawerMeshes){
+   if(mesh.position.z===target)continue
+   mesh.position.z=matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(target-mesh.position.z)<.001
+    ?target:T.MathUtils.damp(mesh.position.z,target,10,dt)
+   dirty=true
+  }
+ }
  if(!$('hallCabinet').checked)return
  for(const {pivot,sign,tier} of cupboardDoors){
   const target=$(tier+'Doors').checked?sign*Math.PI/2:0
@@ -174,6 +184,7 @@ async function load(){
   // distance. Keep the floor joints depth-tested behind the rug instead.
   if(ids.some(id=>/^(TIDTABELL|TESAMMANS|STOCKHOLM)/.test(id)))material.polygonOffsetFactor=0
   const mesh=new T.Mesh(geo,material)
+  if(layer==='deskDrawers')drawerMeshes.push(mesh)
   const hinge=model.catalog[ids[0]].hinge
   const parent=hinge?cupboardPivot(hinge):swings.find(s=>s.id===batch.door)?.contents||scene
   mesh.userData={ids,layer,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
@@ -298,7 +309,9 @@ function updateLayers(){
  }
  for(const mesh of parts){
   const layer=mesh.userData.layer
-  if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
+  if(layer==='deskDrawers'||layer==='deskAccessories'){
+   mesh.visible=$('bedroomDesk').checked&&(layer==='deskDrawers'||$('deskAccessories').checked)
+  }else if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
  }
  sync()
  ink.trace(cap.visible)
@@ -406,6 +419,7 @@ function draw(){
   dirty=false
  }
  for(const refresh of contours)refresh(camera)
+ drawDesk($('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
  drawDesign($('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
  for(const d of dimensions){
   const [a,b]=[project(d.a),project(d.b)]
@@ -705,6 +719,7 @@ const rows=setupRanges()
 function sync(){
  $('showFixtures').checked=$('lighting').checked
  $('lampList').hidden=!$('lamps').checked
+ $('deskOptions').hidden=!$('bedroomDesk').checked
  $('cabinetOptions').hidden=!$('hallCabinet').checked
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
@@ -819,15 +834,31 @@ $('guides').onchange=e=>{
  if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
  clearMeasure();updateLayers();updateGrid()
 }
-const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories']
+const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories']
 function resetDesign(){
  for(const id of designFields)$(id).checked=false
+ for(const mesh of drawerMeshes)mesh.position.z=0
  for(const {pivot} of cupboardDoors)pivot.rotation.y=0
  clearMeasure()
  updateLayers()
 }
 $('designs').onchange=()=>{clearMeasure();updateLayers()}
 $('resetDesign').onclick=resetDesign
+$('focusDesk').onclick=()=>{
+ setView('iso')
+ resetSection()
+ $('follow').checked=false
+ $('slice').value='rear'
+ $('depth').value=77
+ resize()
+ controls.target.set(1.367,1.04,-8.93)
+ camera.position.copy(controls.target).add(vec(-1.35,1.65,6))
+ const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
+ camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/3.9,h/3))
+ camera.updateProjectionMatrix()
+ controls.update()
+ updateLayers()
+}
 $('focusHall').onclick=()=>{
  setView('iso')
  resetSection()
