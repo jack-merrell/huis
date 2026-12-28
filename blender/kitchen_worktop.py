@@ -37,14 +37,6 @@ for scene in bpy.data.scenes:
         scene.collection.children.link(design)
 for i in range(2):
     board = part(['Lower ply','Upper ply'][i],5,0,865+15*i,395,1500,15,ply)
-    for x in (32,60,88,116):
-        cutter = part('Vent',x,110,850,14,760,60)
-        mod = board.modifiers.new('Air slot','BOOLEAN')
-        mod.operation = 'DIFFERENCE'
-        mod.object = cutter
-        bpy.context.view_layer.objects.active = board
-        bpy.ops.object.modifier_apply(modifier=mod.name)
-        bpy.data.objects.remove(cutter,do_unlink=True)
     bevel = board.modifiers.new('Edge relief','BEVEL')
     bevel.width = .0007
     bevel.segments = 2

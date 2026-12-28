@@ -90,6 +90,6 @@ Model dimensions are estimates. The desk has front stiffeners and wall cleats. T
 
 ### 04 · Kitchen worktop
 
-Two bonded 1500 × 395 × 15 mm birch panels give a 30 mm top. Allow 5 mm at the wall for the clamp back, projecting 400 mm overall. Two [90 cm graphite TIPTOE legs](https://www.tiptoe.fr/nl-eu/products/poot-voor-werkblad?variant=52949095514454) clamp to the ends near the front edge. A [pair of BRACKET mounts](https://www.tiptoe.fr/nl-eu/products/set-van-2-bracket-wandbevestigingen?variant=53261035209046) supports the rear. The surface is 895 mm high under the 5 mm clamp lips. Four slots vent the radiator.
+Two bonded 1500 × 395 × 15 mm birch panels give a 30 mm top. Allow 5 mm at the wall for the clamp back, projecting 400 mm overall. Two [90 cm graphite TIPTOE legs](https://www.tiptoe.fr/nl-eu/products/poot-voor-werkblad?variant=52949095514454) clamp to the ends near the front edge. A [pair of BRACKET mounts](https://www.tiptoe.fr/nl-eu/products/set-van-2-bracket-wandbevestigingen?variant=53261035209046) supports the rear. The surface is 895 mm high under the 5 mm clamp lips. Both layers are solid.
 
-Hardware profiles are approximate. Before cutting, verify wall substrate, concealed pipe routes, fixings, heat clearances and loaded span. Seal the ply including the vents. The bin has 20 mm to the valve and 208 mm above the lid. Check lid swing and allow for pulling it forward.
+Hardware profiles are approximate. Before cutting, verify wall substrate, concealed pipe routes, fixings, heat clearances and loaded span. Seal all exposed plywood edges. The bin has 20 mm to the valve and 208 mm above the lid. Check lid swing and allow for pulling it forward.
