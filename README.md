@@ -27,24 +27,69 @@ Push source changes to `main`. GitHub Actions runs `npm test` and Vercel automat
 
 ## Project layout
 
-- [src/main.js](src/main.js) sets up the Three.js scene, camera, controls and rendering loop.
-- [src/linework.js](src/linework.js) draws outlines. [src/twin.js](src/twin.js) handles model batches, collisions and preferences.
-- [src/style.css](src/style.css) styles the controls defined in [index.html](index.html).
-- [public/model.json](public/model.json) contains the geometry loaded by the viewer.
-- [blender/](blender/) contains the editable scene, exporter and modelling scripts.
-- [scripts/](scripts/) contains Node.js checks and diagnostics. Run them from the repository root.
+The apartment starts in Blender. The exporter writes the geometry and an object catalogue to JSON. In the browser, [`twin.js`](src/twin.js) groups those objects for drawing and [`main.js`](src/main.js) turns the groups into an interactive Three.js scene.
+
+### Model and exports
+
+| File | What it does |
+| --- | --- |
+| [`blender/apartment.blend`](blender/apartment.blend) | The editable master. Scene 01 supplies the full-height apartment for the viewer. Scene 06 is set up for Cycles photography. |
+| [`blender/export_model.py`](blender/export_model.py) | Converts Blender coordinates to Three.js coordinates and exports geometry, object names, layers, material colours and hinge data. |
+| [`public/model.json`](public/model.json) | Contains the apartment and optional designs. Its catalogue links each named object to the triangles that make it up. |
+| [`public/outside.json`](public/outside.json) | Holds the street geometry so the viewer can load it separately when you enter Outside. |
+| [`site-levels.json`](site-levels.json) | Records the estimated height of the apartment floor above the pavement, shared by the viewer and [`blender/outside.py`](blender/outside.py). |
+| [`blender/model-lock.json`](blender/model-lock.json) | Stores hashes of the master, exporter and both JSON exports so stale files can be detected. |
+
+Most other [Blender scripts](blender/) record one-off edits. For example, [`hall_cupboard.py`](blender/hall_cupboard.py) created the existing cupboard and [`cycles_setup.py`](blender/cycles_setup.py) created Scene 06. Check what a script creates or replaces before running it on the current master.
+
+### Viewer and controls
+
+| File | What it does |
+| --- | --- |
+| [`src/main.js`](src/main.js) | Sets up the scene and render loop. Connects controls to camera modes, layer visibility, door movement, section cuts, exploded views and measurements. |
+| [`src/twin.js`](src/twin.js) | Groups geometry that can be drawn together while keeping moving parts and switchable layers separate. Restores Blender colours, tests walking positions against walls and saves viewer preferences in local storage. |
+| [`index.html`](index.html), [`src/style.css`](src/style.css) | Define the viewer controls and their layout on desktop and phones. |
+| [`src/controls.js`](src/controls.js) | Handles navigation between control groups and distinguishes a slider drag from a vertical scroll on touchscreens. |
+| [`src/cameraFlight.js`](src/cameraFlight.js) | Captures camera positions and framing, then interpolates between views during a flight. |
+| [`src/photography.js`](src/photography.js) | Keeps verticals parallel in Photo mode, exports PNGs and handles the fade when furnishings change. |
+| [`src/rooms.js`](src/rooms.js) | Defines room footprints, initial viewing directions and the clipping boundaries used by Isolate room. |
+| [`src/designDimensions.js`](src/designDimensions.js) | Draws measurement arrows and labels for the optional designs. Anchors follow the model as the camera moves or the view explodes. |
+
+For example, if a portable lamp stays visible when you turn off **Furnished**, check how `portableLamp()` in `twin.js` matches its Blender name. If the lamp disappears but still lights the room, check its switch and light source in `lighting.js`.
+
+### Drawing, lighting and materials
+
+| File | What it does |
+| --- | --- |
+| [`src/linework.js`](src/linework.js) | Draws visible edges and tracks the silhouettes of curved furniture as the camera moves. |
+| [`src/occlusion.js`](src/occlusion.js) | Uses scene depth to add soft shading where surfaces meet. |
+| [`src/lighting.js`](src/lighting.js) | Calculates the sun’s position, connects lamp switches to their light sources and sets up surface materials and shadows. |
+| [`src/diagram.js`](src/diagram.js) | Turns sunlight, lamp light and shadows into the fine dotted shading used in Diagram mode. |
+| [`src/sky.js`](src/sky.js) | Builds the sky gradient from the sun’s elevation and direction. |
+| [`src/windows.js`](src/windows.js), [`src/mirrors.js`](src/mirrors.js) | Group window panes by plane and identify mirror faces for reflections. |
+| [`src/outside.js`](src/outside.js) | Loads the street meshes and applies the brick and mortar pattern. |
+| [`src/plywood.js`](src/plywood.js) | Maps grain to each board and draws the veneer layers along exposed edges. |
+| [`src/prints.js`](src/prints.js) | Uses [`src/prints.json`](src/prints.json) to match picture frames to images in [`public/prints/`](public/prints/). [`blender/gallery_prints.py`](blender/gallery_prints.py) packs the images into the Blender scene. |
+
+### Checks and diagnostics
+
+[`package.json`](package.json) defines the npm commands. Run them from the repository root.
+
+- [`scripts/check-model.mjs`](scripts/check-model.mjs) compares the source and export hashes with the lock file. Both [`vite.config.mjs`](vite.config.mjs) and the test suite run this check.
+- `npm test` runs [`check.mjs`](scripts/check.mjs) for model consistency and design fit, [`solar.mjs`](scripts/solar.mjs) for sunlight and sky colours, and [`camera.mjs`](scripts/camera.mjs) for camera transitions and Photo projection.
+- [`scripts/seam.mjs`](scripts/seam.mjs) and [`scripts/verify_three.mjs`](scripts/verify_three.mjs) are standalone diagnostics for unwanted edges at specific wall joins.
 
 ## Updating the model
 
 Open [blender/apartment.blend](blender/apartment.blend) in Blender 5.3. After saving edits, run these commands from the repository root.
 
 ```sh
-blender -b blender/apartment.blend -P blender/export_model.py
+blender -b blender/apartment.blend --python-exit-code 1 -P blender/export_model.py
 npm test
 npm run build
 ```
 
-Commit the scene, updated export and generated `blender/model-lock.json` together. The tests and Vite check all three files against the exporter. Keep permanent geometry in the Blender scene. Use the Blender export workflow to regenerate from a saved scene when a local Blender installation is unavailable. Blender is optional for web development.
+Commit the scene, both JSON exports and the generated `blender/model-lock.json` together. Keep permanent geometry in the Blender scene. Use the [Blender export workflow](.github/workflows/blender-sync.yml) to regenerate from a saved scene when a local Blender installation is unavailable. Blender is optional for web development.
 
 ## Finishes
 
