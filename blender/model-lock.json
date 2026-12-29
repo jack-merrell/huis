@@ -1,6 +1,6 @@
 {
-  "blender/apartment.blend": "1a734bb4ffdc68c2d78ed69b1ff911a84894da127cda4e696cef3ccc2e09aa3f",
+  "blender/apartment.blend": "388f1c65ea37c00dc6c7751173686ef74cb727978e0faa615c1090870bd6ddf7",
   "blender/export_model.py": "c0a5b4a4f4e1261036051d4628666695e0278785e9d0af0f4ae3f539f30d6356",
-  "public/model.json": "50ae352b08aa6e37351f45949247521e9f52a357e66ff55c58a436cc1bc0e071",
-  "public/outside.json": "a1f7669f9577dfb023113253693432e6a88c48e76a5525e4f8596001dbc8784b"
+  "public/model.json": "6baf0e8b7936da54b035c1288976b0d0b59c0395ee0ec9623f8007666c895dad",
+  "public/outside.json": "e594465a7a37c5e467eca3038f6b5fc69018b5dac40b852bb913767fe837ea6c"
 }

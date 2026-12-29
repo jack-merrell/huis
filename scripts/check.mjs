@@ -1,4 +1,3 @@
-import {streetIndices} from '../src/outside.js'
 import {mapFinishes} from '../src/finishes.js'
 import {hinges,doorRotation,doorAssembly} from '../src/doors.js'
 import './check-model.mjs'
@@ -215,15 +214,27 @@ for(const {positions,indices} of Object.values(street)){
  assert(indices.every(i=>Number.isInteger(i)&&i>=0&&3*i<positions.length))
 }
 
+// Ceiling follows the slab through the curved cheek and diagonal balcony edge.
+function footprintVertices(id){
+ const [[key,start,count]]=model.catalog[id].ranges
+ const points=new Set()
+ for(let i=start*3;i<(start+count)*3;i+=3)points.add(model[key][i]+','+model[key][i+2])
+ return points
+}
+assert.deepEqual(footprintVertices('Ceiling | underside 2430 mm'),footprintVertices('Structural slab | inferred 160 mm'))
 // Street geometry must leave the flat's own floor and ceiling exposed.
 for(const id of ['Brick','Concrete','Zinc']){
  const {positions,indices}=street[id]
- const kept=streetIndices(id,positions,indices)
- assert(kept.length>0&&kept.length<indices.length,id)
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
- geo.setIndex(kept)
+ geo.setIndex(indices)
  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide}))
+ if(id==='Brick'){
+  for(let i=0;i<positions.length;i+=3){
+   const [x,y,z]=positions.slice(i,i+3)
+   assert(!(x>0&&x<10.19&&y>=0&&y<=2.43&&z< -9.5),'Duplicate apartment facade')
+  }
+ }
  for(const [x,z] of [[8,-6],[1,-2],[3.3,-9.83]]){
   for(const dy of [-1,1]){
    const ray=new T.Raycaster(new T.Vector3(x,1.215,z),new T.Vector3(0,dy,0),0,1.216)

@@ -22,26 +22,6 @@ function brickwork(){
  return map
 }
 
-// The surrounding storeys are solid blocks. Their horizontal end faces
-// coincide with the apartment finishes, including the balcony returns.
-// Drop only the contacting triangles before generating outlines and shadows.
-export function streetIndices(id,positions,indices){
- if(!['Brick','Concrete','Zinc'].includes(id))return indices
- const kept=[]
- for(let i=0;i<indices.length;i+=3){
-  const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3
-  const y=positions[a+1]
-  if((y===0||y===2.43)&&positions[b+1]===y&&positions[c+1]===y){
-   const left=Math.min(positions[a],positions[b],positions[c])
-   const right=Math.max(positions[a],positions[b],positions[c])
-   // Brick blocks span the whole building. Keep individual masonry details.
-   if(id==='Brick'?left<0&&right>10.19:left>=0&&right<=10.19)continue
-  }
-  kept.push(indices[i],indices[i+1],indices[i+2])
- }
- return kept
-}
-
 export async function streetMeshes(ink){
  const response=await fetch('./outside.json')
  if(!response.ok)throw Error('Street geometry unavailable')
@@ -49,7 +29,7 @@ export async function streetMeshes(ink){
  return Object.entries(data).map(([id,{positions,indices,tint}])=>{
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-  geo.setIndex(streetIndices(id,positions,indices))
+  geo.setIndex(indices)
   const colors=new Float32Array(positions.length)
   for(let i=0;i<colors.length;i+=3)colors.set(tint,i)
   geo.setAttribute('color',new T.BufferAttribute(colors,3))

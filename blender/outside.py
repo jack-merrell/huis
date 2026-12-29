@@ -61,33 +61,25 @@ def window(x,z,w,h,split=True,y=9.61):
 pitch=10.69
 west=-.25-pitch
 width=3*pitch
-box('Brick',west,-.25,pavement,width,9.86,-pavement)
-box('Brick',west,-.25,2.43,width,9.86,5.73)
+box('Brick',west,-.25,pavement,width,9.86,-pavement-.182)
+box('Brick',west,-.25,2.552,width,9.86,8.16-2.552)
 box('Zinc',west-.04,-.29,8.16,width+.08,9.97,.11)
 for offset in [-pitch,0,pitch]:
     X=offset
-    if X: box('Brick',X-.25,-.25,0,pitch,9.86,2.43)
+    if X: box('Brick',X-.25,-.25,-.182,pitch,9.86,2.734)
     for a,b in [(.0478,1.34783),(6.75541,8.04309),(8.71533,10.00301)]:
         window(X+a,-2.04,b-a,1.47)
         if X: window(X+a,.83,b-a,1.33)
-    # Thin brick facing around the real window openings.
-    if not X:
-        for a,b in [(-.25,2.161),(6.2648,10.44)]:
-            box('Brick',a,9.606,-.19,b-a,.016,1.02)
-            box('Brick',a,9.606,2.16,b-a,.016,.4)
-        for a,b in [(-.25,.0478),(1.34783,2.161),(6.2648,6.75541),(8.04309,8.71533),(10.00301,10.44)]:
-            box('Brick',a,9.61,.83,b-a,.012,1.33)
-        box('Brick',2.161,9.61,2.43,4.1038,.012,.13)
-    # Curved brick cheek and skewed balcony slab.
-    arc=[(X+2.161+.573*math.sin(i*math.pi/32),10.183-.573*math.cos(i*math.pi/32)) for i in range(17)]
-    loop=arc+[(X+2.973,10.145),(X+6.03,9.686),(X+6.265,9.61),(X+6.265,9.55),(X+2.161,9.55)]
-    slab('Concrete',loop[::-1],-.18,.18)
-    slab('Zinc',loop[::-1],2.43,.12)
-    for a,b in zip(arc,arc[1:]):
-        slab('Brick',[(a[0],a[1]-.015),(b[0]+.015,b[1]-.015),b,a],0,2.43)
-    slab('Brick',[(X+2.734,9.58),(X+2.973,9.58),(X+2.973,10.157),(X+2.734,10.197)],0,2.43)
-    box('Brick',X+6.03,9.61,0,.235,.084,2.43)
+    # The centre bay already has the actual masonry and both slab profiles.
     if X:
+        arc=[(X+2.161+.573*math.sin(i*math.pi/32),10.183-.573*math.cos(i*math.pi/32)) for i in range(17)]
+        loop=arc+[(X+2.973,10.145),(X+6.03,9.686),(X+6.265,9.61),(X+6.265,9.55),(X+2.161,9.55)]
+        slab('Concrete',loop[::-1],-.18,.18)
+        slab('Zinc',loop[::-1],2.43,.12)
+        for a,b in zip(arc,arc[1:]):
+            slab('Brick',[(a[0],a[1]-.015),(b[0]+.015,b[1]-.015),b,a],0,2.43)
+        slab('Brick',[(X+2.734,9.58),(X+2.973,9.58),(X+2.973,10.157),(X+2.734,10.197)],0,2.43)
+        box('Brick',X+6.03,9.61,0,.235,.084,2.43)
         def strip(mat,a,b,z,h,d):
             def p(t):return (X+2.973+3.057*t,10.145-.459*t)
             l,r=p(a),p(b)
