@@ -1,3 +1,4 @@
+import {streetIndices} from '../src/outside.js'
 import {mapFinishes} from '../src/finishes.js'
 import {hinges,doorRotation,doorAssembly} from '../src/doors.js'
 import './check-model.mjs'
@@ -212,6 +213,23 @@ for(const {positions,indices} of Object.values(street)){
  assert(positions.length>0&&positions.length%3===0&&positions.every(Number.isFinite))
  assert(indices.length>0&&indices.length%3===0)
  assert(indices.every(i=>Number.isInteger(i)&&i>=0&&3*i<positions.length))
+}
+
+// Street geometry must leave the flat's own floor and ceiling exposed.
+for(const id of ['Brick','Concrete','Zinc']){
+ const {positions,indices}=street[id]
+ const kept=streetIndices(id,positions,indices)
+ assert(kept.length>0&&kept.length<indices.length,id)
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geo.setIndex(kept)
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide}))
+ for(const [x,z] of [[8,-6],[1,-2],[3.3,-9.83]]){
+  for(const dy of [-1,1]){
+   const ray=new T.Raycaster(new T.Vector3(x,1.215,z),new T.Vector3(0,dy,0),0,1.216)
+   assert.equal(ray.intersectObject(mesh).length,0,id+' overlaps apartment')
+  }
+ }
 }
 
 // The access gallery stops at the end walls, with the canopy on the ceiling layer.
