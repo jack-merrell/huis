@@ -30,7 +30,7 @@ const shower=parts.filter(p=>p.ids.some(id=>model.catalog[id].source==='Shower |
 assert(shower.length>0)
 for(const p of shower){
  assert.equal(p.layer,'equipment')
- assert(p.key.startsWith('fixed')&&!p.floorPart)
+ assert.equal(p.key,p.glazing?'fixed12':'lounge')
 }
 const screen=shower.find(p=>p.glazing)
 assert.deepEqual(screen.ids,['B03  Screen glazing'])
@@ -309,12 +309,12 @@ for(const [row,base] of [[1,.08],[2,.47]]){
  assert.deepEqual(hallExtent(label,2),[-2.95322,-2.37322])
 }
 
-assert.equal(Object.keys(lampNames).length,15)
+assert.equal(Object.keys(lampNames).length,16)
 for(const id of Object.keys(lampNames)){
  const source=parts.find(p=>p.ids.includes(id))
  assert.equal(source?.layer,'lighting',id)
  assert.deepEqual(source.ids,[id],id)
- assert.equal(source.portable,['Cogumelo | dome','PS lamp | diffuser','Corner | gradient diffuser'].includes(id))
+ assert.equal(source.portable,['DEJSA | Opal shade','Cogumelo | dome','PS lamp | diffuser','Corner | gradient diffuser'].includes(id))
 }
 for(const id of ['Vanity | inset ceramic basin','Berging | left shelf']){
  assert.equal(parts.find(p=>p.ids.includes(id)).layer,'equipment')
@@ -327,7 +327,7 @@ for(const batch of hardware){
   assert.equal(batch.door,/^D0[2-8]/.test(id)?id.slice(0,3):null)
  }
 }
-console.log('All 15 lamp controls and nine sets of door handles verified')
+console.log('All 16 lamp controls and nine sets of door handles verified')
 
 assert.equal(new Set(Object.values(prints)).size,7)
 assert(!('Square' in prints),'Reserve the square frame for the portrait')
@@ -452,3 +452,22 @@ for(const [count,r,g,b] of shell.tints.wall01){
 }
 assert.deepEqual(paintBox.min.toArray(),[0,0,-4.31])
 assert(paintBox.max.equals(new T.Vector3(2.73,2.43,0)))
+
+assert.equal(furnitureNames.filter(id=>id.startsWith('Bumbba | Back rail')).length,2)
+assert(!furnitureNames.some(id=>id.startsWith('Bumbba | Beige')))
+assert(!model.catalog['B03  Spray face'])
+assert.equal(model.catalog['B03  Shower head'].ranges[0][0],'lounge')
+function indexedBounds(id){
+ const [[key,start,count]]=model.catalog[id].ranges
+ const {positions,indices}=model[key]
+ const box=new T.Box3()
+ for(const i of indices.slice(start,start+count))box.expandByPoint(new T.Vector3().fromArray(positions,i*3))
+ return box
+}
+const opal=indexedBounds('DEJSA | Opal shade')
+assert.deepEqual(opal.min.toArray(),[.045,.648,-5.528])
+assert.deepEqual(opal.max.toArray(),[.305,.78,-5.268])
+assert.equal(indexedBounds('DEJSA | Beige base').min.y,boundsOf('PS | top',1)[1])
+assert.deepEqual(roomAt(.175,5.398),['Master bedroom'])
+const diffuser=indexedBounds('PS lamp | diffuser').getCenter(new T.Vector3())
+assert.deepEqual(roomAt(diffuser.x,-diffuser.z),['Bedroom'])

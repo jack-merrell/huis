@@ -197,7 +197,7 @@ async function load(){
   mapPlywood(geo,batch)
   const material=surface()
   // Keep the second row of windows behind the balcony faintly visible.
-  if(batch.glazing)Object.assign(material,{transparent:true,opacity:.68,depthWrite:false,side:T.FrontSide})
+  if(batch.glazing)Object.assign(material,{transparent:true,opacity:layer==='equipment' ? .23 : .68,depthWrite:false,side:T.FrontSide})
   // The slope bias used for edge visibility can exceed a 6 mm rug at a
   // distance. Keep the floor joints depth-tested behind the rug instead.
   if(ids.some(id=>/^(TIDTABELL|TESAMMANS|STOCKHOLM)/.test(id)))material.polygonOffsetFactor=0

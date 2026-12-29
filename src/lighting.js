@@ -22,12 +22,13 @@ export function solarPosition(time,bearing){
 
 // Light origins offset from the shades to illuminate the adjacent surfaces.
 const fixtures={
+ 'DEJSA | Opal shade':[.175,.81,-5.398,0xffdaab,.67],
  'WC downlight | lens':[5.64347,2.365,-.775215,0xffdbb6,1.35],
  'Bathroom downlight | lens':[3.855,2.365,-2.005,0xffdbb6,1.89],
  'Hall 1 downlight | lens':[6.86,2.365,-1.175,0xffdbb6,1.89],
  'Hall 2 downlight | lens':[6.56,2.365,-3.435,0xffdbb6,1.89],
  'Hall 3 downlight | lens':[4.3,2.365,-3.735,0xffdbb6,1.89],
- 'PS lamp | diffuser':[.2,1.6,-5.04,0xffda96,1.05],
+ 'PS lamp | diffuser':[.22,1.6,-3.72,0xffda96,1.05],
  'Compass 260 | bulb':[9.504,1.36,-6.553,0xffda9b,1.05],
  'Opal bulb':[6.29,1.47,-6.64,0xffda9b,1.65],
  'GULLSUDARE | paper small':[1.365,2.06,-2.155,0xffdfad,1.9],
@@ -46,7 +47,8 @@ export const lampNames={
  'VARMBLIXT | orange ring':'VARMBLIXT wall lamp',
  'Kitchen downlight | lens':'Kitchen',
  'GULLSUDARE | paper':'Bedroom globe',
- 'PS lamp | diffuser':'Bedroom uplighter',
+ 'PS lamp | diffuser':'Small bedroom uplighter',
+ 'DEJSA | Opal shade':'Master bedroom · DEJSA',
  'Wardrobe downlight | lens':'Wardrobe',
  'GULLSUDARE | paper small':'Small bedroom globe',
  'Bathroom downlight | lens':'Bathroom',

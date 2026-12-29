@@ -58,7 +58,7 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 ## Lighting
 
-**Lighting → Show light fixtures** mirrors the Layers switch. Enable **Lamps** to restore hidden fixtures and control each of the 15 lights individually. Lighting reset shows the fixtures and returns to the unlit drawing.
+**Lighting → Show light fixtures** mirrors the Layers switch. Enable **Lamps** to restore hidden fixtures and control each of the 16 lights individually. Lighting reset shows the fixtures and returns to the unlit drawing.
 
 Disable **Linework → Tint interior walls** to match the walls to the paper in Default and Diagram. Shaded keeps its material colours.
 
