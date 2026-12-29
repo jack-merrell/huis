@@ -7,6 +7,8 @@ from mathutils import Matrix, Vector
 
 objects = bpy.data.objects
 wall = objects['B03  Shower head'].users_collection[0]
+fittings = bpy.data.collections.new('Shower | fittings')
+bpy.data.collections['Bathroom | Badkamer'].children.link(fittings)
 floor = objects['Bath | Badkamer']
 steel = objects['B03  Shower head'].active_material
 for obj in list(objects):
@@ -41,7 +43,9 @@ def part(name, bm, center, mat, on_floor=False):
     bm.free()
     mesh.materials.append(mat)
     obj = objects.new(label, mesh)
-    (floor.users_collection[0] if on_floor else wall).objects.link(obj)
+    tiled = name in {'Charcoal wall', 'Porcelain return', 'Vertical joint', 'Horizontal joint', 'Return joint'}
+    collection = floor.users_collection[0] if on_floor else wall if tiled else fittings
+    collection.objects.link(obj)
     obj.location = Vector(center)/1000
     return obj
 
@@ -78,6 +82,8 @@ box('Drain slot', (3320,1040,2.5), (578,9,1), rubber, True)
 
 # Clear walk-in panel with a free leading edge and a short stabiliser.
 glass = objects['B03  Screen glazing']
+glass.users_collection[0].objects.unlink(glass)
+fittings.objects.link(glass)
 glass.location = (3.318,1.83755,1.03)
 glass.dimensions = (.896,.008,2.04)
 box('Screen wall channel', (2877,1837.55,1025), (14,17,2050))
@@ -113,7 +119,7 @@ for point,co in zip(spline.bezier_points,points):
     point.co=Vector(co)/1000
     point.handle_left_type=point.handle_right_type='AUTO'
 hose=objects.new('B03  Hose',curve)
-wall.objects.link(hose)
+fittings.objects.link(hose)
 curve.materials.append(chrome)
 
 box('Soap shelf',(3050,1035,1060),(340,150,12))

@@ -21,11 +21,23 @@ for(const [x,y,expected] of [[5.15,6,true],[3.3,4.36,false],[1,4.36,true],[8.185
  assert.equal(blocked(x,-y),expected,'Wall clearance at '+x+', '+y)
 }
 console.log('Layer batches and wall clearances passed')
-const bays=parts.find(p=>p.glazing&&!p.door)
+const bays=parts.find(p=>p.glazing&&!p.door&&p.layer==='architecture')
 assert.equal(bays.ids.filter(id=>id.startsWith('Loggia |')).length,4)
 assert.equal(bays.ids.filter(id=>/window/i.test(id)).length,13)
-assert.equal(bays.ids.length,18)
-assert(bays.ids.includes('B03  Screen glazing'))
+assert.equal(bays.ids.length,17)
+// The shower travels with the basin. Only the tile finish follows wall cuts.
+const shower=parts.filter(p=>p.ids.some(id=>model.catalog[id].source==='Shower | fittings'))
+assert(shower.length>0)
+for(const p of shower){
+ assert.equal(p.layer,'equipment')
+ assert(p.key.startsWith('fixed')&&!p.floorPart)
+}
+const screen=shower.find(p=>p.glazing)
+assert.deepEqual(screen.ids,['B03  Screen glazing'])
+for(const id of ['B03  Shower head','B03  Hose','B03  Mixer','B03  Towel bar']){
+ assert(shower.some(p=>p.ids.includes(id)),id)
+}
+assert(parts.some(p=>p.key.startsWith('wall')&&p.ids.includes('B03  Charcoal wall')))
 assert(parts.some(p=>p.key==='wall12'&&p.door==='D07'&&p.glazing&&p.ids.length===1&&p.ids[0]==='D07  Balcony | door glass'))
 assert.equal(bays.key,'wall12')
 for(const id of ['Living window A | glass 1','Loggia | bay 1 upper glass']){

@@ -19,10 +19,10 @@ export function windowBanks(model,parts){
  for(const host of parts.filter(p=>p.userData.glazing)){
   const groups=new Map()
   for(const id of host.userData.ids){
-   const [[,start,count]]=model.catalog[id].ranges
+   const [[key,start,count]]=model.catalog[id].ranges
    const name=id.split(' | ')[0].replace(/window [AB]$/,'window')
    if(!groups.has(name))groups.set(name,[])
-   groups.get(name).push(...model.wall12.slice(3*start,3*(start+count)))
+   groups.get(name).push(...model[key].slice(3*start,3*(start+count)))
   }
   for(const [name,vertices] of groups){
    const geometry=new T.BufferGeometry()

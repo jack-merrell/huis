@@ -39,7 +39,7 @@ def record(obj,key,start,count,slots=None):
     if not count: return
     collection=obj.users_collection[0].name
     category='architecture'
-    if collection.startswith(('Services |','Audio','Hall | Bosch','Fridge','Upper units')) or 'heating' in collection or 'radiators' in collection:
+    if collection.startswith(('Shower | fittings','Services |','Audio','Hall | Bosch','Fridge','Upper units')) or 'heating' in collection or 'radiators' in collection:
         category='equipment'
     elif collection.startswith('Room lights |') or 'HAY Compass' in collection or obj.name.startswith(('GULLSUDARE','VARMBLIXT','Corner | Signe','Corner | light','Corner | lamp','Corner | gradient','Corner | base trim')):
         category='lighting'
