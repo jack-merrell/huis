@@ -11,9 +11,12 @@ const normals={
  D02:[0,-1],D03:[-1,0],D04:[0,-1],D05:[1,0],
  D06:[.66151,-.74994],D07:[-.98691,-.16126],D08:[-1,0]
 }
+// Master bedroom and living room need the pivot beyond the 42.5 mm frame face.
+const wideSwing=new Set(['D02','D06'])
 const openings={open:90,ajar:15,closed:0}
 export function doorRotation(id,pose){
- return -Math.sign(hinges[id][2])*T.MathUtils.degToRad(openings[pose])
+ const degrees=pose==='open'&&wideSwing.has(id)?130:openings[pose]
+ return -Math.sign(hinges[id][2])*T.MathUtils.degToRad(degrees)
 }
 
 export function doorAssembly(id){
@@ -25,7 +28,7 @@ export function doorAssembly(id){
  const origin=new T.Vector3(x,0,z)
  const balcony=id==='D07'
  // Rotate around the hinge barrel outside the leaf, not its centreline.
- const barrel=normal.clone().multiplyScalar(balcony ? .026 : .022)
+ const barrel=normal.clone().multiplyScalar(wideSwing.has(id) ? .046 : balcony ? .026 : .022)
  pivot.position.copy(origin).add(barrel)
  if(balcony){
   // Seat the leaf in the deep reveal and clear the casing at 2.020 m.
