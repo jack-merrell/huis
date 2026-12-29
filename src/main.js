@@ -21,6 +21,9 @@ import {wallTest,batches,blenderColors,read,write} from './twin.js'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 const $=id=>document.getElementById(id)
+// Start new documents from markup before capturing defaults or restoring app preferences.
+// A live tab returning from the back/forward cache keeps its current controls.
+for(const box of document.querySelectorAll('#controls input[type=checkbox]'))box.checked=box.defaultChecked
 const vec=(...args)=>new T.Vector3(...args)
 // Request an opaque drawing buffer directly. Three creates an alpha channel
 // even with alpha:false, letting the page bleed through antialiased strokes.
@@ -853,21 +856,29 @@ function sync(){
  $('ao').parentElement.hidden=mode==='outside'
  if($('section').hidden&&$('section').open)closeGroup()
 }
-const prefs=['lens','tripod','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','xray','lighting','equipment','furniture']
+// Inspection overlays belong to the current session and explicit saved views.
+const overlays=['xray','dims','names','xyz']
+const prefs=['lens','tripod','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
- for(const id of ids)if(id in state)$(id)[$(id).type==='checkbox'?'checked':'value']=state[id]
+ for(const id of ids){
+  if(!Object.hasOwn(state,id))continue
+  const input=$(id)
+  if(input.type==='checkbox'){
+   if(typeof state[id]==='boolean')input.checked=state[id]
+  }else input.value=state[id]
+ }
 }
-const initial=snapshot(prefs)
+const initial=snapshot([...prefs,...overlays])
 if(narrow.matches)$('hint').textContent='Pad to walk · Drag to look'
-$('remember').checked=read('remember',true)
+$('remember').checked=read('remember',true)===true
 if(get('remember')){
- const saved=read('preferences',{})
- if(!('joints' in saved)&&saved.paper?.toLowerCase()==='#e6e5d5')delete saved.paper
+ const stored=read('preferences',{})
+ const saved=typeof stored==='object'?stored:{}
+ if(!('joints' in saved)&&String(saved.paper).toLowerCase()==='#e6e5d5')delete saved.paper
  if(!('dots' in saved)){
   if(Number(saved.stroke)===.7)delete saved.stroke
-  if(saved.dims===true)delete saved.dims
  }
  // Restore fixtures once for preferences saved before the lighting sync fix.
  if(!('wallTint' in saved))delete saved.lighting
@@ -1041,9 +1052,9 @@ $('defaults').onclick=()=>{
  isolate.value=''
  photoLighting=null
  resetDesign()
- lights.reset();restore(prefs,initial);setDoors('open')
+ lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
  $('remember').checked=true
- setView('iso');resetSection();frameSpread();$('names').checked=false
+ setView('iso');resetSection();frameSpread()
  applyStyle();updateLayers();persist()
 }
 $('measure').onclick=$('close').onclick=toggleMeasure
@@ -1228,7 +1239,7 @@ function walk(dt){
 }
 const bookmarks=read('views',[])
 for(const view of bookmarks)if(view.fields.isolate==='Balcony bedroom')view.fields.isolate='Master bedroom'
-const fields=[...designFields,'xray','isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov','lens','tripod','shift','furniture']
+const fields=[...designFields,...overlays,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','tripod','shift','furniture']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
@@ -1238,6 +1249,7 @@ function showViews(){
    isolate.value=v.fields.isolate??''
    setView(v.mode);setDoors(v.doors??(v.closed?'closed':'open'))
    resetDesign()
+   restore(overlays,initial)
    restore(fields,v.fields)
    camera.position.fromArray(v.position)
    camera.zoom=v.zoom

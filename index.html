@@ -28,8 +28,8 @@
 <label>Elevation<select id="elevation"><option value="iso">None</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option></select></label>
 <div data-range="elevationCut Cut_depth 0 100 0.1 0 %"></div>
 <div id="orbit">
-<label>Auto-rotate<input id="spin" type="checkbox"></label>
-<label>Reverse direction<input type="checkbox" id="reverse"></label>
+<label>Auto-rotate<input id="spin" type="checkbox" autocomplete="off"></label>
+<label>Reverse direction<input type="checkbox" id="reverse" autocomplete="off"></label>
 <div data-range="speed Speed 0.25 2 0.25 1 ×"></div>
 </div>
 <div id="walk" hidden>
@@ -51,7 +51,7 @@
 <details id="section" open><summary>Section<button class="localReset" type="button" id="reset" title="Reset section" aria-label="Reset section">↺</button></summary>
 <div class="groupBody">
 <div data-range="explode Explode 0 100 1 0 %"></div>
-<label id="cutRow">Auto cut<input id="follow" type="checkbox" checked></label>
+<label id="cutRow">Auto cut<input id="follow" type="checkbox" checked autocomplete="off"></label>
 <label>Section cut<select id="slice"><option value="">Off</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option></select></label>
 <div data-range="depth Depth 0 100 0.1 50 %"></div>
 <div data-range="height Height 0 2430 1 2430 mm"></div>
@@ -65,27 +65,27 @@
 <label>01 · Hall cupboard<input id="hallCabinet" type="checkbox" autocomplete="off" checked></label>
 <div id="cabinetOptions" hidden>
 <div class="pair"><button id="focusHall">Focus cupboard</button></div>
-<label>Upper doors open<input id="upperDoors" type="checkbox"></label>
-<label>Washer doors open<input id="lowerDoors" type="checkbox"></label>
-<label>Dimensions<input id="designDims" type="checkbox"></label>
-<label>Accessories<input id="hallAccessories" type="checkbox" checked></label>
+<label>Upper doors open<input id="upperDoors" type="checkbox" autocomplete="off"></label>
+<label>Washer doors open<input id="lowerDoors" type="checkbox" autocomplete="off"></label>
+<label>Dimensions<input id="designDims" type="checkbox" autocomplete="off"></label>
+<label>Accessories<input id="hallAccessories" type="checkbox" checked autocomplete="off"></label>
 </div>
 <label>02 · Bedroom desk<input id="bedroomDesk" type="checkbox" autocomplete="off" checked></label>
 <div id="deskOptions" hidden>
 <div class="pair"><button id="focusDesk">Focus desk</button></div>
-<label>Drawers open<input id="deskOpen" type="checkbox"></label>
-<label>Dimensions<input id="deskDims" type="checkbox"></label>
-<label>Accessories<input id="deskAccessories" type="checkbox" checked></label>
+<label>Drawers open<input id="deskOpen" type="checkbox" autocomplete="off"></label>
+<label>Dimensions<input id="deskDims" type="checkbox" autocomplete="off"></label>
+<label>Accessories<input id="deskAccessories" type="checkbox" checked autocomplete="off"></label>
 </div>
 <label>03 · Dining bookshelf<input id="bookshelf" type="checkbox" autocomplete="off" checked></label>
 <div id="bookOptions" hidden>
 <div class="pair"><button id="focusBooks">Focus bookshelf</button></div>
-<label>Dimensions<input id="bookDims" type="checkbox"></label>
+<label>Dimensions<input id="bookDims" type="checkbox" autocomplete="off"></label>
 </div>
 <label>04 · Kitchen worktop<input id="kitchenWorktop" type="checkbox" autocomplete="off" checked></label>
 <div id="worktopOptions" hidden>
 <div class="pair"><button id="focusWorktop">Focus worktop</button></div>
-<label>Dimensions<input id="worktopDims" type="checkbox"></label>
+<label>Dimensions<input id="worktopDims" type="checkbox" autocomplete="off"></label>
 </div>
 </div>
 </details>
@@ -94,43 +94,43 @@
 <label>Style<select id="lightStyle"><option value="default">Default</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option></select></label>
 <div title="Ambient occlusion · contact shadows" data-range="ao Occlusion 0 100 1 0 %"></div>
 <div class="subhead">Daylight</div>
-<label>Sunlight<input type="checkbox" id="sunlight"></label>
+<label>Sunlight<input type="checkbox" id="sunlight" autocomplete="off"></label>
 <label>Date<input type="date" id="sunDate" min="1900-01-01" max="2200-12-31"></label>
 <label>Amsterdam<input type="time" id="sunTime"></label>
 <div class="timeTrack"><input type="range" aria-label="Time of day" min="0" max="1439" id="minutes"></div>
 <div class="row"><output id="solar"></output><button id="now">Now ↺</button></div>
 <div class="subhead">Interior</div>
-<label>Show light fixtures<input type="checkbox" id="showFixtures" checked></label>
-<label>Lamps<input type="checkbox" id="lamps" checked></label>
+<label>Show light fixtures<input type="checkbox" id="showFixtures" checked autocomplete="off"></label>
+<label>Lamps<input type="checkbox" id="lamps" checked autocomplete="off"></label>
 <div data-range="power Lamp_level 0 200 5 100 %"></div>
 <div id="lampList" hidden></div>
 </div>
 </details>
 <details id="settings"><summary>Layers<button class="localReset" type="button" id="resetLayers" title="Reset layers" aria-label="Reset layers">↺</button></summary>
 <div class="groupBody">
-<label>X-ray wireframe<input type="checkbox" id="xray"></label>
+<label>X-ray wireframe<input type="checkbox" id="xray" autocomplete="off"></label>
 <label>Doors<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label>
-<label>Ceiling<input id="roof" type="checkbox"></label>
-<label>Floor joints<input id="joints" type="checkbox" checked></label>
-<label>Furnished<input id="furniture" type="checkbox" checked></label>
-<label>Light fixtures<input id="lighting" type="checkbox" checked></label>
-<label>Equipment<input id="equipment" type="checkbox" checked></label>
+<label>Ceiling<input id="roof" type="checkbox" autocomplete="off"></label>
+<label>Floor joints<input id="joints" type="checkbox" checked autocomplete="off"></label>
+<label>Furnished<input id="furniture" type="checkbox" checked autocomplete="off"></label>
+<label>Light fixtures<input id="lighting" type="checkbox" checked autocomplete="off"></label>
+<label>Equipment<input id="equipment" type="checkbox" checked autocomplete="off"></label>
 </div>
 </details>
 <details id="guides"><summary>Guides<button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></summary>
 <div class="groupBody">
 <button id="measure" aria-pressed="false">Measure</button>
-<label>Dimensions<input id="dims" type="checkbox"></label>
-<label>Room names<input id="names" type="checkbox"></label>
+<label>Dimensions<input id="dims" type="checkbox" autocomplete="off"></label>
+<label>Room names<input id="names" type="checkbox" autocomplete="off"></label>
 <label>Grid<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
-<label>Dot grid<input type="checkbox" id="dots"></label>
-<label>Coordinates<input type="checkbox" id="xyz"></label>
+<label>Dot grid<input type="checkbox" id="dots" autocomplete="off"></label>
+<label>Coordinates<input type="checkbox" id="xyz" autocomplete="off"></label>
 </div>
 </details>
 <details id="appearance"><summary>Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></summary>
 <div class="groupBody">
 <label>Paper<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>
-<label>Tint interior walls<input type="checkbox" id="wallTint"></label>
+<label>Tint interior walls<input type="checkbox" id="wallTint" autocomplete="off"></label>
 <label>Ink<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#252943"></span></label>
 <div data-range="stroke Stroke 0 2 0.05 0.50 px"></div>
 </div>
@@ -142,7 +142,7 @@
 </details>
 <details id="preferences"><summary>Preferences<button class="localReset" type="button" id="resetSettings" title="Reset preferences" aria-label="Reset preferences">↺</button></summary>
 <div class="groupBody">
-<label>Remember settings<input type="checkbox" id="remember" checked></label>
+<label>Remember settings<input type="checkbox" id="remember" checked autocomplete="off"></label>
 <button id="defaults">Restore all defaults ↺</button><button id="clean">Hide interface</button>
 </div>
 </details>

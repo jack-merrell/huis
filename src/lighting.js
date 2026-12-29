@@ -111,6 +111,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
  for(const [id,name] of Object.entries(lampNames)){
   const label=document.createElement('label'),input=document.createElement('input')
   input.type='checkbox'
+  input.autocomplete='off'
   input.checked=true
   label.append(name,input)
   $('lampList').append(label)
