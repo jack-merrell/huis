@@ -320,7 +320,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const active=daylight||lamps
   const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
   scene.background=backdrop?renderSky(backdrop):paperColor
-  $('instrument').style.color=backdrop?.compass??''
+  $('instrument').style.setProperty('--compass',backdrop?.compass??'')
   $('stage').querySelector('.scale').style.color=backdrop?.scale??''
   const elevation=daylight?solar.altitude:-90
   const high=T.MathUtils.smoothstep(elevation,-6,18)
