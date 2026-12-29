@@ -1,3 +1,4 @@
+import {hinges,doorRotation,doorAssembly} from '../src/doors.js'
 import './check-model.mjs'
 import {prints} from '../src/prints.js'
 import {lampNames} from '../src/lighting.js'
@@ -498,3 +499,13 @@ assert.equal(cornerUV.length,2*panelIndices.length)
 assert(cornerUV.every(Number.isFinite))
 assert.equal(mask.alpha.length,mask.size[0]*mask.size[1])
 assert(mask.alpha.includes(0)&&mask.alpha.includes(255))
+
+assert.deepEqual(new Set(parts.map(p=>p.door).filter(Boolean)),new Set(Object.keys(hinges)))
+for(const [id,[,,close]] of Object.entries(hinges)){
+ for(const [pose,opening] of [['closed',0],['ajar',15],['open',90]]){
+  const {pivot,contents}=doorAssembly(id)
+  pivot.rotation.y=doorRotation(id,pose)
+  const angle=T.MathUtils.radToDeg(contents.rotation.y+pivot.rotation.y)
+  assert(Math.abs(close-angle-Math.sign(close)*opening)<1e-6,id+' '+pose)
+ }
+}

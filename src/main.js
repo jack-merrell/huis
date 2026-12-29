@@ -1,3 +1,4 @@
+import {hinges,doorRotation,doorAssembly} from './doors.js'
 import {photoProjection,downloadPhoto,fadeFurnishings} from './photography.js'
 import {mapPlywood} from './plywood.js'
 import {footprints,installRoomClipping} from './rooms.js'
@@ -117,28 +118,19 @@ function addFurniture({positions,indices,centers,seams,cornerUV,mask},batch){
   scene.add(piece)
  }
 }
-// Plan hinge coordinates and signed Y rotations from the exported open leaves.
-const hinges={
- D02:[2.92841,-4.36,-34], D03:[2.795,-4.19818,32],
- D04:[3.59754,-3.11,-33], D05:[6.18474,-.21384,32],
- D06:[6.91786,-4.261405,-31], D07:[5.904675,-8.18617,-84], D08:[2.73,-.03,-81]
-}
 let transition=null
-const swings=Object.entries(hinges).map(([id,[x,z,degrees]])=>{
- const pivot=new T.Group(),contents=new T.Group()
- pivot.position.set(x,0,z)
- contents.position.copy(pivot.position).negate()
- pivot.add(contents)
- scene.add(pivot)
- return {id,pivot,contents,angle:T.MathUtils.degToRad(degrees)}
+const swings=Object.keys(hinges).map(id=>{
+ const assembly=doorAssembly(id)
+ assembly.pivot.rotation.y=doorRotation(id,$('doors').value)
+ scene.add(assembly.pivot)
+ return assembly
 })
 function setDoors(next){
  $('doors').value=next
  clearMeasure()
- const rotations=swings.map(({pivot,angle})=>{
-  const ajar=angle-Math.sign(angle)*T.MathUtils.degToRad(15)
-  return {pivot,from:pivot.rotation.y,to:next==='open'?0:next==='ajar'?ajar:angle}
- })
+ const rotations=swings.map(({id,pivot})=>({
+  pivot,from:pivot.rotation.y,to:doorRotation(id,next)
+ }))
  transition={start:performance.now(),rotations,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650}
 }
 $('doors').onchange=()=>setDoors($('doors').value)
