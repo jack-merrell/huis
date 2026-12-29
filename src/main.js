@@ -1096,12 +1096,11 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
 function stop(){
  endFlight()
  snap=null
- $('spin').checked=false
  keys.clear()
  drag=null
  releaseStick()
 }
-function spin(next=!get('spin')){
+function spin(next){
  if(mode!=='iso')return
  if(measuring)toggleMeasure()
  stop()
@@ -1169,7 +1168,7 @@ addEventListener('keydown',e=>{
  if(e.repeat)return
  if(k==='h')clean()
  if(k==='r')setView(mode)
- if(k==='a')spin()
+ if(k==='a'&&!get('spin'))spin(true)
  if(k==='s')$('snap').click()
  if(k==='m'){document.body.classList.remove('clean');toggleMeasure()}
 })
@@ -1303,7 +1302,7 @@ renderer.setAnimationLoop(now=>{
   camera.position.setFromSphericalCoords(snap.radius,T.MathUtils.lerp(snap.p,Math.PI/4,t),snap.a+snap.delta*t).add(controls.target)
   controls.update()
   if(t===1)snap=null
- }else if(get('spin')){
+ }else if(mode==='iso'&&!measuring&&get('spin')){
   controls.autoRotate=true
   controls.autoRotateSpeed=get('speed')*(get('reverse')?-1:1)
   controls.update(dt)
