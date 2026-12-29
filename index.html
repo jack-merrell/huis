@@ -68,14 +68,14 @@
 <label>Upper doors open<input id="upperDoors" type="checkbox"></label>
 <label>Washer doors open<input id="lowerDoors" type="checkbox"></label>
 <label>Dimensions<input id="designDims" type="checkbox"></label>
-<label>Accessories<input id="hallAccessories" type="checkbox"></label>
+<label>Accessories<input id="hallAccessories" type="checkbox" checked></label>
 </div>
 <label>02 · Bedroom desk<input id="bedroomDesk" type="checkbox" autocomplete="off" checked></label>
 <div id="deskOptions" hidden>
 <div class="pair"><button id="focusDesk">Focus desk</button></div>
 <label>Drawers open<input id="deskOpen" type="checkbox"></label>
 <label>Dimensions<input id="deskDims" type="checkbox"></label>
-<label>Accessories<input id="deskAccessories" type="checkbox"></label>
+<label>Accessories<input id="deskAccessories" type="checkbox" checked></label>
 </div>
 <label>03 · Dining bookshelf<input id="bookshelf" type="checkbox" autocomplete="off" checked></label>
 <div id="bookOptions" hidden>
@@ -101,14 +101,14 @@
 <div class="row"><output id="solar"></output><button id="now">Now ↺</button></div>
 <div class="subhead">Interior</div>
 <label>Show light fixtures<input type="checkbox" id="showFixtures" checked></label>
-<label>Lamps<input type="checkbox" id="lamps"></label>
+<label>Lamps<input type="checkbox" id="lamps" checked></label>
 <div data-range="power Lamp_level 0 200 5 100 %"></div>
 <div id="lampList" hidden></div>
 </div>
 </details>
 <details id="settings"><summary>Layers<button class="localReset" type="button" id="resetLayers" title="Reset layers" aria-label="Reset layers">↺</button></summary>
 <div class="groupBody">
-<button id="doors">Close doors</button>
+<label>Doors<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label>
 <label>Ceiling<input id="roof" type="checkbox"></label>
 <label>Floor joints<input id="joints" type="checkbox" checked></label>
 <label>Furnished<input id="furniture" type="checkbox" checked></label>

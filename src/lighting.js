@@ -243,25 +243,24 @@ export function setupLighting(scene,renderer,bearing,redraw){
  $('now').onclick=now
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
  let lastStyle=style.value==='default'?'diagram':style.value
- let resume=null
+ let resumeSun=true
  style.value='default'
  function syncStyle(){
   if(style.value!=='default')lastStyle=style.value
-  resume=null
+  resumeSun=null
   style.value=sunSwitch.checked||lampSwitch.checked?lastStyle:'default'
  }
  style.oninput=()=>{
   if(style.value==='default'){
-   resume={sun:sunSwitch.checked,lamps:lampSwitch.checked}
-   sunSwitch.checked=lampSwitch.checked=false
+   resumeSun=sunSwitch.checked
+   sunSwitch.checked=false
   }else{
    lastStyle=style.value
-   if(!sunSwitch.checked&&!lampSwitch.checked){
-    sunSwitch.checked=resume?.sun??true
-    lampSwitch.checked=resume?.lamps??false
+   if(resumeSun!==null||(!sunSwitch.checked&&!lampSwitch.checked)){
+    sunSwitch.checked=resumeSun??true
     if(lampSwitch.checked)showFixtures()
    }
-   resume=null
+   resumeSun=null
   }
   redraw()
  }
@@ -294,7 +293,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
   const daylight=$('sunlight').checked
-  const lamps=$('lamps').checked&&$('lighting').checked
+  const lamps=style.value!=='default'&&$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
   const key=[daylight,lamps,power,furnished,style.value,$('wallTint').checked].join()
@@ -332,8 +331,9 @@ export function setupLighting(scene,renderer,bearing,redraw){
  return {prepare,update,tintSection,reset(){
   style.value='default'
   lastStyle='diagram'
-  resume=null
-  $('sunlight').checked=$('lamps').checked=false
+  resumeSun=true
+  $('sunlight').checked=false
+  lampSwitch.checked=true
   $('ao').value=0
   $('lighting').checked=true
   for(const input of switches.values())input.checked=true

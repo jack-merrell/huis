@@ -119,7 +119,7 @@ const hinges={
  D04:[3.59754,-3.11,-33], D05:[6.18474,-.21384,32],
  D06:[6.91786,-4.261405,-31], D07:[5.904675,-8.18617,-84], D08:[2.73,-.03,-81]
 }
-let closed=false,doorPose=0,transition=null
+let transition=null
 const swings=Object.entries(hinges).map(([id,[x,z,degrees]])=>{
  const pivot=new T.Group(),contents=new T.Group()
  pivot.position.set(x,0,z)
@@ -129,18 +129,20 @@ const swings=Object.entries(hinges).map(([id,[x,z,degrees]])=>{
  return {id,pivot,contents,angle:T.MathUtils.degToRad(degrees)}
 })
 function setDoors(next){
- closed=next
- $('doors').textContent=closed?'Open doors':'Close doors'
+ $('doors').value=next
  clearMeasure()
- transition={start:performance.now(),from:doorPose,to:+closed,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650}
+ const rotations=swings.map(({pivot,angle})=>{
+  const ajar=angle-Math.sign(angle)*T.MathUtils.degToRad(15)
+  return {pivot,from:pivot.rotation.y,to:next==='open'?0:next==='ajar'?ajar:angle}
+ })
+ transition={start:performance.now(),rotations,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650}
 }
-$('doors').onclick=()=>setDoors(!closed)
+$('doors').onchange=()=>setDoors($('doors').value)
 function animateDoors(){
  if(!transition)return
- const {start,from,to,duration}=transition
+ const {start,rotations,duration}=transition
  const t=duration?Math.min(1,(performance.now()-start)/duration):1
- doorPose=T.MathUtils.lerp(from,to,t*t*(3-2*t))
- for(const {pivot,angle} of swings)pivot.rotation.y=doorPose*angle
+ for(const {pivot,from,to} of rotations)pivot.rotation.y=T.MathUtils.lerp(from,to,t*t*(3-2*t))
  ink.trace(cap.visible)
  dirty=true
  if(t===1)transition=null
@@ -409,7 +411,6 @@ const rooms=[['Living room',8,6.55],['Master bedroom',2.4,6.5],['Bedroom',1.38,2
 function applyStyle(){
  const paper=$('paper').value
  const color=$('ink').value
- const stroke=Number($('stroke').value)
  document.documentElement.style.setProperty('--paper',paper)
  document.documentElement.style.setProperty('--ink',color)
  $('paperCode').value=paper.toUpperCase()
@@ -427,7 +428,7 @@ function applyStyle(){
    Rail:.63,Aqua:.22,Road:.19,Iron:.64,Paving:.08,Tile:.18,Zinc:.15}[id]??0
   mesh.userData.paperColor.set(paper).lerp(new T.Color(color),tone)
  }
- ink.setStyle(color,stroke,paper)
+ ink.setStyle(color,+$('stroke').value,paper)
  dirty=true
 }
 $('appearance').oninput=applyStyle
@@ -457,9 +458,20 @@ function draw(){
   d.el.hidden=!d.obj.visible
   place(d.el,a.lerp(b,.5),angle)
  }
+ const placed=[]
  for(const [el,p] of rooms){
   el.hidden=!inRoom(p)||!!flight||!!elevations[mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
-  place(el,project(p))
+  if(el.hidden)continue
+  const anchor=project(p)
+  // Stack nearby labels on narrow views. IBM Plex Mono is 0.6 em per glyph.
+  const halfWidth=4+el.textContent.length*2.65
+  let y=anchor.y
+  for(let i=1;placed.some(r=>Math.abs(anchor.x-r.x)<halfWidth+r.halfWidth+2&&Math.abs(y-r.y)<16);i++){
+   y=anchor.y+(i%2?-1:1)*Math.ceil(i/2)*16
+  }
+  anchor.y=y
+  placed.push({x:anchor.x,y,halfWidth})
+  place(el,anchor)
  }
  const perspective=camera.isPerspectiveCamera
  document.querySelector('.scale').hidden=perspective
@@ -803,7 +815,17 @@ narrow.onchange=()=>panel(!narrow.matches)
 panel(false)
 const closeGroup=setupGroups(narrow)
 const rows=setupRanges()
+let previousStyle='default'
 function sync(){
+ const style=$('lightStyle').value
+ if(style!==previousStyle){
+  const stroke=$('stroke')
+  if(style==='shaded'||previousStyle==='shaded'||style==='default'){
+   stroke.value=style==='shaded'?0:stroke.defaultValue
+   ink.setStyle($('ink').value,+stroke.value,$('paper').value)
+  }
+  previousStyle=style
+ }
  $('showFixtures').checked=$('lighting').checked
  $('lampList').hidden=!$('lamps').checked
  $('deskOptions').hidden=!$('bedroomDesk').checked
@@ -849,12 +871,14 @@ if(get('remember')){
  if(!('wallTint' in saved))delete saved.lighting
  // Older snapshots stored the previous tint default even without user input.
  if(!saved.twoToneDefault)delete saved.wallTint
+ if(saved.lightStyle==='shaded')delete saved.stroke
  restore(prefs,saved)
 }
 function persist(){
  write('remember',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
+ if(settings.lightStyle==='shaded')settings.stroke=$('stroke').defaultValue
  if(photoLighting)settings.lightStyle=photoLighting.lightStyle
  write('preferences',get('remember')?settings:{})
 }
@@ -1015,7 +1039,7 @@ $('defaults').onclick=()=>{
  isolate.value=''
  photoLighting=null
  resetDesign()
- lights.reset();restore(prefs,initial);setDoors(false)
+ lights.reset();restore(prefs,initial);setDoors('open')
  $('remember').checked=true
  setView('iso');resetSection();frameSpread();$('names').checked=false
  applyStyle();updateLayers();persist()
@@ -1042,7 +1066,7 @@ $('fit').onclick=()=>{
  persist()
 }
 $('resetLayers').onclick=()=>{
- if(closed)setDoors(false)
+ setDoors('open')
  restore(['joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||mode==='outside'
  updateLayers()
@@ -1211,7 +1235,7 @@ function showViews(){
   go.textContent=v.name
   go.onclick=()=>{
    isolate.value=v.fields.isolate??''
-   setView(v.mode);setDoors(v.closed??false)
+   setView(v.mode);setDoors(v.doors??(v.closed?'closed':'open'))
    resetDesign()
    restore(fields,v.fields)
    camera.position.fromArray(v.position)
@@ -1230,7 +1254,7 @@ function showViews(){
 }
 $('save').onsubmit=e=>{
  e.preventDefault()
- bookmarks.push({closed,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:snapshot(fields)})
+ bookmarks.push({doors:$('doors').value,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:snapshot(fields)})
  $('title').value=''
  write('views',bookmarks);showViews()
 }
