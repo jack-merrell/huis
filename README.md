@@ -59,6 +59,8 @@ For example, if a portable lamp stays visible when you turn off **Furnished**, c
 
 ### Drawing, lighting and materials
 
+See the [Shaded lighting roadmap](LIGHTING-TODO.md) for planned Cycles comparisons and quality settings.
+
 | File | What it does |
 | --- | --- |
 | [`src/linework.js`](src/linework.js) | Draws visible edges and tracks the silhouettes of curved furniture as the camera moves. |
