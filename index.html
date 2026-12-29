@@ -10,7 +10,11 @@
 <g id="rose"><g id="ticks"></g><text y="-28" text-anchor="middle">N</text>
 <path d="M0 -22L6 5 0 2 -6 5Z"/><path d="M0 21L5 6 0 4 -5 6Z" stroke="currentColor" fill="none"/></g>
 <path d="M-2 -40h4l-2 4z"/></svg>
-<div><strong id="heading"></strong><div id="coords"></div><div>AMS <time id="clock"></time></div></div>
+<div class="readout">
+ <div id="heading"><strong id="degrees"></strong> <span class="code" id="direction"></span></div>
+ <div id="coords"><span id="latitude"></span> <span class="code">N</span> <span id="longitude"></span> <span class="code">E</span></div>
+ <div><span class="code">AMS</span> <time id="clock"></time></div>
+</div>
 </div>
 <footer class="scale"><div id="scale"></div><span id="units"></span></footer>
 <div id="stick" hidden aria-label="Walk"><b></b></div>

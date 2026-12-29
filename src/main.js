@@ -19,6 +19,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {equipmentLamp,wallTest,batches,blenderColors,read,write} from './twin.js'
 import '@fontsource/ibm-plex-mono/latin-500.css'
+import '@fontsource/ibm-plex-mono/latin-600.css'
 import './style.css'
 const $=id=>document.getElementById(id)
 // Start new documents from markup before capturing defaults or restoring app preferences.
@@ -1138,7 +1139,8 @@ controls.addEventListener('start',stop)
 controls.addEventListener('change',()=>dirty=true)
 addEventListener('resize',resize)
 const balconyBearing=164
-$('coords').textContent=site.latitude+'° N, '+site.longitude+'° E'
+$('latitude').textContent=site.latitude.toFixed(5)+'°'
+$('longitude').textContent=site.longitude.toFixed(5)+'°'
 const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true})
 $('resetLighting').onclick=()=>{lights.reset();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
@@ -1151,7 +1153,8 @@ function instruments(){
  const angle=mode==='plan'?0:T.MathUtils.radToDeg(Math.atan2(v.x,-v.z))
  const bearing=(angle+balconyBearing+360)%360
  const deg=n=>String(Math.round(n+360)%360).padStart(3,'0')+'°'
- $('heading').textContent=deg(bearing)+' '+directions[Math.round(bearing/22.5)%16]
+ $('degrees').textContent=deg(bearing)
+ $('direction').textContent=directions[Math.round(bearing/22.5)%16]
  $('rose').setAttribute('transform','rotate('+(-bearing)+')')
  $('az').textContent=deg(angle)
  $('el').textContent=Math.round(-T.MathUtils.radToDeg(Math.asin(T.MathUtils.clamp(v.y,-1,1))))+'°'
