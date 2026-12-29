@@ -265,6 +265,7 @@ async function load(){
 const street=new T.Group()
 scene.add(street)
 let streetRequest
+const streetView=()=>inside()||mode==='outside'
 function showStreet(active){
  street.visible=active
  if(!active||streetRequest)return
@@ -274,7 +275,7 @@ function showStreet(active){
   applyStyle()
  }).catch(error=>{
   streetRequest=null
-  $('message').textContent='Outside unavailable. Select Outside to retry.'
+  $('message').textContent='Street unavailable. Select FPS or Outside to retry.'
   $('prompt').hidden=false
   console.error(error)
  })
@@ -597,18 +598,18 @@ const movingCamera=new T.PerspectiveCamera()
 function endFlight(){
  if(!flight)return
  flight=null
- street.visible=mode==='outside'
+ street.visible=streetView()
  updateLayers()
  updateGrid()
 }
 function flyTo(next){
  const start=flight?.current??pose(camera,controls.target)
- const wasOutside=street.visible
+ const hadStreet=street.visible,wasOutside=mode==='outside'
  const oldPlane=plane.clone(), cut=cap.visible
  const animate=mode!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  setView(next)
  if(!animate)return
- flight={start,current:start,end:pose(camera,controls.target),oldPlane,cut,wasOutside,
+ flight={start,current:start,end:pose(camera,controls.target),oldPlane,cut,hadStreet,wasOutside,
   newPlane:plane.clone(),newCut:cap.visible,time:performance.now()}
 }
 
@@ -635,9 +636,9 @@ function animateView(now){
  }
  for(const mesh of stencilMeshes)mesh.visible=cap.visible
  ink.trace(cap.visible)
- street.visible=entering?mode==='outside':f.wasOutside
+ street.visible=entering?streetView():f.hadStreet
  for(const mesh of parts)if(mesh.userData.group==='roof'){
-  mesh.visible=street.visible||p.perspective>.985
+  mesh.visible=(entering?mode==='outside':f.wasOutside)||p.perspective>.985
  }
  if(grid)grid.visible=false
  dirty=true
@@ -672,7 +673,7 @@ function setView(next){
  mode=next
  const fps=inside(),iso=mode==='iso',outside=mode==='outside'
  if(outside||fps)isolate.value=''
- showStreet(outside)
+ showStreet(streetView())
  $('elevation').value=elevations[mode]?mode:'iso'
  controls.maxPolarAngle=outside?Math.PI*.55:Math.PI/2
  controls.minAzimuthAngle=outside?Math.PI-.96:-Infinity

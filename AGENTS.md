@@ -26,7 +26,7 @@ blender -b blender/apartment.blend --python-exit-code 1 -P blender/export_model.
 
 ## Viewer conventions
 
-- `src/main.js` coordinates cameras, sections, layers and rendering. `src/twin.js` batches geometry and handles preferences. Check door movement, automatic cuts and exploded views when changing model groups. Outside loads separately.
+- `src/main.js` coordinates cameras, sections, layers and rendering. `src/twin.js` batches geometry and handles preferences. Check door movement, automatic cuts and exploded views when changing model groups. FPS and Outside share the separately loaded street geometry.
 - Keep controls single-column and touch-friendly, with per-section resets. Camera contains 3D, Plan, FPS, Outside and elevations. FPS includes optional corrected verticals, lens shift and PNG capture. See `index.html`, `src/controls.js` and `src/style.css`. Test remembered settings as well as fresh defaults.
 - Preserve the minimal ink-and-paper aesthetic. Default has blank picture frames and strong door handles. Linework can disable interior wall tint. Diagram uses fine dithered shadows and prints. Shaded uses Blender colours and muted time-of-day skies. See `src/linework.js`, `src/diagram.js`, `src/lighting.js` and `src/sky.js`.
 - Keep fixture geometry, individual switches and emitters in sync. Cycles lights and viewer lights are configured separately. Sunlight uses Amsterdam time and a 164° bearing. `site-levels.json` records the estimated 6.16 m floor elevation.

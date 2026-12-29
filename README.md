@@ -36,7 +36,7 @@ The apartment starts in Blender. The exporter writes the geometry and an object 
 | [`blender/apartment.blend`](blender/apartment.blend) | The editable master. Scene 01 supplies the full-height apartment for the viewer. Scene 06 is set up for Cycles photography. |
 | [`blender/export_model.py`](blender/export_model.py) | Converts Blender coordinates to Three.js coordinates and exports geometry, object names, layers, material colours and hinge data. |
 | [`public/model.json`](public/model.json) | Contains the apartment and optional designs. Its catalogue links each named object to the triangles that make it up. |
-| [`public/outside.json`](public/outside.json) | Holds the street geometry so the viewer can load it separately when you enter Outside. |
+| [`public/outside.json`](public/outside.json) | Holds the street geometry so the viewer can load it separately when you enter FPS or Outside. |
 | [`site-levels.json`](site-levels.json) | Records the estimated height of the apartment floor above the pavement, shared by the viewer and [`blender/outside.py`](blender/outside.py). |
 | [`blender/model-lock.json`](blender/model-lock.json) | Stores hashes of the master, exporter and both JSON exports so stale files can be detected. |
 
