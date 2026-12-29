@@ -2,13 +2,13 @@
 
 An interactive Three.js apartment model with orthographic, plan and first-person views, adjustable sections and measurement tools.
 
-Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole flat** or reset Camera to leave isolation. FPS, Photo and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
+Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole flat** or reset Camera to leave isolation. FPS and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
 
-**Camera → Photo** keeps verticals parallel. Switch from FPS to keep your location and heading. Walk with WASD, the arrow keys or the touch pad. Drag horizontally to turn and vertically to shift the frame. Adjust lens and height under Camera. **Save photo · PNG** exports the current canvas without controls. Photo starts in Shaded and restores your previous lighting on exit unless you edit Lighting.
+**Camera → FPS** lets you walk with WASD, the arrow keys or the touch pad. Drag to look around. Enable **Correct verticals** to level the camera and adjust focal length. Drag vertically to shift the frame. **Save photo · PNG** captures either view with the current lighting and no controls.
 
 **Layers → Furnished** fades loose furniture, artwork and portable lamps together. Fitted equipment and optional designs have separate controls. Reduced motion switches instantly.
 
-**Lighting → Shaded** shows plywood grain and layered edges. For performance, 3D, FPS and Photo render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
+**Lighting → Shaded** shows plywood grain and layered edges. For performance, 3D and FPS render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
 
 ## Local development
 
@@ -51,7 +51,7 @@ Most other [Blender scripts](blender/) record one-off edits. For example, [`hall
 | [`index.html`](index.html), [`src/style.css`](src/style.css) | Define the viewer controls and their layout on desktop and phones. |
 | [`src/controls.js`](src/controls.js) | Handles navigation between control groups and distinguishes a slider drag from a vertical scroll on touchscreens. |
 | [`src/cameraFlight.js`](src/cameraFlight.js) | Captures camera positions and framing, then interpolates between views during a flight. |
-| [`src/photography.js`](src/photography.js) | Keeps verticals parallel in Photo mode, exports PNGs and handles the fade when furnishings change. |
+| [`src/photography.js`](src/photography.js) | Keeps verticals parallel in FPS, exports PNGs and handles the fade when furnishings change. |
 | [`src/rooms.js`](src/rooms.js) | Defines room footprints, initial viewing directions and the clipping boundaries used by Isolate room. |
 | [`src/designDimensions.js`](src/designDimensions.js) | Draws measurement arrows and labels for the optional designs. Anchors follow the model as the camera moves or the view explodes. |
 
@@ -79,7 +79,7 @@ See the [Shaded lighting roadmap](LIGHTING-TODO.md) for planned Cycles compariso
 [`package.json`](package.json) defines the npm commands. Run them from the repository root.
 
 - [`scripts/check-model.mjs`](scripts/check-model.mjs) compares the source and export hashes with the lock file. Both [`vite.config.mjs`](vite.config.mjs) and the test suite run this check.
-- `npm test` runs [`check.mjs`](scripts/check.mjs) for model consistency and design fit, [`solar.mjs`](scripts/solar.mjs) for sunlight and sky colours, and [`camera.mjs`](scripts/camera.mjs) for camera transitions and Photo projection.
+- `npm test` runs [`check.mjs`](scripts/check.mjs) for model consistency and design fit, [`solar.mjs`](scripts/solar.mjs) for sunlight and sky colours, and [`camera.mjs`](scripts/camera.mjs) for camera transitions and corrected perspective.
 - [`scripts/seam.mjs`](scripts/seam.mjs) and [`scripts/verify_three.mjs`](scripts/verify_three.mjs) are standalone diagnostics for unwanted edges at specific wall joins.
 
 ## Updating the model
