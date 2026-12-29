@@ -62,7 +62,7 @@ label output{margin-left:auto}
 .readout .code{font-size:8.5px;font-weight:600;letter-spacing:.1em;opacity:.82}
 #degrees{font-size:11.5px;font-weight:600}
 #longitude{margin-left:4px}
-.scale{color-scheme:only light;--ruler:var(--scale-ink,var(--ink));color:var(--ruler);position:absolute;bottom:20px;left:22px;gap:9px}
+.scale{color-scheme:only light;--ruler:var(--scale-ink,var(--ink));color:var(--ruler);position:absolute;bottom:20px;left:22px;gap:6px}
 #scale{height:7px;border:1px solid var(--ruler);border-top:0;background:linear-gradient(var(--ruler),var(--ruler)) center/1px 100% no-repeat}
 #prompt{bottom:45px;left:50%;transform:translateX(-50%);padding:4px 5px 4px 10px;white-space:nowrap}
 #stick{display:none;position:absolute;bottom:36px;left:22px;width:94px;height:94px;border:1px solid var(--ink);border-radius:50%;background:#ffffff55;touch-action:none}

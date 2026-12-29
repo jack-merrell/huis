@@ -513,7 +513,8 @@ function draw(){
  const ppm=perspective?focalPixels/camera.position.distanceTo(controls.target):widthPx*camera.zoom/(camera.right-camera.left)
  const scale=[5,2,1,.5,.2,.1,.05,.02,.01].find(k=>k*ppm<=110)||.01
  $('scale').style.width=scale*ppm+'px'
- $('units').textContent=scale>=1?scale+' m':scale*1000+' mm'
+ $('scaleValue').textContent=scale>=1?scale:scale*1000
+ $('units').textContent=scale>=1?'m':'mm'
  if(points.length===2) place(distance,project(points[0]).lerp(project(points[1]),.5))
  for(const marker of markers){
   const depth=-marker.position.clone().applyMatrix4(camera.matrixWorldInverse).z
