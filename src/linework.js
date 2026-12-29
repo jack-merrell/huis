@@ -121,7 +121,7 @@ export function createLinework(plane) {
     return strokes(new LineSegmentsGeometry().setPositions(vertices), regular)
   }
   function showInk(visible){
-    for(const material of [regular,clipped,hardware,joints])material.visible=visible
+    for(const material of [regular,clipped,hardware,joints])material.visible=visible&&regular.linewidth>0
   }
   return { border, outline, floorFinish, trace, setStyle, guide, showInk }
 }

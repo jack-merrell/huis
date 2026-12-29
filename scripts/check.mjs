@@ -7,6 +7,7 @@ import {wallTest,batches,blenderColors} from '../src/twin.js'
 import * as T from 'three'
 import {mapPlywood} from '../src/plywood.js'
 import {glassPlane} from '../src/windows.js'
+import {createLinework} from '../src/linework.js'
 
 const model=JSON.parse(readFileSync('public/model.json'))
 const parts=batches(model)
@@ -471,3 +472,19 @@ assert.equal(indexedBounds('DEJSA | Beige base').min.y,boundsOf('PS | top',1)[1]
 assert.deepEqual(roomAt(.175,5.398),['Master bedroom'])
 const diffuser=indexedBounds('PS lamp | diffuser').getCenter(new T.Vector3())
 assert.deepEqual(roomAt(diffuser.x,-diffuser.z),['Bedroom'])
+
+const fronts=Object.entries(model.catalog).filter(([id])=>id.startsWith('FORSAND | plain front'))
+assert.equal(fronts.length,7)
+for(const [,front] of fronts)assert.deepEqual(front.tints[front.ranges[0][0]][0].slice(1),[.524,.451,.368])
+for(const id of ['WC lid','WC  Cistern','WC  Flush'])assert.equal(model.catalog[id].layer,'equipment')
+const wcFloor=parts.find(p=>p.ids.includes('WC & services | floor tile'))
+assert(wcFloor.floorPart)
+assert.equal(wcFloor.ids.filter(id=>id.startsWith('WC & services | floor tile')).length,120)
+assert.deepEqual(boundsOf('WC & services | floor tile',1),[.001,.003])
+
+const pens=createLinework(new T.Plane())
+for(const width of [0,.05]){
+ pens.setStyle('#111111',width,'#ffffff')
+ pens.showInk(true)
+ assert.equal(pens.border.material.visible,width>0)
+}

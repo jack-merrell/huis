@@ -530,7 +530,7 @@ function frameViewport(){
  const h=panel?.height&&portrait?panel.top:heightPx
  const ratio=w/h
  const gap=separation()
- let width=Math.max(16.9,(14.5+gap*3.25)*ratio)
+ let width=Math.max(18.2,(14.5+gap*3.25)*ratio)
  if(elevations[mode])width=Math.max(13.6,(4.2+gap*4.2)*ratio)
  if(mode==='outside')width=Math.max(38,21*ratio)
  if(mode==='plan')width=Math.max(13.6,15.5*ratio)
@@ -686,7 +686,7 @@ function setView(next){
    camera.lookAt(9.25,1.115,-3.53)
   }
  }else{
-  camera.position.copy(controls.target).add(iso?vec(-9,16,17):vec(0,22,.0001))
+  camera.position.copy(controls.target).add(iso?vec(-12,12*Math.SQRT2,-12):vec(0,22,.0001))
   controls.update()
  }
  resize()
@@ -800,7 +800,7 @@ $('clean').onclick=clean
 $('openPanel').onclick=()=>panel(true)
 $('hidePanel').onclick=()=>panel(false)
 narrow.onchange=()=>panel(!narrow.matches)
-panel(!narrow.matches)
+panel(false)
 const closeGroup=setupGroups(narrow)
 const rows=setupRanges()
 function sync(){
@@ -847,11 +847,14 @@ if(get('remember')){
  }
  // Restore fixtures once for preferences saved before the lighting sync fix.
  if(!('wallTint' in saved))delete saved.lighting
+ // Older snapshots stored the previous tint default even without user input.
+ if(!saved.twoToneDefault)delete saved.wallTint
  restore(prefs,saved)
 }
 function persist(){
  write('remember',get('remember'))
  const settings=snapshot(prefs)
+ settings.twoToneDefault=true
  if(photoLighting)settings.lightStyle=photoLighting.lightStyle
  write('preferences',get('remember')?settings:{})
 }
