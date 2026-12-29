@@ -141,6 +141,21 @@ export function setupLighting(scene,renderer,bearing,redraw){
     clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
    lit.onBeforeCompile=compile
    if(mesh.geometry.hasAttribute("ply"))lit.onBeforeCompile=shader=>{compile(shader);plywoodShader(shader)}
+   // Only lit materials use the cutout. Blender pixels already start at the bottom.
+   if(mesh.userData.perforations){
+    const {size,alpha}=mesh.userData.perforations
+    const pixels=new Uint8Array(alpha.length*4).fill(255)
+    alpha.forEach((a,i)=>pixels[4*i+1]=a) // Three samples green for alphaMap.
+    const mask=new T.DataTexture(pixels,...size)
+    mask.wrapS=mask.wrapT=T.RepeatWrapping
+    mask.generateMipmaps=true
+    mask.minFilter=T.LinearMipmapLinearFilter
+    mask.magFilter=T.LinearFilter
+    mask.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+    mask.needsUpdate=true
+    lit.alphaMap=mask
+    lit.alphaTest=.5
+   }
    mountPrint(mesh,lit,redraw)
    if(mesh.userData.street||mesh.userData.facade){
     lit.map=flat.map

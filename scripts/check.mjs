@@ -488,3 +488,13 @@ for(const width of [0,.05]){
  pens.showInk(true)
  assert.equal(pens.border.material.visible,width>0)
 }
+
+const panels=parts.filter(p=>p.key==='perforated')
+assert.equal(panels.length,1)
+assert.equal(panels[0].ids.length,11)
+assert(panels[0].ids.every(id=>id.startsWith('PERFCAB_')))
+const {cornerUV,indices:panelIndices,mask}=panels[0].data
+assert.equal(cornerUV.length,2*panelIndices.length)
+assert(cornerUV.every(Number.isFinite))
+assert.equal(mask.alpha.length,mask.size[0]*mask.size[1])
+assert(mask.alpha.includes(0)&&mask.alpha.includes(255))

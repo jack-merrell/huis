@@ -29,6 +29,7 @@ sofa = []
 posts = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
 lounge = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
 bed = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
+perforated = dict(positions=[], indices=[], centers=[[0,0,0]], cornerUV=[])
 dining = {'positions': [], 'indices': [], 'centers': [[0,0,0]]}
 def web_point(p):
     return [round(value, 6) for value in (p.x, p.z, -p.y)]
@@ -160,9 +161,17 @@ for obj in layer.objects:
     if obj.name.startswith('Forti |') or seating or col_dining or obj.name.split('.')[0] in {'Column','Lock collar','Riser'} and any(
             'monitor and stand' in c.name for c in obj.users_collection):
         target = bed if obj.name.startswith('Forti |') else lounge if seating else dining if col_dining else posts
+        if col_dining and obj.active_material and obj.active_material.name == 'HAY | perforated steel blue':
+            target = perforated
+            uv = mesh.uv_layers.active.data
+            target['cornerUV'].extend(round(c, 6) for t in mesh.loop_triangles for i in t.loops for c in uv[i].uv)
+            if 'mask' not in target:
+                shader = obj.active_material.node_tree.nodes.get('Principled BSDF')
+                image = shader.inputs['Alpha'].links[0].from_node.image
+                target['mask'] = dict(size=list(image.size), alpha=[round(a*255) for a in image.pixels[3::4]])
         start = len(target['positions']) // 3
         target['positions'].extend(x for v in vertices for x in v)
-        name=next(k for k,v in [('bed',bed),('dining',dining),('lounge',lounge),('posts',posts)] if v is target)
+        name=next(k for k,v in [('bed',bed),('dining',dining),('perforated',perforated),('lounge',lounge),('posts',posts)] if v is target)
         record(obj,name,len(target['indices']),3*len(mesh.loop_triangles), (t.material_index for t in mesh.loop_triangles))
         target['indices'].extend(start+i for t in mesh.loop_triangles for i in t.vertices)
         evaluated.to_mesh_clear()
@@ -182,6 +191,7 @@ for obj in layer.objects:
 
 if bed['indices']: groups['bed'] = bed
 if lounge["indices"]: groups["lounge"] = lounge
+if perforated['indices']: groups['perforated'] = perforated
 if dining['indices']: groups['dining'] = dining
 if posts['indices']:
     groups['posts'] = posts

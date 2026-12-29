@@ -93,15 +93,19 @@ const planeAxis=vec(0,0,1)
 let mode='iso',measuring=false,points=[],dirty=true
 const contours=[]
 let blocked=()=>true
-function addFurniture({positions,indices,centers,seams},batch){
+function addFurniture({positions,indices,centers,seams,cornerUV,mask},batch){
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
  geometry.setIndex(indices)
  geometry.setAttribute("color",new T.BufferAttribute(batch.colors,3))
  const addContour=furnitureContours(geometry,ink.border.material,seams)
+ // Keep shared vertices for contour detection, then split UV seams for rendering.
+ const renderGeometry=cornerUV?geometry.toNonIndexed():geometry
+ if(cornerUV)renderGeometry.setAttribute('uv',new T.Float32BufferAttribute(cornerUV,2))
  const material=surface()
  for(const center of centers){
-  const piece=new T.Mesh(geometry,material)
+  const piece=new T.Mesh(renderGeometry,material)
+  if(mask)piece.userData.perforations=mask
   piece.position.fromArray(center)
   piece.userData.layer=batch.layer
   piece.userData.portable=batch.portable
