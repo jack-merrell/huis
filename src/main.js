@@ -1155,7 +1155,7 @@ function instruments(){
  $('el').textContent=Math.round(-T.MathUtils.radToDeg(Math.asin(T.MathUtils.clamp(v.y,-1,1))))+'°'
  $('coords').hidden=!get('xyz')
  const {x,y,z}=camera.position
- $('coords').textContent='XYZ '+[x,-z,y].map(n=>Math.round(n*1000)).join(' ')+' mm'
+ $('coords').textContent='Camera XYZ '+[x,-z,y].map(n=>Math.round(n*1000)).join(' ')+' mm'
   +' · Floor ≈ +'+levels.floorAbovePavementM.toFixed(2)+' m above pavement'
 }
 $('controls').addEventListener('change',e=>{

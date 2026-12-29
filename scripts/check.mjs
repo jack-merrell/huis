@@ -528,7 +528,7 @@ assert(mask.alpha.includes(0)&&mask.alpha.includes(255))
 
 assert.deepEqual(new Set(parts.map(p=>p.door).filter(Boolean)),new Set(Object.keys(hinges)))
 for(const [id,[,,close]] of Object.entries(hinges)){
- for(const [pose,opening] of [['closed',0],['ajar',15],['open',id==='D02'||id==='D06'?130:90]]){
+ for(const [pose,opening] of [['closed',0],['ajar',15],['open',id==='D04'?160:id==='D02'||id==='D06'?130:90]]){
   const {pivot,contents}=doorAssembly(id)
   pivot.rotation.y=doorRotation(id,pose)
   const angle=T.MathUtils.radToDeg(contents.rotation.y+pivot.rotation.y)

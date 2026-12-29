@@ -11,11 +11,12 @@ const normals={
  D02:[0,-1],D03:[-1,0],D04:[0,-1],D05:[1,0],
  D06:[.66151,-.74994],D07:[-.98691,-.16126],D08:[-1,0]
 }
-// Master bedroom and living room need the pivot beyond the 42.5 mm frame face.
-const wideSwing=new Set(['D02','D06'])
+// Wide swings need the pivot beyond the 42.5 mm frame face.
+// The bathroom door first meets the bedroom jamb at 161 degrees.
+const wideSwing=new Map([['D02',130],['D04',160],['D06',130]])
 const openings={open:90,ajar:15,closed:0}
 export function doorRotation(id,pose){
- const degrees=pose==='open'&&wideSwing.has(id)?130:openings[pose]
+ const degrees=pose==='open'?(wideSwing.get(id)??openings.open):openings[pose]
  return -Math.sign(hinges[id][2])*T.MathUtils.degToRad(degrees)
 }
 
