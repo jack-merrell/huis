@@ -13,7 +13,7 @@ import {setupMirrors} from './mirrors.js'
 let reflect
 import {streetMeshes,applyBrickwork} from './outside.js'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
-import {setupLighting} from './lighting.js'
+import {setupLighting,site} from './lighting.js'
 import { createLinework, surface, furnitureContours } from './linework.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -862,7 +862,7 @@ function sync(){
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
-const overlays=['xray','dims','names','xyz']
+const overlays=['xray','dims','names']
 const prefs=['lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
@@ -1090,7 +1090,7 @@ $('resetLayers').onclick=()=>{
 }
 $('resetGuides').onclick=()=>{
  if(measuring)toggleMeasure()
- restore(['dims','grid','dots','xyz'],initial)
+ restore(['dims','grid','dots'],initial)
  $('names').checked=false
  updateLayers()
  updateGrid()
@@ -1137,6 +1137,7 @@ controls.addEventListener('start',stop)
 controls.addEventListener('change',()=>dirty=true)
 addEventListener('resize',resize)
 const balconyBearing=164
+$('coords').textContent=site.latitude+'° N, '+site.longitude+'° E'
 const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true})
 $('resetLighting').onclick=()=>{lights.reset();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
@@ -1153,10 +1154,6 @@ function instruments(){
  $('rose').setAttribute('transform','rotate('+(-bearing)+')')
  $('az').textContent=deg(angle)
  $('el').textContent=Math.round(-T.MathUtils.radToDeg(Math.asin(T.MathUtils.clamp(v.y,-1,1))))+'°'
- $('coords').hidden=!get('xyz')
- const {x,y,z}=camera.position
- $('coords').textContent='Camera XYZ '+[x,-z,y].map(n=>Math.round(n*1000)).join(' ')+' mm'
-  +' · Floor ≈ +'+levels.floorAbovePavementM.toFixed(2)+' m above pavement'
 }
 $('controls').addEventListener('change',e=>{
  if(inside()&&e.target.tagName==='SELECT')e.target.blur()

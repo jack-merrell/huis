@@ -9,12 +9,13 @@ import SunCalc from 'suncalc'
 import { DateTime } from 'luxon'
 
 const zone='Europe/Amsterdam'
+export const site={latitude:52.36079,longitude:4.92784}
 const $=id=>document.getElementById(id)
 const rad=Math.PI/180
 
 export function solarPosition(time,bearing){
  // SunCalc measures west from south. Plan up is world -Z.
- const {altitude,azimuth}=SunCalc.getPosition(time.toJSDate(),52.36,4.93)
+ const {altitude,azimuth}=SunCalc.getPosition(time.toJSDate(),site.latitude,site.longitude)
  const heading=(180+azimuth/rad+360)%360
  const angle=(heading-bearing)*rad
  return {heading,altitude:altitude/rad,direction:new T.Vector3(
