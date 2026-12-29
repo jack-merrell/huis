@@ -105,6 +105,7 @@ function addFurniture({positions,indices,centers,seams},batch){
   piece.position.fromArray(center)
   piece.userData.layer=batch.layer
   piece.userData.portable=batch.portable
+  piece.userData.corduroy=batch.corduroy
   piece.userData.ids=batch.key==='doon'?[batch.ids[centers.indexOf(center)]]:batch.ids
   piece.userData.group='fixed'
   contours.push(addContour(piece))

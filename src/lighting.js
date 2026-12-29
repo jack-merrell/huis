@@ -151,7 +151,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
     lit.bumpMap=flatweave(mesh.geometry,[.75,.75,.75],true)
     lit.bumpScale=.0005
    }
-   if(mesh.userData.ids[0].startsWith('Bumbba | ')){
+   if(mesh.userData.corduroy){
     lit.flatShading=false
     const pos=mesh.geometry.attributes.position
     const uv=new Float32Array(pos.count*2)

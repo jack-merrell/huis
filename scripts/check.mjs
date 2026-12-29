@@ -424,7 +424,7 @@ console.log('Room isolation and shared boundaries passed')
 assert(!Object.keys(model.catalog).some(id=>/^B03  (Towel(?: fold| back)?$|Fringe)/.test(id)))
 const bumbba=parts.find(p=>p.ids.includes('Bumbba | Seat'))
 assert.equal(bumbba.layer,'furniture')
-assert.equal(bumbba.ids.length,4)
+assert.equal(bumbba.ids.length,6)
 const sofaBox=new T.Box3()
 for(const index of bumbba.data.indices){
  sofaBox.expandByPoint(new T.Vector3().fromArray(bumbba.data.positions,3*index))
@@ -432,3 +432,23 @@ for(const index of bumbba.data.indices){
 assert.deepEqual(sofaBox.min.toArray(),[.02,0,-1.92])
 assert.deepEqual(sofaBox.max.toArray(),[.92,.89,-.02])
 assert.deepEqual(roomAt(.47,.97),['Bedroom'])
+assert.equal(bumbba.ids.filter(id=>id.startsWith('Bumbba | Arm cushion')).length,2)
+const furnitureNames=parts.filter(p=>p.layer==='furniture').flatMap(p=>p.ids)
+assert.equal(furnitureNames.filter(id=>id.startsWith('Bumbba | Arm support')).length,2)
+assert.equal(furnitureNames.filter(id=>id.startsWith('Crib | Spindle')).length,38)
+assert(furnitureNames.includes('Crib | Mattress'))
+const shell=model.catalog['Walls | unified shell']
+const paintBox=new T.Box3()
+let cursor=shell.ranges.find(([k])=>k==='wall01')[1]
+for(const [count,r,g,b] of shell.tints.wall01){
+ if(r===.734&&g===.52&&b===.224){
+  for(let i=cursor;i<cursor+count;i++){
+   const v=new T.Vector3().fromArray(model.wall01,3*i)
+   assert(v.x===0||v.z===-4.31)
+   paintBox.expandByPoint(v)
+  }
+ }
+ cursor+=count
+}
+assert.deepEqual(paintBox.min.toArray(),[0,0,-4.31])
+assert(paintBox.max.equals(new T.Vector3(2.73,2.43,0)))
