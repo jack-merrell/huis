@@ -68,6 +68,7 @@ For example, if a portable lamp stays visible when you turn off **Furnished**, c
 | [`src/sky.js`](src/sky.js) | Builds the sky gradient from the sun’s elevation and direction. |
 | [`src/windows.js`](src/windows.js), [`src/mirrors.js`](src/mirrors.js) | Group window panes by plane and identify mirror faces for reflections. |
 | [`src/outside.js`](src/outside.js) | Loads the street meshes and applies the brick and mortar pattern. |
+| [`src/finishes.js`](src/finishes.js) | Uses exported floor UVs, texture scales and bump heights to recreate grain, tile variation, fabric and plaster in Shaded and Diagram. |
 | [`src/plywood.js`](src/plywood.js) | Maps grain to each board and draws the veneer layers along exposed edges. |
 | [`src/prints.js`](src/prints.js) | Uses [`src/prints.json`](src/prints.json) to match picture frames to images in [`public/prints/`](public/prints/). [`blender/gallery_prints.py`](blender/gallery_prints.py) packs the images into the Blender scene. |
 

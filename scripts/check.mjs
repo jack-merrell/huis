@@ -1,3 +1,4 @@
+import {mapFinishes} from '../src/finishes.js'
 import {hinges,doorRotation,doorAssembly} from '../src/doors.js'
 import './check-model.mjs'
 import {prints} from '../src/prints.js'
@@ -508,4 +509,33 @@ for(const [id,[,,close]] of Object.entries(hinges)){
   const angle=T.MathUtils.radToDeg(contents.rotation.y+pivot.rotation.y)
   assert(Math.abs(close-angle-Math.sign(close)*opening)<1e-6,id+' '+pose)
  }
+}
+
+const pouf='Ottoman | matching cushion'
+const [[poufGroup,,poufCount]]=model.catalog[pouf].ranges
+assert.equal(poufGroup,'lobi')
+assert(poufCount>0&&poufCount<=3072)
+assert.deepEqual(indexedBounds(pouf).min.toArray(),[8.44,.042,-8.908])
+assert.deepEqual(indexedBounds(pouf).max.toArray(),[9.14,.456,-7.948])
+
+const profiles=new Set()
+for(const batch of parts){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(batch.data.positions??batch.data,3))
+ mapPlywood(g,batch)
+ mapFinishes(g,model,batch)
+ const {grainCoord,grainResponse}=g.attributes
+ if(!grainCoord)continue
+ assert(!g.hasAttribute('ply'))
+ assert(grainCoord.array.every(Number.isFinite),batch.key)
+ for(let i=0;i<grainResponse.count;i++){
+  const kind=grainResponse.getX(i)
+  if(!kind)continue
+  profiles.add(kind)
+  assert(grainResponse.getY(i)>0)
+ }
+}
+assert.deepEqual(profiles,new Set([1,2,3,4,5]))
+for(const {finish,ranges} of Object.values(model.catalog)){
+ if(finish)assert.equal(finish.uv.length,ranges[0][2]*2)
 }

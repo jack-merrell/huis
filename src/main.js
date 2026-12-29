@@ -1,3 +1,4 @@
+import {mapFinishes} from './finishes.js'
 import {hinges,doorRotation,doorAssembly} from './doors.js'
 import {photoProjection,downloadPhoto,fadeFurnishings} from './photography.js'
 import {mapPlywood} from './plywood.js'
@@ -94,11 +95,12 @@ const planeAxis=vec(0,0,1)
 let mode='iso',measuring=false,points=[],dirty=true
 const contours=[]
 let blocked=()=>true
-function addFurniture({positions,indices,centers,seams,cornerUV,mask},batch){
+function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batch){
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
  geometry.setIndex(indices)
  geometry.setAttribute("color",new T.BufferAttribute(batch.colors,3))
+ mapFinishes(geometry,model,batch)
  const addContour=furnitureContours(geometry,ink.border.material,seams)
  // Keep shared vertices for contour detection, then split UV seams for rendering.
  const renderGeometry=cornerUV?geometry.toNonIndexed():geometry
@@ -189,10 +191,11 @@ async function load(){
  for(const batch of batches(model)){
   const {key,data:values,ids,layer}=batch
   batch.colors=blenderColors(model,batch)
-  if(values.indices){addFurniture(values,batch);continue}
+  if(values.indices){addFurniture(model,values,batch);continue}
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(values,3))
   mapPlywood(geo,batch)
+  mapFinishes(geo,model,batch)
   const material=surface()
   // Keep the second row of windows behind the balcony faintly visible.
   if(batch.glazing)Object.assign(material,{transparent:true,opacity:layer==='equipment' ? .23 : .68,depthWrite:false,side:T.FrontSide})

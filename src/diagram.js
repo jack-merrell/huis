@@ -38,6 +38,10 @@ export function diagramShader(uniforms){
      float sky=dot(reflectedLight.indirectDiffuse,luma);
      float density=clamp(.48-.51*sky,.12,.47)*exp2(-4.5*direct);
 
+     #ifdef SURFACE_DETAIL
+      density=clamp(density-grainTone*.33,0.,.49);
+     #endif
+
      // Two staggered dots per repeat. Integer device-pixel spacing keeps
      // the screen stationary and avoids bands at fractional display scales.
      float pitch=2.*max(2.,round(2.*pixelRatioDiagram));

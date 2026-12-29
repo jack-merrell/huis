@@ -1,3 +1,4 @@
+import {finishShader} from './finishes.js'
 import {portableLamp} from './twin.js'
 import {plywoodShader} from './plywood.js'
 import {mountPrint} from './prints.js'
@@ -140,6 +141,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
     polygonOffset:true,polygonOffsetFactor:flat.polygonOffsetFactor,polygonOffsetUnits:2,
     clippingPlanes:flat.clippingPlanes,shadowSide:T.DoubleSide})
    lit.onBeforeCompile=compile
+   if(mesh.geometry.hasAttribute("grainCoord"))lit.onBeforeCompile=shader=>{compile(shader);finishShader(shader)}
    if(mesh.geometry.hasAttribute("ply"))lit.onBeforeCompile=shader=>{compile(shader);plywoodShader(shader)}
    // Only lit materials use the cutout. Blender pixels already start at the bottom.
    if(mesh.userData.perforations){

@@ -35,6 +35,35 @@ def web_point(p):
     return [round(value, 6) for value in (p.x, p.z, -p.y)]
 
 
+# Only carry noise graphs that need a viewer equivalent. Lobi, TIDTABELL
+# and the laminated designs already have dedicated shaders.
+def surface_detail(mat):
+    if not mat or not mat.node_tree or mat.name.startswith(('14 / Lobi', '03 / TIDTABELL')):
+        return None
+    nodes = mat.node_tree.nodes
+    noise = next((n for n in nodes if n.type == 'TEX_NOISE'), None)
+    bump = next((n for n in nodes if n.type == 'BUMP'), None)
+    if not noise or not bump or not noise.inputs['Vector'].is_linked:
+        return None
+    mapping = noise.inputs['Vector'].links[0].from_node
+    if mapping.type != 'VECT_MATH' or mapping.operation != 'MULTIPLY':
+        return None
+    scale = [round(c * noise.inputs['Scale'].default_value, 4) for c in mapping.inputs[1].default_value]
+    height = round(bump.inputs['Strength'].default_value * bump.inputs['Distance'].default_value, 8)
+    return dict(scale=scale, height=height)
+
+details = {m: surface_detail(m) for m in bpy.data.materials}
+def surface_colour(mat):
+    if not mat:
+        return (1,1,1)
+    if mat.name in ('HAY | feet', 'HAY | perforated steel blue'):
+        # The painted part of each source image is uniform. Ignore the
+        # transparent white texels that would bleed into the mip levels.
+        shader = mat.node_tree.nodes.get('Principled BSDF')
+        image = shader.inputs['Base Color'].links[0].from_node.image
+        return [((v+.055)/1.055)**2.4 for v in image.pixels[:3]]
+    return mat.diffuse_color[:3]
+
 catalog={}
 def record(obj,key,start,count,slots=None):
     if not count: return
@@ -61,10 +90,14 @@ def record(obj,key,start,count,slots=None):
     if key!='floor' and obj.material_slots:
         from itertools import groupby
         runs=[]
+        finishes=[]
         for slot, triangles in groupby(slots if slots is not None else [0]*(count//3)):
             mat=obj.material_slots[slot].material
-            rgb=mat.diffuse_color[:3] if mat else (1,1,1)
+            rgb=surface_colour(mat)
+            finishes.append(details.get(mat))
             runs.append([3*sum(1 for _ in triangles),*[round(c,5) for c in rgb]])
+        if any(finishes):
+            entry.setdefault('detail',{})[key]=finishes
         entry.setdefault('tints',{})[key]=runs
     if obj.name.startswith('TESAMMANS |'):
         entry['textile'] = 'tesammans.png'
@@ -80,6 +113,8 @@ def export_floor(obj):
     points = [web_point(obj.matrix_world @ v.co) for v in mesh.vertices]
     start = len(groups['floor']) // 3
     colors = []
+    uv = mesh.uv_layers.active.data
+    coords = []
     joints = []
     mesh.calc_loop_triangles()
     for tri in mesh.loop_triangles:
@@ -87,6 +122,7 @@ def export_floor(obj):
             continue
         groups['floor'].extend(c for i in tri.vertices for c in points[i])
         colors.append(tri.material_index)
+        coords.extend(round(c,5) for i in tri.loops for c in uv[i].uv)
     # Use only shared, axis-aligned runs. Split T joints at the endpoints
     # of each board or tile and intersect the spans on opposing sides.
     runs = defaultdict(lambda: ([], []))
@@ -107,7 +143,7 @@ def export_floor(obj):
                     joints.extend([k,0,lo,k,0,hi] if axis==0 else [lo,0,k,hi,0,k])
     record(obj,'floor',start,len(colors)*3)
     catalog[obj.name]['finish'] = dict(
-        joints=joints, tones=colors,
+        joints=joints, tones=colors, uv=coords, detail=details[mesh.materials[0]],
         palette=[[round(c,5) for c in m.diffuse_color[:3]] for m in mesh.materials])
 
 
@@ -122,7 +158,7 @@ for obj in layer.objects:
     if obj.name.startswith("PERFCAB_MF_SCREW"): continue  # omit tiny fasteners in web linework
     if obj.type not in {'MESH', 'CURVE'}:
         continue
-    if obj.name.startswith('Lobi | '):
+    if obj.name.startswith('Lobi | ') or obj.name=='Ottoman | matching cushion':
         sofa.append(obj)
         continue
     if obj.name.startswith('Doon 65 | stool'):
@@ -133,10 +169,6 @@ for obj in layer.objects:
         group = 'wall'
     elif obj.name in roof:
         group = 'roof'
-    if obj.name=='Ottoman | matching cushion':
-        mod=obj.modifiers.new('Web copy','DECIMATE')
-        mod.ratio=.013
-        layer.update()
     evaluated = obj.evaluated_get(graph)
     mesh = evaluated.to_mesh()
     mesh.calc_loop_triangles()
@@ -266,7 +298,7 @@ if sofa:
             if span>0:
                 for point in verts:
                     point[axis]=low+(point[axis]-minimum)*size/span
-        if obj.name.endswith((' cushion',' back')):
+        if obj.name.startswith('Lobi | ') and obj.name.endswith((' cushion',' back')):
             upholstery[obj.name.removeprefix('Lobi | ')]=(verts,[tuple(t.vertices) for t in mesh.loop_triangles])
         positions.extend(x for p in verts for x in web_point(p))
         record(obj,'lobi',len(indices),len(mesh.loop_triangles)*3)
