@@ -400,7 +400,7 @@ const dimensions=[
  [vec(0,0,2.23),vec(10.19,0,2.23),'10.19 m'],
  [vec(-1.12,0,0),vec(-1.12,0,-9.36),'9.36 m']
 ].map(([a,b,text])=>({a,b,el:label(text),obj:line(a,b)}))
-const rooms=[['Living room',8,6.55],['Balcony bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63],['Boiler room',5.64,1.82]].map(([text,x,y])=>{
+const rooms=[['Living room',8,6.55],['Master bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63],['Boiler room',5.64,1.82]].map(([text,x,y])=>{
  const el=label(text,'room')
  el.dataset.roomId=text.toLowerCase().replaceAll(' ','-')
  return [el,vec(x,.18,-y)]
@@ -444,7 +444,7 @@ function draw(){
  }
  const room=selectedRoom()
  for(const refresh of contours)refresh(camera)
- drawDesk((!room||room.name==='Balcony bedroom')&&$('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
+ drawDesk((!room||room.name==='Master bedroom')&&$('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
  drawBooks((!room||room.name==='Living room')&&$('bookshelf').checked&&$('bookDims').checked,camera,widthPx,heightPx,separation())
  drawWorktop((!room||room.name==='Kitchen')&&$('kitchenWorktop').checked&&$('worktopDims').checked,camera,widthPx,heightPx,separation())
  drawDesign((!room||room.name==='Hall')&&$('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
@@ -1198,6 +1198,7 @@ function walk(dt){
  dirty=true
 }
 const bookmarks=read('views',[])
+for(const view of bookmarks)if(view.fields.isolate==='Balcony bedroom')view.fields.isolate='Master bedroom'
 const fields=[...designFields,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov','lens','tripod','shift','furniture']
 function showViews(){
  $('list').replaceChildren()

@@ -38,7 +38,8 @@ export function batches(model){
    const floorPart=layer==='architecture'&&key.startsWith('fixed')&&
     /^(Structural slab|Kitchen \| Keuken|Bath \| Badkamer|Store \| Berging|WC & services \| floor|Balcony \| Balkon|D0. .*threshold|CV access .*threshold|Gallery )/.test(id)
    const individual=separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile
-   const label=floorPart?'floorPart':individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer
+   const corduroy=id.startsWith('Bumbba | ')&&!id.startsWith('Bumbba | Beige')
+   const label=corduroy?'corduroy':floorPart?'floorPart':individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer
    const group=groups[label]??={key,layer,door,handle,glazing,floorPart,portable,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])

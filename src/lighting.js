@@ -151,6 +151,27 @@ export function setupLighting(scene,renderer,bearing,redraw){
     lit.bumpMap=flatweave(mesh.geometry,[.75,.75,.75],true)
     lit.bumpScale=.0005
    }
+   if(mesh.userData.ids[0].startsWith('Bumbba | ')){
+    lit.flatShading=false
+    const pos=mesh.geometry.attributes.position
+    const uv=new Float32Array(pos.count*2)
+    for(const i of mesh.geometry.index.array)uv[2*i]=(pos.getX(i)+pos.getY(i))/.012
+    mesh.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+    const pixels=new Uint8Array(32*4)
+    for(let i=0;i<32;i++){
+     const v=225+30*Math.cos(i*Math.PI/16)
+     pixels.set([v,v,v,255],4*i)
+    }
+    const ribs=new T.DataTexture(pixels,32,1)
+    ribs.wrapS=T.RepeatWrapping
+    ribs.generateMipmaps=true
+    ribs.minFilter=T.LinearMipmapLinearFilter
+    ribs.magFilter=T.LinearFilter
+    ribs.needsUpdate=true
+    lit.defines={...lit.defines,CORDUROY:1}
+    lit.bumpMap=lit.map=ribs
+    lit.bumpScale=.0008
+   }
    if(mesh.userData.wool)lit.map=flatweave(mesh.geometry,mesh.userData.wool)
    if(mesh.userData.textile){
     lit.vertexColors=true

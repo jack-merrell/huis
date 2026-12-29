@@ -129,12 +129,6 @@ box('Soap',(3008,1030,1108),(87,45,84),ivory)
 for x in (4110,4650):
     rod('Towel bracket',(x,960,990),(x,1035,990),13)
 rod('Towel bar',(4095,1035,990),(4665,1035,990),10)
-box('Towel',(4380,1051,749),(446,12,504),cotton)
-box('Towel fold',(4380,1035,1000),(446,44,9),cotton)
-box('Towel back',(4380,1019,815),(446,12,370),cotton)
-for i in range(20):
-    x=4171+22*i
-    rod('Fringe',(x,1051,500),(x+3,1051,454+4*(i%3)),3,cotton,6)
 
 bpy.context.view_layer.update()
 bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath,compress=True)

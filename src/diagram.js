@@ -21,7 +21,7 @@ export function diagramShader(uniforms){
     #endif
    `)
    .replace('#include <color_fragment>',`
-    #if !defined(USE_MAP) || defined(STREET)
+    #if !defined(USE_MAP) || defined(STREET) || defined(CORDUROY)
      #include <color_fragment>
     #endif
    `)

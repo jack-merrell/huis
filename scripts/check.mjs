@@ -414,9 +414,21 @@ const {footprints}=await import('../src/rooms.js')
 const roomAt=(x,d)=>[...footprints.values()].filter(r=>r.contains({x,y:1,z:-d})).map(r=>r.name)
 for(const [name,x,d] of [
  ['Hall',6.6,.8],['Hall',3.7,3.65],['Hall',5.7,2.8],['Kitchen',9,1.9],
- ['Living room',8,6],['Living room',5.6,5.2],['Balcony bedroom',1,9],
+ ['Living room',8,6],['Living room',5.6,5.2],['Master bedroom',1,9],
  ['Bedroom',1,2],['Bath',3.8,2],['Storage',4,.4],['WC',5.6,.7],
  ['Boiler room',5.6,1.8],['Balcony',4.4,9.1],['Balcony',5.65,8.4]
 ])assert.deepEqual(roomAt(x,d),[name])
 assert.deepEqual(roomAt(6,-1),[])
 console.log('Room isolation and shared boundaries passed')
+
+assert(!Object.keys(model.catalog).some(id=>/^B03  (Towel(?: fold| back)?$|Fringe)/.test(id)))
+const bumbba=parts.find(p=>p.ids.includes('Bumbba | Seat'))
+assert.equal(bumbba.layer,'furniture')
+assert.equal(bumbba.ids.length,4)
+const sofaBox=new T.Box3()
+for(const index of bumbba.data.indices){
+ sofaBox.expandByPoint(new T.Vector3().fromArray(bumbba.data.positions,3*index))
+}
+assert.deepEqual(sofaBox.min.toArray(),[.02,0,-1.92])
+assert.deepEqual(sofaBox.max.toArray(),[.92,.89,-.02])
+assert.deepEqual(roomAt(.47,.97),['Bedroom'])
