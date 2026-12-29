@@ -1,5 +1,5 @@
 import {finishShader} from './finishes.js'
-import {portableLamp} from './twin.js'
+import {equipmentLamp,portableLamp} from './twin.js'
 import {plywoodShader} from './plywood.js'
 import {mountPrint} from './prints.js'
 import {skyGradient,createSkyTexture} from "./sky.js"
@@ -24,6 +24,8 @@ export function solarPosition(time,bearing){
 
 // Light origins offset from the shades to illuminate the adjacent surfaces.
 const fixtures={
+ 'Portable PS | Light blue':[9.995,1.496,-5.499,0xffeee0,.36],
+ 'FADO | White glass':[8.0185,2.07,-.1535,0xffdeb0,.78],
  'DEJSA | Opal shade':[.175,.81,-5.398,0xffdaab,.67],
  'WC downlight | lens':[5.64347,2.365,-.775215,0xffdbb6,1.35],
  'Bathroom downlight | lens':[3.855,2.365,-2.005,0xffdbb6,1.89],
@@ -42,6 +44,8 @@ const fixtures={
 }
 // Each switch controls both the visible diffuser and its light samples.
 export const lampNames={
+ 'Portable PS | Light blue':'Speaker · IKEA PS 2026',
+ 'FADO | White glass':'Kitchen shelf · FADO',
  'Opal bulb':'Dining pendant',
  'Compass 260 | bulb':'Sofa pendant',
  'Cogumelo | dome':'Cogumelo table lamp',
@@ -123,7 +127,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const lamp=new T.PointLight(color,0,3.7,1.7)
   lamp.position.set(x,y,z)
   scene.add(lamp)
-  return {lamp,power,y,portable:portableLamp(id),control:switches.get(id)}
+  return {lamp,power,y,equipment:equipmentLamp(id),portable:portableLamp(id),control:switches.get(id)}
  })
  let live=true,time,solar,previous
  const uniforms={
@@ -316,7 +320,8 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const lamps=style.value!=='default'&&$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
-  const key=[daylight,lamps,power,furnished,style.value,$('wallTint').checked].join()
+  const equipment=$('equipment').checked
+  const key=[daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
   if(key===previous)return
   previous=key
   const active=daylight||lamps
@@ -330,7 +335,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   sun.intensity=4*T.MathUtils.smoothstep(elevation,0,14)
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
-  for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked&&(furnished||!b.portable)?b.power*power:0
+  for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked&&(furnished||!b.portable)&&(equipment||!b.equipment)?b.power*power:0
   for(const {mesh,flat,lit,tinted,control} of faces){
    if(mesh.userData.facade)mesh.geometry.userData.tintWalls?.(style.value==='shaded'||$('wallTint').checked)
    if(tinted)lit.color=uniforms.diagramMode.value?flat.color:white

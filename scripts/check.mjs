@@ -341,7 +341,7 @@ for(const [row,base] of [[1,.08],[2,.47]]){
  assert.deepEqual(hallExtent(label,2),[-2.95322,-2.37322])
 }
 
-assert.equal(Object.keys(lampNames).length,16)
+assert.equal(Object.keys(lampNames).length,18)
 for(const id of Object.keys(lampNames)){
  const source=parts.find(p=>p.ids.includes(id))
  assert.equal(source?.layer,'lighting',id)
@@ -359,7 +359,7 @@ for(const batch of hardware){
   assert.equal(batch.door,/^D0[2-8]/.test(id)?id.slice(0,3):null)
  }
 }
-console.log('All 16 lamp controls and nine sets of door handles verified')
+console.log('All 18 lamp controls and nine sets of door handles verified')
 
 assert.equal(new Set(Object.values(prints)).size,7)
 assert(!('Square' in prints),'Reserve the square frame for the portrait')
@@ -496,6 +496,22 @@ function indexedBounds(id){
  const box=new T.Box3()
  for(const i of indices.slice(start,start+count))box.expandByPoint(new T.Vector3().fromArray(positions,i*3))
  return box
+}
+for(const [base,support] of [['Portable PS | foot','Speaker cabinet'],['FADO | collar','K11  Window shelf 3']]){
+ const foot=indexedBounds(base)
+ assert.equal(foot.min.y,boundsOf(support,1)[1])
+ for(const axis of [0,2]){
+  const [lo,hi]=boundsOf(support,axis)
+  assert(foot.min.getComponent(axis)>=lo&&foot.max.getComponent(axis)<=hi)
+ }
+}
+const deskSeat='Desk LYCKAN | Waterfall seat.001'
+assert.equal(model.catalog[deskSeat].layer,'deskAccessories')
+assert.equal(indexedBounds(deskSeat).getCenter(new T.Vector3()).x,2.11)
+for(const n of [1,2]){
+ const id='FRÖSVI '+n+' | Stile'
+ assert.equal(model.catalog[id].layer,'furniture')
+ assert.equal(indexedBounds(id).min.y,0)
 }
 const opal=indexedBounds('DEJSA | Opal shade')
 assert.deepEqual(opal.min.toArray(),[.045,.648,-5.528])

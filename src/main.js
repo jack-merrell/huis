@@ -17,7 +17,7 @@ import {setupLighting,site} from './lighting.js'
 import { createLinework, surface, furnitureContours } from './linework.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import {wallTest,batches,blenderColors,read,write} from './twin.js'
+import {equipmentLamp,wallTest,batches,blenderColors,read,write} from './twin.js'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 const $=id=>document.getElementById(id)
@@ -347,7 +347,8 @@ function updateLayers(){
  for(const mesh of parts){
   const {layer,wcFinish}=mesh.userData
   if(wcFinish)mesh.geometry.setAttribute('color',$('joints').checked?wcFinish.grout:wcFinish.plain)
-  if(mesh.userData.portable)mesh.visible=$('lighting').checked&&furnished
+  if(layer==='lighting'&&equipmentLamp(mesh.userData.ids[0]))mesh.visible=$('lighting').checked&&$('equipment').checked
+  else if(mesh.userData.portable)mesh.visible=$('lighting').checked&&furnished
   else if(layer==='deskDrawers'||layer==='deskAccessories'){
    mesh.visible=$('bedroomDesk').checked&&(layer==='deskDrawers'||$('deskAccessories').checked)
   }else if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
