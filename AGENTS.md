@@ -8,6 +8,7 @@ This repo contains a measured apartment model, a Blender Cycles scene and a Thre
 - Keep context small. Read the relevant modules and targeted README sections. Query selected entries in `public/model.json` via Node instead of printing the file. Keep logs and progress updates short. Earlier chat uploads and cloud temporary files may be unavailable locally.
 - Use Node 22.12+ and npm. Run `npm ci` on a fresh checkout or after lockfile changes. Reuse an existing dev server or run `npm run dev`. Blender is optional for viewer-only work.
 - Run `npm test` and `npm run build` after code or model changes. Use `npm run preview` for the production build. Check affected views visually, including phone layout for controls. Report what was actually verified.
+- Push each commit to the current branch on origin immediately after committing, unless the user asks to keep it local.
 - An authorised push to `main` triggers GitHub Actions tests and Vercel deployment independently. Check deployment status before claiming it is live. Keep `dist/` local. The old `site-build` publishing branch is retired.
 
 ## Editing the apartment
