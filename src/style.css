@@ -6,9 +6,9 @@ canvas{width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
 canvas:active{cursor:grabbing}
 canvas.measuring,body.fps canvas{cursor:crosshair}
 #labels,#instrument,.scale{pointer-events:none;overflow:hidden;color:var(--ink)}
-.annotation{position:absolute;white-space:nowrap;background:var(--paper);padding:2px 5px}
-.annotation.room{font:500 8px/1.25 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.06em;padding:1px 3px;border:1px solid currentColor}
-.distance,#prompt,header,button.active,button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.annotation{position:absolute;white-space:nowrap;background:var(--paper);font:500 7.5px/1.25 "IBM Plex Mono",monospace;letter-spacing:.06em;padding:1px 3px;border:1px solid currentColor}
+.annotation.room{text-transform:uppercase}
+#prompt,header,button.active,button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 aside,#openPanel,#prompt{position:absolute;z-index:2}
 aside,#openPanel{right:16px;top:16px}
 aside{width:268px;background:rgb(248 248 245/.95);border:1px solid var(--fg);max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;display:none}

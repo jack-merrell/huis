@@ -248,6 +248,13 @@ async function load(){
    contours.push(furnitureContours(indexed,ink.border.material)(mesh))
   }else ink.outline(mesh)
   if(batch.colors)geo.setAttribute("color",new T.BufferAttribute(batch.colors,3))
+  // The WC substrate is grout. Use the tile finish across it when joints are hidden.
+  if(ids[0]==='WC & services | floor'){
+   const [,r,g,b]=model.catalog['WC & services | floor tile'].tints[key][0]
+   const plain=geo.attributes.color.clone()
+   for(let i=0;i<plain.count;i++)plain.setXYZ(i,r,g,b)
+   mesh.userData.wcFinish={plain,grout:geo.attributes.color}
+  }
   parent.add(mesh)
   parts.push(mesh)
  }
@@ -338,7 +345,8 @@ function updateLayers(){
   if(mesh.userData.group==='wall')mesh.visible=full||cap.visible
  }
  for(const mesh of parts){
-  const layer=mesh.userData.layer
+  const {layer,wcFinish}=mesh.userData
+  if(wcFinish)mesh.geometry.setAttribute('color',$('joints').checked?wcFinish.grout:wcFinish.plain)
   if(mesh.userData.portable)mesh.visible=$('lighting').checked&&furnished
   else if(layer==='deskDrawers'||layer==='deskAccessories'){
    mesh.visible=$('bedroomDesk').checked&&(layer==='deskDrawers'||$('deskAccessories').checked)
@@ -403,10 +411,18 @@ function project(p){
 function place(el,p,angle=0){
  el.style.transform='translate('+p.x+'px,'+p.y+'px) translate(-50%,-50%) rotate('+angle+'rad)'
 }
+// Interior floor edges in plan coordinates. Leave partition thickness out of clear spans.
+const across=(depth,x0,x1)=>[vec(x0,0,-depth),vec(x1,0,-depth)]
+const along=(x,d0,d1)=>[vec(x,0,-d0),vec(x,0,-d1)]
 const dimensions=[
- [vec(0,0,2.23),vec(10.19,0,2.23),'10.19 m'],
- [vec(-1.12,0,0),vec(-1.12,0,-9.36),'9.36 m']
-].map(([a,b,text])=>({a,b,el:label(text),obj:line(a,b)}))
+ across(-2.23,0,10.19),along(-1.12,0,9.36),
+ across(-1.56,0,2.73),across(-1.56,2.86,4.85),across(-1.56,7.6,10.19),
+ along(-.48,0,4.31),along(-.48,4.41,9.36),
+ along(10.68,0,3.7038),along(10.68,3.7038,9.36)
+].map(([a,b])=>{
+ const outward=a.x===b.x?vec(Math.sign(a.x),0,0):vec(0,0,Math.sign(a.z))
+ return {a,b,outward,el:label(a.distanceTo(b).toFixed(2)+' m'),obj:line(a,b)}
+})
 const rooms=[['Living room',8,6.55],['Master bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63],['Boiler room',5.64,1.82]].map(([text,x,y])=>{
  const el=label(text,'room')
  el.dataset.roomId=text.toLowerCase().replaceAll(' ','-')
@@ -454,15 +470,27 @@ function draw(){
  drawBooks((!room||room.name==='Living room')&&$('bookshelf').checked&&$('bookDims').checked,camera,widthPx,heightPx,separation())
  drawWorktop((!room||room.name==='Kitchen')&&$('kitchenWorktop').checked&&$('worktopDims').checked,camera,widthPx,heightPx,separation())
  drawDesign((!room||room.name==='Hall')&&$('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
+ const placed=[]
+ const direction=camera.getWorldDirection(vec())
  for(const d of dimensions){
-  const [a,b]=[project(d.a),project(d.b)]
+  // Lift the far chains to wall height so their strokes stay visible in orbit.
+  const lift=mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
+  d.obj.position.y=lift
+  const a=project(d.a.clone().setY(lift)),b=project(d.b.clone().setY(lift))
   let angle=Math.atan2(b.y-a.y,b.x-a.x)
   if(Math.abs(angle)>Math.PI/2)angle+=Math.PI
-  d.obj.visible=!room&&!flight&&!elevations[mode]&&!separation()&&!document.body.classList.contains('clean')&&$('dims').checked&&!inside()&&mode!=='outside'&&a.distanceTo(b)>100
+  d.obj.visible=!room&&!flight&&!elevations[mode]&&!separation()&&!document.body.classList.contains('clean')&&$('dims').checked&&!inside()&&mode!=='outside'&&a.distanceTo(b)>38
   d.el.hidden=!d.obj.visible
-  place(d.el,a.lerp(b,.5),angle)
+  if(d.el.hidden)continue
+  const {x,y}=a.lerp(b,.5)
+  if(placed.some(r=>Math.abs(x-r.x)<33&&Math.abs(y-r.y)<15)){
+   d.el.hidden=true
+   d.obj.visible=false
+   continue
+  }
+  placed.push({x,y,halfWidth:17})
+  place(d.el,a,angle)
  }
- const placed=[]
  for(const [el,p] of rooms){
   el.hidden=!inRoom(p)||!!flight||!!elevations[mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
   if(el.hidden)continue

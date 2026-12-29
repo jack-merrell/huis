@@ -25,8 +25,12 @@ export const portableLamp=id=>/^(Cogumelo|Corner|PS lamp|DEJSA) \| /.test(id)
 // Retain the exporter’s object IDs and triangle ranges without duplicating geometry.
 export function batches(model){
  const byKey={}
- for(const [id,{layer:sourceLayer,ranges}] of Object.entries(model.catalog)){
-  const layer=/^(Vanity|Berging) \| /.test(id)?'equipment':sourceLayer
+ for(const [id,{layer:sourceLayer,source,ranges}] of Object.entries(model.catalog)){
+  // The kitchen floor shares its name with the cabinetry collection.
+  const fitted=source==='Kitchen | Keuken'||source==='Kitchen | Aluminium angle'||
+   /^K11 |^Recess side |^K03  (Plywood|Ply edge)|^(Vanity|Berging) \| /.test(id)
+  const tileDetail=/^(Bath \| Badkamer \| Floor joint|WC & services \| floor tile)/.test(id)
+  const layer=tileDetail?'joints':fitted?'equipment':sourceLayer
   const portable=layer==='lighting'&&portableLamp(id)
   for(const [key,start,count] of ranges){
    const groups=byKey[key]??={}
@@ -35,11 +39,11 @@ export function batches(model){
    const separate=id==='HAY | Story Blue pouf'||id.startsWith('Picture | ')||id==='PS lamp | diffuser'||id==='DEJSA | Opal shade'||id==='Gallery | lettering 65B'||/^(Cogumelo \| (base|dome)|(Kitchen|Wardrobe|WC|Bathroom|Hall [1-3]) downlight \| lens|Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
    const handle=/^(D0[1-8] |CV access ).*\| (lever|handle stem)(\.\d+)?$/.test(id)
    // Split by exploded level before merging surfaces that share a material.
-   const floorPart=layer==='architecture'&&key.startsWith('fixed')&&
+   const floorPart=tileDetail||layer==='architecture'&&key.startsWith('fixed')&&
     /^(Structural slab|Kitchen \| Keuken|Bath \| Badkamer|Store \| Berging|WC & services \| floor|Balcony \| Balkon|D0. .*threshold|CV access .*threshold|Gallery )/.test(id)
    const individual=separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile
    const corduroy=/^Bumbba \| (Base|Seat|Back cushion|Arm cushion)/.test(id)
-   const label=corduroy?'corduroy':floorPart?'floorPart':individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer
+   const label=corduroy?'corduroy':floorPart?(id==='WC & services | floor'?id:'floorPart '+layer):individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer
    const group=groups[label]??={key,layer,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])

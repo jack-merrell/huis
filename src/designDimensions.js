@@ -4,12 +4,12 @@ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
 svg.setAttribute('width','100%')
 svg.setAttribute('height','100%')
 svg.setAttribute('aria-label','Hall cupboard dimensions in millimetres')
-svg.style.cssText='position:absolute;inset:0;font:500 11px "IBM Plex Mono",monospace'
+svg.style.cssText='position:absolute;inset:0;letter-spacing:.06em;font:500 7.5px "IBM Plex Mono",monospace'
 document.getElementById('labels').append(svg)
 
 function caption(x,y,text){
- const w=text.length*6.7+8
- return `<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-8" width="${w}" height="16" fill="var(--paper)"/><text y="4" text-anchor="middle" fill="currentColor">${text}</text></g>`
+ const w=text.length*5+6
+ return `<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-6" width="${w}" height="12" stroke="currentColor" fill="var(--paper)"/><text y="2.6" text-anchor="middle" fill="currentColor">${text}</text></g>`
 }
 
 function dimension(a,b,normal,text){

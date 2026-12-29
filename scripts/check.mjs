@@ -404,6 +404,7 @@ for(const id of ['D01  Entrance | threshold','Structural slab | inferred 160 mm'
 }
 for(const part of parts){
  for(const id of part.ids){
+  if(/^K\d\d /.test(id))assert.equal(part.layer,id==='K03  Solid plastered half-wall'?'architecture':'equipment',id)
   if(/^K\d\d[ .]|^Recess side |^Window recess /.test(id))assert(!part.floorPart,id)
  }
 }
@@ -481,6 +482,12 @@ for(const [,front] of fronts)assert.deepEqual(front.tints[front.ranges[0][0]][0]
 for(const id of ['WC lid','WC  Cistern','WC  Flush'])assert.equal(model.catalog[id].layer,'equipment')
 const wcFloor=parts.find(p=>p.ids.includes('WC & services | floor tile'))
 assert(wcFloor.floorPart)
+assert.equal(wcFloor.layer,'joints')
+assert.equal(wcFloor.ids.filter(id=>id.startsWith('Bath | Badkamer | Floor joint')).length,7)
+for(const id of ['Bath | Badkamer','Bath | Badkamer | Drain','WC & services | floor','Kitchen | Keuken']){
+ const batch=parts.find(p=>p.ids.includes(id))
+ assert(batch.floorPart&&batch.layer==='architecture',id)
+}
 assert.equal(wcFloor.ids.filter(id=>id.startsWith('WC & services | floor tile')).length,120)
 assert.deepEqual(boundsOf('WC & services | floor tile',1),[.001,.003])
 
