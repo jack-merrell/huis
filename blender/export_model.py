@@ -190,9 +190,9 @@ for obj in layer.objects:
     shower_fitting = obj.name != 'B03  Screen glazing' and any(c.name == 'Shower | fittings' for c in obj.users_collection)
     seating = obj.name.startswith(('PS table |','Bruce |','Kitchen bin |','GULLSUDARE |','Frame |','VARMBLIXT |','HOVET |','BAGGBODA |','Ottoman |','Shelf support','Corner |')) and any(c.name.startswith('Lounge |') for c in obj.users_collection)
     if shower_fitting or any(c.name.startswith(('Room lights |','Washroom | fittings','Bumbba |','Crib |')) for c in obj.users_collection): seating=True
-    if obj.name.startswith('Forti |') or seating or col_dining or obj.name.split('.')[0] in {'Column','Lock collar','Riser'} and any(
+    if obj.name.startswith(('Forti |','HAY | Story Blue pouf')) or seating or col_dining or obj.name.split('.')[0] in {'Column','Lock collar','Riser'} and any(
             'monitor and stand' in c.name for c in obj.users_collection):
-        target = bed if obj.name.startswith('Forti |') else lounge if seating else dining if col_dining else posts
+        target = bed if obj.name.startswith(('Forti |','HAY | Story Blue pouf')) else lounge if seating else dining if col_dining else posts
         if col_dining and obj.active_material and obj.active_material.name == 'HAY | perforated steel blue':
             target = perforated
             uv = mesh.uv_layers.active.data

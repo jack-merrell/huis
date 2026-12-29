@@ -21,7 +21,7 @@ export function mapFinishes(geometry,model,batch){
    if(!profile){offset=end;continue}
    const {scale:[x,y,z],height}=profile
    // Pine, mineral tile, directional wood, fabric, fine plaster.
-   const kind=finish?(x>y?1:2):x!==y?3:x>400?4:5
+   const kind=id==='HAY | Story Blue pouf'?6:finish?(x>y?1:2):x!==y?3:x>400?4:5
    // A rotated board can run along any of the three apartment axes.
    const axes=[0,1,2]
    if(kind===3){
@@ -90,6 +90,9 @@ export function finishShader(shader){
       float ramp=mix(.59,.99,clamp((f-.26)/.19,0.,1.));
       ramp=mix(ramp,.88,clamp((f-.45)/.11,0.,1.));
       grainTone=mix(ramp,kind<1.5?1.14:1.72,clamp((f-.56)/.16,0.,1.))-1.;
+    }else if(kind>5.5){
+      // Speckled blue-grey cotton with pale loops and dark yarn.
+      grainTone=.93*tanh(5.*n);
     }else if(kind>2.5){
       grainTone=n*(kind<3.5 ? .52 : kind<4.5 ? .64 : .18);
     }

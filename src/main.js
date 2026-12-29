@@ -1,3 +1,4 @@
+import {createXray} from './xray.js'
 import {mapFinishes} from './finishes.js'
 import {hinges,doorRotation,doorAssembly} from './doors.js'
 import {photoProjection,downloadPhoto,fadeFurnishings} from './photography.js'
@@ -34,7 +35,7 @@ const photo=new T.PerspectiveCamera(54,1,.04,150)
 const inside=()=>mode==='fps'||mode==='photo'
 let camera=axonometric
 const controls=new OrbitControls(camera,renderer.domElement)
-controls.maxPolarAngle=Math.PI*.492
+controls.maxPolarAngle=Math.PI/2
 controls.minZoom=.35
 controls.maxZoom=15
 controls.zoomToCursor=true
@@ -51,6 +52,7 @@ isolate.onchange=()=>{
 }
 const plane=new T.Plane(vec(0,-1,0),1.18)
 const clipping=[plane]
+const drawXray=createXray(clipping)
 const occlusion=createOcclusion(renderer,plane)
 const sectionPlanes=[new T.Plane()]
 // Outward normals, looking at the flat from the street or walkway.
@@ -493,7 +495,8 @@ function draw(){
  lights.update(paperColor,separation(),furnished)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  const slicing=!!$('slice').value
- const shaded=$('lightStyle').value==='shaded'
+ const xray=$('xray').checked
+ const shaded=!xray&&$('lightStyle').value==='shaded'
  reflect?.(renderer,camera,shaded&&!room&&!slicing&&!separation()&&!flight&&['iso','fps','photo'].includes(mode),shaded)
  // Leave the stencil cap and its traced border just inside the retained half.
  if(slicing){
@@ -502,6 +505,7 @@ function draw(){
  }
  renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
+  if(xray)return drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
   renderer.render(scene,camera)
   if(!flight&&mode!=='outside')occlusion(parts,camera,+$('ao').value/100,$('lightStyle').value!=='shaded',$('ink').value)
  }finally{renderer.clippingPlanes=[]}
@@ -652,7 +656,7 @@ function setView(next){
  if(outside||fps)isolate.value=''
  showStreet(outside)
  $('elevation').value=elevations[mode]?mode:'iso'
- controls.maxPolarAngle=elevations[mode]?Math.PI/2:outside?Math.PI*.55:Math.PI*.492
+ controls.maxPolarAngle=outside?Math.PI*.55:Math.PI/2
  controls.minAzimuthAngle=outside?Math.PI-.96:-Infinity
  controls.maxAzimuthAngle=outside?Math.PI+.96:Infinity
  document.body.classList.toggle('fps',fps)
@@ -663,7 +667,6 @@ function setView(next){
  for(const id of ['dims','names','grid','dots'])$(id).parentElement.hidden=fps||outside||!!elevations[mode]
  if(changed||fps){
   resetSection(iso||elevations[mode]?$('explode').value:0)
-  $('names').checked=mode==='plan'
  }
  $('photoTools').hidden=mode!=='photo'
  $('walkEye').hidden=$('walkFov').hidden=mode==='photo'
@@ -850,7 +853,7 @@ function sync(){
  $('ao').parentElement.hidden=mode==='outside'
  if($('section').hidden&&$('section').open)closeGroup()
 }
-const prefs=['lens','tripod','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','lighting','equipment','furniture']
+const prefs=['lens','tripod','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','xyz','stroke','paper','ink','grid','dots','joints','dims','xray','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
@@ -1066,7 +1069,7 @@ $('fit').onclick=()=>{
 }
 $('resetLayers').onclick=()=>{
  setDoors('open')
- restore(['joints','furniture','lighting','equipment'],initial)
+ restore(['xray','joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||mode==='outside'
  updateLayers()
  persist()
@@ -1074,7 +1077,7 @@ $('resetLayers').onclick=()=>{
 $('resetGuides').onclick=()=>{
  if(measuring)toggleMeasure()
  restore(['dims','grid','dots','xyz'],initial)
- $('names').checked=mode==='plan'
+ $('names').checked=false
  updateLayers()
  updateGrid()
  persist()
@@ -1226,7 +1229,7 @@ function walk(dt){
 }
 const bookmarks=read('views',[])
 for(const view of bookmarks)if(view.fields.isolate==='Balcony bedroom')view.fields.isolate='Master bedroom'
-const fields=[...designFields,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov','lens','tripod','shift','furniture']
+const fields=[...designFields,'xray','isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','names','dims','eye','fov','lens','tripod','shift','furniture']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{

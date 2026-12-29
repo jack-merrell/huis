@@ -515,8 +515,8 @@ const pouf='Ottoman | matching cushion'
 const [[poufGroup,,poufCount]]=model.catalog[pouf].ranges
 assert.equal(poufGroup,'lobi')
 assert(poufCount>0&&poufCount<=3072)
-assert.deepEqual(indexedBounds(pouf).min.toArray(),[8.44,.042,-8.908])
-assert.deepEqual(indexedBounds(pouf).max.toArray(),[9.14,.456,-7.948])
+assert.deepEqual(indexedBounds(pouf).min.toArray(),[8.44,.042,-8.743141])
+assert.deepEqual(indexedBounds(pouf).max.toArray(),[9.14,.456,-7.783142])
 
 const profiles=new Set()
 for(const batch of parts){
@@ -535,7 +535,14 @@ for(const batch of parts){
   assert(grainResponse.getY(i)>0)
  }
 }
-assert.deepEqual(profiles,new Set([1,2,3,4,5]))
+assert.deepEqual(profiles,new Set([1,2,3,4,5,6]))
 for(const {finish,ranges} of Object.values(model.catalog)){
  if(finish)assert.equal(finish.uv.length,ranges[0][2]*2)
 }
+
+const story=indexedBounds('HAY | Story Blue pouf')
+assert.deepEqual(story.min.toArray(),[2.167,.006,-6.78])
+assert.deepEqual(story.max.toArray(),[2.657,.406,-6.29])
+const centreZ=id=>indexedBounds(id).getCenter(new T.Vector3()).z
+assert(Math.abs(centreZ(pouf)-centreZ('Lobi | Left cushion'))<1e-5)
+assert(Math.abs(centreZ('HAY | Story Blue pouf')-centreZ('Forti | 180 × 200 mattress'))<1e-5)
