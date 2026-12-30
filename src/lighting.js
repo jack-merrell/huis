@@ -1,3 +1,4 @@
+import {createFlatColour} from './flatColour.js'
 import {finishShader} from './finishes.js'
 import {equipmentLamp,portableLamp} from './twin.js'
 import {plywoodShader} from './plywood.js'
@@ -135,11 +136,20 @@ export function setupLighting(scene,renderer,bearing,redraw){
  }
  const compile=diagramShader(uniforms)
  const plaster=new T.Color(), white=new T.Color()
+ const illustration=createFlatColour()
  const faces=[]
+ const glass=[],covers=[]
  function prepare(parts){
   for(const mesh of parts){
    const flat=mesh.material
-   if(flat.transparent)continue
+   if(flat.transparent){
+    const pane=flat.clone()
+    pane.color.set(0xcadce0)
+    pane.opacity=.32
+    mesh.userData.paperColor=flat.color
+    glass.push({mesh,flat,pane})
+    continue
+   }
    mesh.geometry.computeVertexNormals()
    const lit=new T.MeshLambertMaterial({side:T.DoubleSide,flatShading:true,
     polygonOffset:true,polygonOffsetFactor:flat.polygonOffsetFactor,polygonOffsetUnits:2,
@@ -224,7 +234,6 @@ export function setupLighting(scene,renderer,bearing,redraw){
    const tinted=mesh.geometry.hasAttribute('color')&&!mesh.userData.textile&&!mesh.userData.upholstery&&mesh.userData.group!=='floor'
    if(tinted){
     lit.vertexColors=true
-    mesh.userData.paperColor=flat.color
     if(mesh.userData.ids.includes('Walls | unified shell'))plaster.fromBufferAttribute(mesh.geometry.attributes.color,0)
    }else if(!mesh.userData.upholstery)lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
@@ -248,11 +257,13 @@ export function setupLighting(scene,renderer,bearing,redraw){
    mesh.receiveShadow=true
    mesh.castShadow=mesh.userData.layer!=='lighting'
    const control=switches.get(id==='Cogumelo | base'?'Cogumelo | dome':id)
-   faces.push({mesh,flat,lit,tinted,control})
+   mesh.userData.paperColor=flat.color
+   faces.push({mesh,flat,lit,tinted,control,colors:mesh.geometry.attributes.color})
    // Keep a shadow caster when the ceiling is hidden for inspection.
    if(mesh.userData.group==='roof'){
     const cover=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:T.DoubleSide}))
     cover.castShadow=true
+    covers.push(cover)
     scene.add(cover)
    }
   }
@@ -275,15 +286,18 @@ export function setupLighting(scene,renderer,bearing,redraw){
  function now(){live=true;show(DateTime.now().setZone(zone))}
  $('now').onclick=now
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
- let lastStyle=style.value==='default'?'diagram':style.value
+ const unlit=()=>style.value==='flat'||style.value==='xray'
+ let lastStyle=style.value==='shaded'?'shaded':'diagram'
  let resumeSun=true
- style.value='default'
+ if(style.value!=='flat')style.value='default'
  function syncStyle(){
+  if(unlit())return
   if(style.value!=='default')lastStyle=style.value
   resumeSun=null
   style.value=sunSwitch.checked||lampSwitch.checked?lastStyle:'default'
  }
  style.oninput=()=>{
+  if(unlit()){redraw();return}
   if(style.value==='default'){
    resumeSun=sunSwitch.checked
    sunSwitch.checked=false
@@ -305,7 +319,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
    const t=DateTime.fromISO($('sunDate').value+'T'+hhmm,{zone})
    if(!t.isValid||t.year<1900||t.year>2200)return
    live=false
-   $('sunlight').checked=true
+   if(!unlit())$('sunlight').checked=true
    syncStyle()
    show(t)
   }
@@ -325,15 +339,20 @@ export function setupLighting(scene,renderer,bearing,redraw){
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
-  const daylight=$('sunlight').checked
-  const lamps=style.value!=='default'&&$('lamps').checked&&$('lighting').checked
+  const solid=style.value==='flat'
+  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,{
+   saturation:+$('saturation').value/100,paperMix:+$('paperMix').value/100,
+   contrast:+$('contrast').value/100,artwork:$('artwork').checked
+  })
+  const daylight=solid?$('flatShadows').checked:!unlit()&&$('sunlight').checked
+  const lamps=!unlit()&&style.value!=='default'&&$('lamps').checked&&$('lighting').checked
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
   const equipment=$('equipment').checked
   const key=[daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
   if(key===previous)return
   previous=key
-  const active=daylight||lamps
+  const active=!solid&&(daylight||lamps)
   const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
   scene.background=backdrop?renderSky(backdrop):paperColor
   $('instrument').style.setProperty('--compass',backdrop?.compass??'')
@@ -345,9 +364,18 @@ export function setupLighting(scene,renderer,bearing,redraw){
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
   for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked&&(furnished||!b.portable)&&(equipment||!b.equipment)?b.power*power:0
-  for(const {mesh,flat,lit,tinted,control} of faces){
+  for(const cover of covers)cover.visible=!solid
+  for(const {mesh,flat,pane} of glass)mesh.material=solid?pane:flat
+  for(const face of faces){
+   const {mesh,flat,lit,tinted,control,colors}=face
+   if(mesh.userData.solidFloor)mesh.geometry.setAttribute('color',solid?mesh.userData.solidFloor:colors)
+   if(solid){
+    face.solid??=illustration.material(mesh,lit)
+    mesh.material=face.solid
+    continue
+   }
    if(mesh.userData.facade)mesh.geometry.userData.tintWalls?.(style.value==='shaded'||$('wallTint').checked)
-   if(tinted)lit.color=uniforms.diagramMode.value?flat.color:white
+   if(tinted||mesh.userData.upholstery)lit.color=uniforms.diagramMode.value?flat.color:white
    mesh.material=active?lit:flat
    lit.emissiveIntensity=lamps&&control?.checked?power:0
   }

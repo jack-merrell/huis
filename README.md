@@ -8,7 +8,7 @@ Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole f
 
 **Layers → Furnished** fades loose furniture, artwork and portable lamps together. Fitted equipment and optional designs have separate controls. Reduced motion switches instantly.
 
-**Lighting → Shaded** shows plywood grain and layered edges. For performance, 3D and FPS render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
+**Rendering → Shaded** shows plywood grain and layered edges. For performance, 3D and FPS render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
 
 ## Local development
 
@@ -65,6 +65,7 @@ See the [Shaded lighting roadmap](LIGHTING-TODO.md) for planned Cycles compariso
 | --- | --- |
 | [`src/linework.js`](src/linework.js) | Draws visible edges and tracks the silhouettes of curved furniture as the camera moves. |
 | [`src/occlusion.js`](src/occlusion.js) | Uses scene depth to add soft shading where surfaces meet. |
+| [`src/flatColour.js`](src/flatColour.js) | Applies material colours, paper tint and optional hard shadows. |
 | [`src/lighting.js`](src/lighting.js) | Calculates the sun’s position, connects lamp switches to their light sources and sets up surface materials and shadows. |
 | [`src/diagram.js`](src/diagram.js) | Turns sunlight, lamp light and shadows into the fine dotted shading used in Diagram mode. |
 | [`src/sky.js`](src/sky.js) | Builds the sky gradient from the sun’s elevation and direction. |
@@ -100,17 +101,21 @@ The Blender wall colour approximates RAL 9010 Pure white in sRGB (#F1F0EA). Use 
 
 - [floors.py](blender/floors.py) rebuilds the three pine floors and tiled entrance from the stored room footprints. Boards run towards the windows. The 158–161 mm board widths, staggered joints and 300 mm tile grid are estimates from photos. Finished floor height remains zero.
 - [tid.py](blender/tid.py) applies an opaque beige flatweave to the [IKEA TIDTABELL](https://www.ikea.com/nl/en/p/tidtabell-rug-flatwoven-beige-50561852/) at its existing 2000 × 3000 × 6 mm size.
-- In the viewer, **Layers → Floor joints** toggles the seams. Enable sunlight or lamps and select **Lighting → Shaded** for Blender material colours throughout the apartment. Diagram uses the same geometry in ink and paper.
+- In the viewer, **Layers → Floor joints** toggles the seams. Enable sunlight or lamps and select **Rendering → Shaded** for Blender material colours throughout the apartment. Diagram uses the same geometry in ink and paper.
 
 The remaining Python scripts are historical edits for specific scene revisions. Run them from inside the blender directory on copies of the corresponding scenes. Some require external assets or earlier revisions that are not included. Some measurements are estimates.
 
-## Lighting
+## Rendering
 
-**Lighting → Show light fixtures** mirrors the Layers switch. Enable **Lamps** to restore hidden fixtures and control each of the 16 lights individually. Lighting reset shows the fixtures and returns to the unlit drawing.
+**Rendering → Style** groups Two Tone, Flat Colour, Diagram, Shaded and X-ray. X-ray shows edges through surfaces and can be saved in a view. It resets on reload.
 
-Disable **Linework → Tint interior walls** to match the walls to the paper in Default and Diagram. Shaded keeps its material colours.
+**Flat Colour** uses the Blender material colours with a single tone per floor finish. Start with 75% saturation, 15% paper influence, 90% contrast and a 0.7 px stroke. **Artwork** simplifies the gallery prints to a limited palette. Switch it off for blank frames. **Flat shadows** adds a single 13% ink tint where objects block the sun. The hidden ceiling is excluded here so daylight reaches the cutaway. Choose a daytime hour in Amsterdam to see the effect.
 
-**Default** returns to the flat drawing. Choose **Diagram** or **Shaded** to resume the previous lights, or sunlight on first use. Fine ink dots mark shadows and contours show approximate lamp coverage. Choose **Shaded** for continuous lighting. The drawing stays flat while both light switches are off.
+**Rendering → Show light fixtures** mirrors the Layers switch. Enable **Lamps** to restore hidden fixtures and control each of the 16 lights individually. Rendering reset shows the fixtures and returns to the unlit drawing.
+
+Disable **Linework → Tint interior walls** to match the walls to the paper in Two Tone and Diagram. Shaded keeps its material colours.
+
+**Two Tone** returns to the flat drawing. Choose **Diagram** or **Shaded** to resume the previous lights, or sunlight on first use. Fine ink dots mark shadows and contours show approximate lamp coverage. Choose **Shaded** for continuous lighting. The drawing stays flat while both light switches are off.
 
 [Lighting controls](src/lighting.js) use Amsterdam local time, including daylight saving, and a 164° plan bearing. Now follows the clock. Editing the date or time pauses live updates and enables sunlight. Turn off sunlight and interior lamps to restore the drawing view. The ceiling continues casting shadows in section views. Fixture lights are approximate, with no photometric calibration or indirect light simulation.
 

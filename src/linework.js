@@ -29,15 +29,18 @@ export function createLinework(plane) {
   const hardware = pen([plane])
   const joints = pen()
   function floorFinish(mesh, finishes) {
-    const colors = [], segments = []
+    const colors = [], solid = [], segments = []
     for (const {tones, palette, joints:lines} of finishes) {
+      const mean = [0,1,2].map(i=>palette.reduce((sum,c)=>sum+c[i],0)/palette.length)
       for (const tone of tones) {
+        solid.push(...mean,...mean,...mean)
         const rgb = palette[tone]
         colors.push(...rgb,...rgb,...rgb)
       }
       segments.push(...lines)
     }
     mesh.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    mesh.userData.solidFloor=new T.Float32BufferAttribute(solid,3)
     const marks = strokes(new LineSegmentsGeometry().setPositions(segments),joints)
     mesh.add(marks)
     return marks

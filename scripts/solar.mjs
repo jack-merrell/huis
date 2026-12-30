@@ -26,3 +26,26 @@ for(const altitude of [-18,-12,-6,0,6,18,60,65]){
  assert(Number.isFinite(glow))
 }
 console.log('Sky transitions and overlay contrast passed')
+
+// Exercise the shader shipped in Three's distribution, where comments are stripped.
+import * as T from 'three'
+import {createFlatColour} from '../src/flatColour.js'
+const flat=createFlatColour()
+const mesh=new T.Mesh(new T.BoxGeometry())
+mesh.geometry.setAttribute('color',new T.Float32BufferAttribute([.6,.5,.4],3))
+mesh.userData.upholstery='sofa'
+const source=new T.MeshLambertMaterial({map:new T.Texture()})
+const fabric=flat.material(mesh,source)
+assert.ok(fabric.vertexColors)
+assert.equal(fabric.map,null)
+const shader={...T.ShaderLib.lambert,uniforms:{}}
+fabric.onBeforeCompile(shader)
+assert.match(shader.fragmentShader,/getShadowMask\(\)/)
+assert.doesNotMatch(shader.fragmentShader,/lights_fragment_begin/)
+flat.update(new T.Color(0xffeecc),new T.Color(0x222222),{saturation:0,paperMix:.4,contrast:1,artwork:false})
+assert.equal(shader.uniforms.saturation.value,0)
+assert.equal(shader.uniforms.sheet.value.getHex(),0xffeecc)
+source.defines={PRINT:1}
+const print=flat.material(mesh,source)
+assert.equal(print.map,source.map)
+assert.equal(print.vertexColors,false)

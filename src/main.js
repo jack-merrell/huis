@@ -462,8 +462,12 @@ function applyStyle(){
  ink.setStyle(color,+$('stroke').value,paper)
  dirty=true
 }
-$('appearance').oninput=applyStyle
+$('appearance').oninput=()=>{
+ if($('lightStyle').value==='flat')$('flatStroke').value=$('stroke').value
+ applyStyle()
+}
 $('resetStyle').onclick=()=>{
+ if($('lightStyle').value==='flat')$('flatStroke').value=$('flatStroke').defaultValue
  $('wallTint').checked=$('wallTint').defaultChecked
  for(const id of ['paper','ink','stroke']) $(id).value=$(id).defaultValue
  applyStyle()
@@ -539,7 +543,7 @@ function draw(){
  lights.update(paperColor,separation(),furnished)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  const slicing=!!$('slice').value
- const xray=$('xray').checked
+ const xray=$('lightStyle').value==='xray'
  const shaded=!xray&&$('lightStyle').value==='shaded'
  reflect?.(renderer,camera,shaded&&!room&&!slicing&&!separation()&&!flight&&['iso','fps'].includes(mode),shaded)
  // Leave the stencil cap and its traced border just inside the retained half.
@@ -551,7 +555,7 @@ function draw(){
  try{
   if(xray)return drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
   renderer.render(scene,camera)
-  if(!flight&&mode!=='outside')occlusion(parts,camera,+$('ao').value/100,$('lightStyle').value!=='shaded',$('ink').value)
+  if(!flight&&mode!=='outside'&&$('lightStyle').value!=='flat')occlusion(parts,camera,+$('ao').value/100,$('lightStyle').value!=='shaded',$('ink').value)
  }finally{renderer.clippingPlanes=[]}
 }
 function updateLens(){
@@ -841,14 +845,19 @@ const rows=setupRanges()
 let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
- if(style!==previousStyle){
-  const stroke=$('stroke')
-  if(style==='shaded'||previousStyle==='shaded'||style==='default'){
-   stroke.value=style==='shaded'?0:stroke.defaultValue
-   ink.setStyle($('ink').value,+stroke.value,$('paper').value)
-  }
-  previousStyle=style
+ const flat=style==='flat', wire=style==='xray'
+ $('artControls').hidden=!flat
+ $('dayControls').hidden=wire||flat&&!$('flatShadows').checked
+ $('sunlight').parentElement.hidden=flat
+ $('interiorControls').hidden=wire||flat
+ const stroke=$('stroke')
+ if(flat){
+  stroke.value=$('flatStroke').value
+ }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||previousStyle==='flat'||style==='default')){
+  stroke.value=style==='shaded'?0:stroke.defaultValue
  }
+ if(flat||style!==previousStyle)ink.setStyle($('ink').value,+stroke.value,$('paper').value)
+ previousStyle=style
  $('showFixtures').checked=$('lighting').checked
  $('lampList').hidden=!$('lamps').checked
  $('deskOptions').hidden=!$('bedroomDesk').checked
@@ -871,12 +880,13 @@ function sync(){
  $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
- $('ao').parentElement.hidden=mode==='outside'
+ $('ao').parentElement.hidden=mode==='outside'||flat||wire
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
-const overlays=['xray','dims','names']
-const prefs=['lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
+const overlays=['dims','names']
+const artFields=['saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
+const prefs=[...artFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
@@ -909,7 +919,8 @@ function persist(){
  write('remember',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
- if(settings.lightStyle==='shaded')settings.stroke=$('stroke').defaultValue
+ if(['shaded','flat'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
+ if(settings.lightStyle==='xray')settings.lightStyle='default'
  write('preferences',get('remember')?settings:{})
 }
 function updateGrid(){
@@ -1096,7 +1107,7 @@ $('fit').onclick=()=>{
 }
 $('resetLayers').onclick=()=>{
  setDoors('open')
- restore(['xray','joints','furniture','lighting','equipment'],initial)
+ restore(['joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||mode==='outside'
  updateLayers()
  persist()
@@ -1153,7 +1164,7 @@ const balconyBearing=164
 $('latitude').textContent=site.latitude.toFixed(5)+'°'
 $('longitude').textContent=site.longitude.toFixed(5)+'°'
 const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true})
-$('resetLighting').onclick=()=>{lights.reset();updateLayers();persist()}
+$('resetLighting').onclick=()=>{restore(artFields,initial);lights.reset();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})
@@ -1254,6 +1265,7 @@ function walk(dt){
 }
 const bookmarks=read('views',[])
 for(const view of bookmarks){
+ if(view.fields.xray)view.fields.lightStyle='xray'
  if(view.fields.isolate==='Balcony bedroom')view.fields.isolate='Master bedroom'
  if(view.mode==='photo'){
   view.mode='fps'
@@ -1261,7 +1273,7 @@ for(const view of bookmarks){
   view.fields.eye=view.fields.tripod??Math.round(view.position[1]*1000)
  }else if(view.mode==='fps')view.fields.verticals??=false
 }
-const fields=[...designFields,...overlays,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','verticals','shift','furniture']
+const fields=['lightStyle',...artFields,...designFields,...overlays,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','verticals','shift','furniture']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
@@ -1273,6 +1285,7 @@ function showViews(){
    resetDesign()
    restore(overlays,initial)
    restore(fields,v.fields)
+   if(v.fields.lightStyle)$('lightStyle').oninput()
    camera.position.fromArray(v.position)
    camera.zoom=v.zoom
    if(inside())camera.quaternion.fromArray(v.orientation)
