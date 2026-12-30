@@ -287,6 +287,7 @@ const {paneGeometry}=await import('../src/mirrors.js')
 for(const [id,side,x,width,height] of [
  ['HOVET | mirror',-1,10.1355,.756,1.936],
  ['Vanity | mirror',1,2.888,.678,.902],
+ ['K12  Stainless splashback',-1,10.18,.745,.665],
  ['PS mirror',1,5.202,.19065,.26036]
 ]){
  const pane=paneGeometry(model,id,side)
@@ -375,6 +376,20 @@ function boundsOf(id,axis){
  const coords=model[key].slice(3*start,3*(start+count)).filter((_,i)=>i%3===axis)
  return [Math.min(...coords),Math.max(...coords)]
 }
+assert(!model.catalog['PS stone shelf'])
+for(const prefix of ['K05  Burner','K05  Knob','Wine | Bottle']){
+ const objects=Object.keys(model.catalog).filter(id=>id.startsWith(prefix))
+ assert.equal(objects.length,5,prefix)
+ for(const id of objects){
+  if(prefix==='Wine | Bottle'){
+   // Bottle neck faces away from the east wall (decreasing Blender X).
+   assert(boundsOf(id.replace('Bottle','Foil'),0)[0]<boundsOf(id,0)[0])
+  }else assert.equal(parts.find(p=>p.ids.includes(id)).layer,'equipment')
+ }
+}
+assert.equal(boundsOf('K05  Gas hob',1)[0],boundsOf('K02  Hob counter',1)[1])
+assert.equal(boundsOf('Wine | Upright',1)[0],boundsOf('K03  Plywood breakfast top',1)[1])
+assert.equal(model.catalog['OMAR | Post'].layer,'furniture')
 const top='Desk | Worktop'
 assert.deepEqual(boundsOf(top,0),[0,1.36695])
 assert.deepEqual(boundsOf(top,1),[boundsOf('Study window | sill',1)[1],.877])

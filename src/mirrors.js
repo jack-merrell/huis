@@ -1,7 +1,7 @@
 import {windowBanks,faceWindow} from './windows.js'
 import * as T from 'three'
 
-// The three panes are vertical, parallel to the YZ plane. Preserve the exact
+// The reflective surfaces are vertical, parallel to the YZ plane. Preserve the exact
 // exported front triangles, including the asymmetric outline of the WC glass.
 export function paneGeometry(model,id,side){
  const [key,start,count]=model.catalog[id].ranges[0]
@@ -27,10 +27,12 @@ export function setupMirrors(scene,model,parts,cut){
  // Bound memory and extra scene renders on mobile.
  const targets=[0,1].map(()=>new T.WebGLRenderTarget(128,128))
  const walls=parts.filter(p=>p.userData.ids.includes('Walls | unified shell'))
- for(const [id,side] of [['HOVET | mirror',-1],['Vanity | mirror',1],['PS mirror',1]]){
+ for(const [id,side] of [['HOVET | mirror',-1],['Vanity | mirror',1],['PS mirror',1],['K12  Stainless splashback',-1]]){
   const geometry=paneGeometry(model,id,side)
   const center=geometry.boundingBox.getCenter(new T.Vector3())
+  const brushed=id==='K12  Stainless splashback'
   const material=new T.ShaderMaterial({
+   defines:brushed?{BRUSHED:1}:{},
    side:T.DoubleSide,
    uniforms:{reflection:{value:null},projection:{value:new T.Matrix4()}},
    vertexShader:`
@@ -45,8 +47,13 @@ export function setupMirrors(scene,model,parts,cut){
     varying vec4 projected;
     void main(){
       vec2 uv=projected.xy/projected.w*.5+.5;
+      #ifdef BRUSHED
+      vec3 blurred=texture2D(reflection,uv,4.).rgb;
+      gl_FragColor=vec4(blurred,0.36);
+      #else
       vec3 reflected=texture2D(reflection,uv).rgb;
       gl_FragColor=vec4(mix(reflected,vec3(.64,.69,.72),.065),1.);
+      #endif
       #include <colorspace_fragment>
     }`
   })
@@ -56,6 +63,12 @@ export function setupMirrors(scene,model,parts,cut){
   scene.add(mesh)
   const normal=new T.Vector3(side,0,0)
   const target=new T.WebGLRenderTarget(128,128,{samples:2,stencilBuffer:true})
+  if(brushed){
+   material.transparent=true
+   material.depthWrite=false
+   target.texture.generateMipmaps=true
+   target.texture.minFilter=T.LinearMipmapLinearFilter
+  }
   material.uniforms.reflection.value=target.texture
   panes.push({mesh,normal,center,target,host:parts.find(p=>p.userData.ids.includes(id))})
  }
