@@ -185,7 +185,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
     lit.map=lit.bumpMap=yarn
     lit.bumpScale=.0003
    }
-   if(mesh.userData.ids[0]==='HAY | Story Blue pouf')lit.flatShading=false
+   if(mesh.userData.ids[0].startsWith('Dvu |')||mesh.userData.ids[0]==='HAY | Story Blue pouf')lit.flatShading=false
    if(mesh.userData.corduroy){
     lit.flatShading=false
     const pos=mesh.geometry.attributes.position

@@ -37,7 +37,7 @@ export function batches(model){
    const groups=byKey[key]??={}
    const door=/^D0[2-8] .*\| (open leaf|glazed leaf|door glass|stile|handle stem|lever)/.test(id)?id.slice(0,3):null
    const glazing=key==='wall12'||key==='fixed12'
-   const separate=equipmentLamp(id)||id==='HAY | Story Blue pouf'||id.startsWith('Picture | ')||id==='PS lamp | diffuser'||id==='DEJSA | Opal shade'||id==='Gallery | lettering 65B'||/^(Cogumelo \| (base|dome)|(Kitchen|Wardrobe|WC|Bathroom|Hall [1-3]) downlight \| lens|Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
+   const separate=id.startsWith('Dvu |')||equipmentLamp(id)||id==='HAY | Story Blue pouf'||id.startsWith('Picture | ')||id==='PS lamp | diffuser'||id==='DEJSA | Opal shade'||id==='Gallery | lettering 65B'||/^(Cogumelo \| (base|dome)|(Kitchen|Wardrobe|WC|Bathroom|Hall [1-3]) downlight \| lens|Compass 260 \| (cord|bulb|Pompeian red|canopy)|Opal bulb|GULLSUDARE \| paper( small)?|Corner \| gradient diffuser|VARMBLIXT \| orange ring)$/.test(id)
    const handle=/^(D0[1-8] |CV access ).*\| (lever|handle stem)(\.\d+)?$/.test(id)
    // Split by exploded level before merging surfaces that share a material.
    const floorPart=tileDetail||layer==='architecture'&&key.startsWith('fixed')&&
