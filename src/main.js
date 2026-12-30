@@ -106,7 +106,7 @@ function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batc
  geometry.setIndex(indices)
  geometry.setAttribute("color",new T.BufferAttribute(batch.colors,3))
  mapFinishes(geometry,model,batch)
- const addContour=furnitureContours(geometry,ink.border.material,seams)
+ const addContour=furnitureContours(geometry,ink.border.material,batch.upholstery?seams:undefined)
  // Keep shared vertices for contour detection, then split UV seams for rendering.
  const renderGeometry=cornerUV?geometry.toNonIndexed():geometry
  if(cornerUV)renderGeometry.setAttribute('uv',new T.Float32BufferAttribute(cornerUV,2))
@@ -116,6 +116,7 @@ function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batc
   if(mask)piece.userData.perforations=mask
   piece.position.fromArray(center)
   piece.userData.layer=batch.layer
+  piece.userData.upholstery=batch.upholstery
   piece.userData.portable=batch.portable
   piece.userData.corduroy=batch.corduroy
   piece.userData.ids=batch.key==='doon'?[batch.ids[centers.indexOf(center)]]:batch.ids

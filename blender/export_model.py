@@ -99,6 +99,8 @@ def record(obj,key,start,count,slots=None):
         if any(finishes):
             entry.setdefault('detail',{})[key]=finishes
         entry.setdefault('tints',{})[key]=runs
+    if key=='lobi' and obj.active_material.name.startswith('14 / Lobi'):
+        entry['upholstery']='clay-grey-melange.png'
     if obj.name.startswith('TESAMMANS |'):
         entry['textile'] = 'tesammans.png'
         ink=obj.data.attributes['ink'].data

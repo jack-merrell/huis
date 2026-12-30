@@ -64,7 +64,7 @@ export const lampNames={
  'Hall 3 downlight | lens':'Hall 3'
 }
 // A small repeating weave with mipmaps keeps the yarn from shimmering at plan scale.
-function flatweave(geometry, tint, upholstery=false){
+function flatweave(geometry, tint){
  const size=256
  const pixels=new Uint8Array(size*size*4)
  let seed=50561852
@@ -89,9 +89,7 @@ function flatweave(geometry, tint, upholstery=false){
  tex.needsUpdate=true
  const uv=[],pos=geometry.getAttribute('position')
  for(let i=0;i<pos.count;i++){
-  // Oblique projection carries the weave over the upright backs and arms.
-  const rise=upholstery?pos.getY(i)*.707:0
-  uv.push((pos.getX(i)+rise)*2,(pos.getZ(i)-rise)*2)
+  uv.push(pos.getX(i)*2,pos.getZ(i)*2)
  }
  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  return tex
@@ -171,10 +169,21 @@ export function setupLighting(scene,renderer,bearing,redraw){
    }
    // The drawing keeps the paper colour. Shaded uses linear Blender tints.
    if(mesh.userData.group==='floor')lit.vertexColors=true
-   if(mesh.userData.ids.some(id=>id.startsWith('Lobi | '))){
+   if(mesh.userData.upholstery){
+    // Project the 160 mm repeat over seats and upright faces without UV seams.
+    const pos=mesh.geometry.attributes.position,uv=[]
+    for(let i=0;i<pos.count;i++){
+     const rise=pos.getY(i)*Math.SQRT1_2
+     uv.push((pos.getX(i)+rise)/.16,(pos.getZ(i)-rise)/.16)
+    }
+    mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    const yarn=new T.TextureLoader().load('./'+mesh.userData.upholstery,redraw)
+    yarn.colorSpace=T.SRGBColorSpace
+    yarn.wrapS=yarn.wrapT=T.RepeatWrapping
+    yarn.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
     lit.flatShading=false
-    lit.bumpMap=flatweave(mesh.geometry,[.75,.75,.75],true)
-    lit.bumpScale=.0005
+    lit.map=lit.bumpMap=yarn
+    lit.bumpScale=.0003
    }
    if(mesh.userData.ids[0]==='HAY | Story Blue pouf')lit.flatShading=false
    if(mesh.userData.corduroy){
@@ -212,12 +221,12 @@ export function setupLighting(scene,renderer,bearing,redraw){
     lit.map.colorSpace=T.SRGBColorSpace
     lit.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
    }
-   const tinted=mesh.geometry.hasAttribute('color')&&!mesh.userData.textile&&mesh.userData.group!=='floor'
+   const tinted=mesh.geometry.hasAttribute('color')&&!mesh.userData.textile&&!mesh.userData.upholstery&&mesh.userData.group!=='floor'
    if(tinted){
     lit.vertexColors=true
     mesh.userData.paperColor=flat.color
     if(mesh.userData.ids.includes('Walls | unified shell'))plaster.fromBufferAttribute(mesh.geometry.attributes.color,0)
-   }else lit.color=flat.color
+   }else if(!mesh.userData.upholstery)lit.color=flat.color
    const fixture=fixtures[mesh.userData.ids[0]]
    if(fixture)lit.emissive.set(fixture[3])
    const id=mesh.userData.ids[0]

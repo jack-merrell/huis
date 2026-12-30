@@ -586,6 +586,11 @@ for(const [id,[,,close]] of Object.entries(hinges)){
 }
 
 const pouf='Ottoman | matching cushion'
+const clay=parts.find(p=>p.upholstery==='clay-grey-melange.png')
+assert.equal(clay.ids.length,9)
+assert(clay.ids.includes(pouf))
+assert(clay.ids.every(id=>id===pouf||model.catalog[id].source==='Lobi | upholstery'))
+assert.equal(readFileSync('public/'+clay.upholstery).readUInt32BE(0),0x89504e47)
 const [[poufGroup,,poufCount]]=model.catalog[pouf].ranges
 assert.equal(poufGroup,'lobi')
 assert(poufCount>0&&poufCount<=3072)

@@ -44,8 +44,9 @@ export function batches(model){
     /^(Structural slab|Kitchen \| Keuken|Bath \| Badkamer|Store \| Berging|WC & services \| floor|Balcony \| Balkon|D0. .*threshold|CV access .*threshold|Gallery )/.test(id)
    const individual=separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile
    const corduroy=/^Bumbba \| (Base|Seat|Back cushion|Arm cushion)/.test(id)
-   const label=corduroy?'corduroy':floorPart?(id==='WC & services | floor'?id:'floorPart '+layer):individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer
-   const group=groups[label]??={key,layer,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
+   const upholstery=model.catalog[id].upholstery
+   const label=upholstery||(corduroy?'corduroy':floorPart?(id==='WC & services | floor'?id:'floorPart '+layer):individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer)
+   const group=groups[label]??={key,layer,upholstery,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }
