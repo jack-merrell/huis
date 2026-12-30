@@ -463,11 +463,12 @@ function applyStyle(){
  dirty=true
 }
 $('appearance').oninput=()=>{
+ if($('lightStyle').value==='tonal')$('toneStroke').value=$('stroke').value
  if($('lightStyle').value==='flat')$('flatStroke').value=$('stroke').value
  applyStyle()
 }
 $('resetStyle').onclick=()=>{
- if($('lightStyle').value==='flat')$('flatStroke').value=$('flatStroke').defaultValue
+ for(const id of ['toneStroke','flatStroke'])$(id).value=$(id).defaultValue
  $('wallTint').checked=$('wallTint').defaultChecked
  for(const id of ['paper','ink','stroke']) $(id).value=$(id).defaultValue
  applyStyle()
@@ -555,7 +556,10 @@ function draw(){
  try{
   if(xray)return drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
   renderer.render(scene,camera)
-  if(!flight&&mode!=='outside'&&$('lightStyle').value!=='flat')occlusion(parts,camera,+$('ao').value/100,$('lightStyle').value!=='shaded',$('ink').value)
+  if(!flight&&mode!=='outside'&&$('lightStyle').value!=='flat'){
+   const tonal=$('lightStyle').value==='tonal'
+   occlusion(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
+  }
  }finally{renderer.clippingPlanes=[]}
 }
 function updateLens(){
@@ -845,21 +849,25 @@ const rows=setupRanges()
 let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
- const flat=style==='flat', wire=style==='xray'
+ const flat=style==='flat', wire=style==='xray', tonal=style==='tonal'
+ $('toneControls').hidden=!tonal
+ $('toneAO').parentElement.hidden=mode==='outside'
+ $('toneLampRow').hidden=!tonal
+ $('lamps').parentElement.hidden=tonal
  $('artControls').hidden=!flat
- $('dayControls').hidden=wire||flat&&!$('flatShadows').checked
- $('sunlight').parentElement.hidden=flat
+ $('dayControls').hidden=wire||tonal&&$('toneLight').value!=='sun'||flat&&!$('flatShadows').checked
+ $('sunlight').parentElement.hidden=flat||tonal
  $('interiorControls').hidden=wire||flat
  const stroke=$('stroke')
- if(flat){
-  stroke.value=$('flatStroke').value
- }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||previousStyle==='flat'||style==='default')){
+ if(flat||tonal){
+  stroke.value=$(tonal?'toneStroke':'flatStroke').value
+ }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||previousStyle==='flat'||previousStyle==='tonal'||style==='default')){
   stroke.value=style==='shaded'?0:stroke.defaultValue
  }
- if(flat||style!==previousStyle)ink.setStyle($('ink').value,+stroke.value,$('paper').value)
+ if(flat||tonal||style!==previousStyle)ink.setStyle($('ink').value,+stroke.value,$('paper').value)
  previousStyle=style
  $('showFixtures').checked=$('lighting').checked
- $('lampList').hidden=!$('lamps').checked
+ $('lampList').hidden=!$(tonal?'toneLamps':'lamps').checked
  $('deskOptions').hidden=!$('bedroomDesk').checked
  $('bookOptions').hidden=!$('bookshelf').checked
  $('worktopOptions').hidden=!$('kitchenWorktop').checked
@@ -880,12 +888,13 @@ function sync(){
  $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
- $('ao').parentElement.hidden=mode==='outside'||flat||wire
+ $('ao').parentElement.hidden=mode==='outside'||flat||wire||tonal
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
 const overlays=['dims','names']
-const artFields=['saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
+const artFields=['toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
+ 'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const prefs=[...artFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
@@ -919,7 +928,7 @@ function persist(){
  write('remember',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
- if(['shaded','flat'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
+ if(['shaded','flat','tonal'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
  if(settings.lightStyle==='xray')settings.lightStyle='default'
  write('preferences',get('remember')?settings:{})
 }

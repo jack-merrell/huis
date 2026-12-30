@@ -95,7 +95,17 @@
 </details>
 <details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
 <div class="groupBody">
-<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="flat">Flat Colour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
+<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
+<div id="toneControls" hidden>
+<label>Lighting<select id="toneLight"><option value="studio">Studio</option><option value="sun">Amsterdam sun</option></select></label>
+<label>Tonal steps<select id="toneSteps"><option value="0">Continuous</option><option value="8">8 tones</option><option value="5">5 tones</option><option value="3">3 tones</option></select></label>
+<div data-range="toneDepth Tonal_depth 0 100 1 55 %"></div>
+<div data-range="toneContrast Contrast 0 200 1 100 %"></div>
+<div data-range="toneShadow Shadow_strength 0 100 1 35 %"></div>
+<div data-range="toneAO Occlusion 0 100 1 20 %"></div>
+<div data-range="toneStroke Stroke 0 2 0.05 0.40 px"></div>
+<label>Artwork<input type="checkbox" id="toneArt" checked autocomplete="off"></label>
+</div>
 <div id="artControls" hidden>
 <div data-range="saturation Saturation 0 150 1 75 %"></div>
 <div data-range="paperMix Paper_influence 0 100 1 15 %"></div>
@@ -116,6 +126,7 @@
 <div id="interiorControls">
 <div class="subhead">Interior</div>
 <label>Show light fixtures<input type="checkbox" id="showFixtures" checked autocomplete="off"></label>
+<label id="toneLampRow" hidden>Lamps<input type="checkbox" id="toneLamps" autocomplete="off"></label>
 <label>Lamps<input type="checkbox" id="lamps" checked autocomplete="off"></label>
 <div data-range="power Lamp_level 0 200 5 100 %"></div>
 <div id="lampList" hidden></div>

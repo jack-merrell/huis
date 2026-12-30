@@ -107,7 +107,11 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 ## Rendering
 
-**Rendering → Style** groups Two Tone, Flat Colour, Diagram, Shaded and X-ray. X-ray shows edges through surfaces and can be saved in a view. It resets on reload.
+**Rendering → Style** groups Two Tone, Tonal, Flat Colour, Diagram, Shaded and X-ray. X-ray shows edges through surfaces and can be saved in a view. It resets on reload.
+
+**Tonal** shades the apartment between the Paper and Ink colours in Linework. Try ink `#2346A0` on paper `#F1F0EA` for Delft blue. Studio keeps the light fixed at any hour and lets it pass through the ceiling. Amsterdam sun follows the daylight controls and stops casting shadows at night. Lamps lighten surfaces towards the paper colour.
+
+Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlusion, glass and strokes overlay the fills. Set stroke and occlusion to zero for a cleaner silhouette. Tonal starts at 55% depth, 100% contrast, 35% shadow strength, 20% occlusion and a 0.4 px stroke. Artwork turns the monochrome prints on or off.
 
 **Flat Colour** uses the Blender material colours with a single tone per floor finish. Start with 75% saturation, 15% paper influence, 90% contrast and a 0.7 px stroke. **Artwork** simplifies the gallery prints to a limited palette. Switch it off for blank frames. **Flat shadows** adds a single 13% ink tint where objects block the sun. The hidden ceiling is excluded here so daylight reaches the cutaway. Choose a daytime hour in Amsterdam to see the effect.
 

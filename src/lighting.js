@@ -1,3 +1,4 @@
+import {createTonal} from './tonal.js'
 import {createFlatColour} from './flatColour.js'
 import {finishShader} from './finishes.js'
 import {equipmentLamp,portableLamp} from './twin.js'
@@ -138,6 +139,8 @@ export function setupLighting(scene,renderer,bearing,redraw){
  const plaster=new T.Color(), white=new T.Color()
  const illustration=createFlatColour()
  const faces=[]
+ const tones=createTonal()
+ const studioDirection=new T.Vector3(-.72,1,.43).normalize()
  const glass=[],covers=[]
  function prepare(parts){
   for(const mesh of parts){
@@ -147,7 +150,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
     pane.color.set(0xcadce0)
     pane.opacity=.32
     mesh.userData.paperColor=flat.color
-    glass.push({mesh,flat,pane})
+    glass.push({mesh,flat,pane,wash:pane.clone()})
     continue
    }
    mesh.geometry.computeVertexNormals()
@@ -279,17 +282,16 @@ export function setupLighting(scene,renderer,bearing,redraw){
   $('minutes').style.setProperty('--fill',100*$('minutes').value/1439+'%')
   $('now').setAttribute('aria-pressed',String(live))
   $('solar').textContent=solar.altitude>0?'AZ '+Math.round(solar.heading)+'°  ALT '+Math.round(solar.altitude)+'°':'Below horizon'
-  sun.position.copy(sun.target.position).addScaledVector(solar.direction,18)
   previous=null
   redraw()
  }
  function now(){live=true;show(DateTime.now().setZone(zone))}
  $('now').onclick=now
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
- const unlit=()=>style.value==='flat'||style.value==='xray'
+ const unlit=()=>style.value==='flat'||style.value==='tonal'||style.value==='xray'
  let lastStyle=style.value==='shaded'?'shaded':'diagram'
  let resumeSun=true
- if(style.value!=='flat')style.value='default'
+ if(!['flat','tonal'].includes(style.value))style.value='default'
  function syncStyle(){
   if(unlit())return
   if(style.value!=='default')lastStyle=style.value
@@ -329,6 +331,8 @@ export function setupLighting(scene,renderer,bearing,redraw){
   $('lighting').checked=true
   $('lighting').dispatchEvent(new Event('change',{bubbles:true}))
  }
+ $('toneLamps').onchange=()=>{if($('toneLamps').checked)showFixtures()}
+ $('lighting').addEventListener('change',()=>{if(!$('lighting').checked)$('toneLamps').checked=false})
  lampSwitch.onchange=()=>{if(lampSwitch.checked)showFixtures()}
  $('lampList').oninput=()=>{previous=null;redraw()}
  $('lighting').addEventListener('change',()=>{if(!$('lighting').checked&&lampSwitch.checked){lampSwitch.checked=false;syncStyle()}})
@@ -344,31 +348,49 @@ export function setupLighting(scene,renderer,bearing,redraw){
    saturation:+$('saturation').value/100,paperMix:+$('paperMix').value/100,
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })
-  const daylight=solid?$('flatShadows').checked:!unlit()&&$('sunlight').checked
-  const lamps=!unlit()&&style.value!=='default'&&$('lamps').checked&&$('lighting').checked
+  const tonal=style.value==='tonal'
+  const studio=tonal&&$('toneLight').value==='studio'
+  const daylight=tonal|| (solid?$('flatShadows').checked:!unlit()&&$('sunlight').checked)
+  const lamps=$('lighting').checked&&(tonal?$('toneLamps').checked:!unlit()&&style.value!=='default'&&$('lamps').checked)
+  if(tonal){
+   const ink=uniforms.diagramInk.value
+   tones.update(paperColor,ink,{
+    depthInk:+$('toneDepth').value/100,toneContrast:+$('toneContrast').value/100,
+    shade:+$('toneShadow').value/100,stepsInk:+$('toneSteps').value,
+    prints:$('toneArt').checked,lampFill:lamps
+   })
+   for(const {wash} of glass)wash.color.copy(paperColor).lerp(ink,.3)
+  }
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
   const equipment=$('equipment').checked
-  const key=[daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
+  const key=[studio,daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
   if(key===previous)return
   previous=key
-  const active=!solid&&(daylight||lamps)
+  const active=!tonal&&!solid&&(daylight||lamps)
   const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
   scene.background=backdrop?renderSky(backdrop):paperColor
   $('instrument').style.setProperty('--compass',backdrop?.compass??'')
   $('stage').querySelector('.scale').style.setProperty('--scale-ink',backdrop?.scale??'')
-  const elevation=daylight?solar.altitude:-90
+  sun.position.copy(sun.target.position).addScaledVector(studio?studioDirection:solar.direction,18)
+  const elevation=studio?50:daylight?solar.altitude:-90
   const high=T.MathUtils.smoothstep(elevation,-6,18)
   sky.intensity=active ? .29+high*1.55 : 0
   sun.intensity=4*T.MathUtils.smoothstep(elevation,0,14)
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
   for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked&&(furnished||!b.portable)&&(equipment||!b.equipment)?b.power*power:0
-  for(const cover of covers)cover.visible=!solid
-  for(const {mesh,flat,pane} of glass)mesh.material=solid?pane:flat
+  for(const cover of covers)cover.visible=!solid&&!tonal
+  for(const {mesh,flat,pane,wash} of glass)mesh.material=tonal?wash:solid?pane:flat
   for(const face of faces){
    const {mesh,flat,lit,tinted,control,colors}=face
+   if(mesh.userData.group==='roof')mesh.castShadow=!studio
    if(mesh.userData.solidFloor)mesh.geometry.setAttribute('color',solid?mesh.userData.solidFloor:colors)
+   if(tonal){
+    face.tonal??=tones.material(lit)
+    mesh.material=face.tonal
+    continue
+   }
    if(solid){
     face.solid??=illustration.material(mesh,lit)
     mesh.material=face.solid

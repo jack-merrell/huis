@@ -49,3 +49,23 @@ source.defines={PRINT:1}
 const print=flat.material(mesh,source)
 assert.equal(print.map,source.map)
 assert.equal(print.vertexColors,false)
+
+import {createTonal} from '../src/tonal.js'
+const tones=createTonal()
+const tonalShader={...T.ShaderLib.lambert,uniforms:{}}
+const tonalPrint=tones.material(source)
+assert.equal(tonalPrint.map,source.map)
+tonalPrint.onBeforeCompile(tonalShader)
+assert.match(tonalShader.fragmentShader,/getShadowMask\(\)/)
+assert.match(tonalShader.fragmentShader,/getPointLightInfo/)
+assert.doesNotMatch(tonalShader.fragmentShader,/lights_fragment_begin/)
+delete source.defines.PRINT
+const sculpture=tones.material(source)
+assert.equal(sculpture.map,null)
+assert.equal(sculpture.vertexColors,false)
+const paper=new T.Color(0xf1f0ea),blue=new T.Color(0x2346a0)
+tones.update(paper,blue,{stepsInk:5,depthInk:.7})
+assert.equal(tonalShader.uniforms.stepsInk.value,5)
+assert.equal(tonalShader.uniforms.depthInk.value,.7)
+assert.ok(tonalShader.uniforms.pigment.value.equals(blue))
+assert.ok(tonalShader.uniforms.sheet.value.equals(paper))

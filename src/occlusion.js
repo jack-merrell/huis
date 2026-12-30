@@ -88,7 +88,7 @@ export function createOcclusion(renderer,plane){
   uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse)
   uniforms.strength.value=strength
   uniforms.dots.value=dots
-  uniforms.ink.value.set(dots?color:0x000000)
+  uniforms.ink.value.set(color)
   uniforms.ratio.value=renderer.getPixelRatio()
   const clear=renderer.autoClear
   try{
