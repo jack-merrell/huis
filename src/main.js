@@ -907,6 +907,7 @@ function updateGrid(){
  const step=+$('grid').value
  if(!grid){
   // Sample an aligned floor lattice analytically, without allocating points at every intersection.
+  // Let the GPU clip the plane. Clamping its distant vertices distorts interpolated depth.
   const material=new T.ShaderMaterial({
    uniforms:{spacing:{value:1},dots:{value:false},zoom:{value:1},ratio:{value:stillRatio}},
    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
@@ -916,7 +917,6 @@ function updateGrid(){
      vec4 p=modelMatrix*vec4(position,1.);
      world=p.xz;
      gl_Position=projectionMatrix*viewMatrix*p;
-     gl_Position.z=clamp(gl_Position.z,-.99999,.99999);
     }`,
    fragmentShader:`
     varying vec2 world;
