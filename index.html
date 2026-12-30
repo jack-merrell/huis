@@ -24,17 +24,19 @@
 <aside id="controls" aria-label="Viewer controls">
 <header><span>Controls</span><button id="hidePanel" title="Collapse controls" aria-label="Collapse controls">−</button></header>
 <div id="groups">
-<details open id="camera"><summary>Camera<button class="localReset" type="button" id="fit" title="Reset camera" aria-label="Reset camera">↺</button></summary>
+<details open id="camera"><summary>View<button class="localReset" type="button" id="fit" title="Reset view" aria-label="Reset view">↺</button></summary>
 <div class="groupBody">
-<nav aria-label="Camera views"><button data-view="iso">3D</button><button data-view="plan">Plan</button><button data-view="fps">FPS</button><button data-view="outside">Outside</button></nav>
+<nav aria-label="Camera views"><button data-view="iso">3D</button><button data-view="plan">Plan</button><button data-view="fps">Walk</button><button data-view="outside">Outside</button></nav>
 <div class="pair"><button id="minus" aria-label="Zoom out">Zoom −</button><button id="plus" aria-label="Zoom in">Zoom +</button><button id="snap" title="Snap to diagonal (S)">Snap 45°</button></div>
-<label>Isolate room<select id="isolate" autocomplete="off"><option value="">Whole flat</option></select></label>
-<label>Elevation<select id="elevation"><option value="iso">None</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option></select></label>
+<label>Room<select id="isolate" autocomplete="off"><option value="">Whole flat</option></select></label>
+<label>Elevation<select id="elevation"><option value="iso">Off</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option></select></label>
 <div data-range="elevationCut Cut_depth 0 100 0.1 0 %"></div>
 <div id="orbit">
 <label>Auto-rotate<input id="spin" type="checkbox" autocomplete="off"></label>
-<label>Reverse direction<input type="checkbox" id="reverse" autocomplete="off"></label>
+<div id="rotationOptions" hidden>
+<label>Reverse rotation<input type="checkbox" id="reverse" autocomplete="off"></label>
 <div data-range="speed Speed 0.25 2 0.25 1 ×"></div>
+</div>
 </div>
 <div id="walk" hidden>
 <div id="walkEye" data-range="eye Eye_height 800 2000 10 1650 mm"></div>
@@ -49,69 +51,7 @@
 <div class="pair"><button id="capture">Save photo · PNG</button></div>
 <small id="hint">WASD / arrows · Drag to look</small>
 </div>
-<div id="anglesRead">AZ <output id="az"></output> EL <output id="el"></output></div>
-</div>
-</details>
-<details id="section" open><summary>Section<button class="localReset" type="button" id="reset" title="Reset section" aria-label="Reset section">↺</button></summary>
-<div class="groupBody">
-<div data-range="explode Explode 0 100 1 0 %"></div>
-<label id="cutRow">Auto cut<input id="follow" type="checkbox" checked autocomplete="off"></label>
-<label>Section cut<select id="slice"><option value="">Off</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option></select></label>
-<div data-range="depth Depth 0 100 0.1 50 %"></div>
-<div data-range="height Height 0 2430 1 2430 mm"></div>
-<div data-range="tilt Tilt 0 90 1 0 °"></div>
-<div data-range="bearing Direction 0 359 1 0 °"></div>
-
-</div>
-</details>
-
-<details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
-<div class="groupBody">
-<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
-<section id="appearance">
-<div class="subhead">Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></div>
-<label>Paper<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>
-<label>Tint interior walls<input type="checkbox" id="wallTint" autocomplete="off"></label>
-<label>Ink<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#252943"></span></label>
-<div data-range="toneStroke Stroke 0 2 0.05 0.40 px"></div>
-<div data-range="flatStroke Stroke 0 2 0.05 0.70 px"></div>
-<div data-range="stroke Stroke 0 2 0.05 0.50 px"></div>
-</section>
-<div id="toneControls" hidden>
-<div class="subhead">Tonal</div>
-<label>Lighting<select id="toneLight"><option value="studio">Studio</option><option value="sun">Amsterdam sun</option></select></label>
-<label>Tonal steps<select id="toneSteps"><option value="0">Continuous</option><option value="8">8 tones</option><option value="5">5 tones</option><option value="3">3 tones</option></select></label>
-<div data-range="toneDepth Tonal_depth 0 100 1 55 %"></div>
-<div data-range="toneContrast Contrast 0 200 1 100 %"></div>
-<div data-range="toneShadow Shadow_strength 0 100 1 35 %"></div>
-<div data-range="toneAO Occlusion 0 100 1 20 %"></div>
-<label>Artwork<input type="checkbox" id="toneArt" checked autocomplete="off"></label>
-</div>
-<div id="artControls" hidden>
-<div class="subhead">Flat Colour</div>
-<div data-range="saturation Saturation 0 150 1 75 %"></div>
-<div data-range="paperMix Paper_influence 0 100 1 15 %"></div>
-<div data-range="contrast Contrast 0 150 1 90 %"></div>
-<label>Artwork<input type="checkbox" id="artwork" checked autocomplete="off"></label>
-<label>Flat shadows<input type="checkbox" id="flatShadows" autocomplete="off"></label>
-</div>
-<div title="Ambient occlusion · contact shadows" data-range="ao Occlusion 0 100 1 0 %"></div>
-<div id="dayControls">
-<div class="subhead">Daylight</div>
-<label>Sunlight<input type="checkbox" id="sunlight" autocomplete="off"></label>
-<label>Date<input type="date" id="sunDate" min="1900-01-01" max="2200-12-31"></label>
-<label>Amsterdam<input type="time" id="sunTime"></label>
-<div class="timeTrack"><input type="range" aria-label="Time of day" min="0" max="1439" id="minutes"></div>
-<div class="row"><output id="solar"></output><button id="now">Now ↺</button></div>
-</div>
-<div id="interiorControls">
-<div class="subhead">Interior</div>
-<label>Show light fixtures<input type="checkbox" id="showFixtures" checked autocomplete="off"></label>
-<label id="toneLampRow" hidden>Lamps<input type="checkbox" id="toneLamps" autocomplete="off"></label>
-<label>Lamps<input type="checkbox" id="lamps" checked autocomplete="off"></label>
-<div data-range="power Lamp_level 0 200 5 100 %"></div>
-<div id="lampList" hidden></div>
-</div>
+<div id="anglesRead">Azimuth <output id="az"></output> Elevation <output id="el"></output></div>
 </div>
 </details>
 <details id="settings"><summary>Layers<button class="localReset" type="button" id="resetLayers" title="Reset layers" aria-label="Reset layers">↺</button></summary>
@@ -119,10 +59,13 @@
 
 <input id="findItem" type="search" placeholder="Find an object…" aria-label="Find an object" autocomplete="off">
 <div id="structure">
-<label>Doors<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label>
-<label>Walls<input id="walls" type="checkbox" checked autocomplete="off"></label>
+<div class="layerHead"><button class="branch" aria-controls="wallsList" aria-expanded="false">Walls</button>
+<input aria-label="Show walls" id="walls" type="checkbox" checked autocomplete="off"></div>
+<div id="wallsList" class="children" hidden><label>Door position<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label></div>
+<div class="layerHead"><button class="branch" aria-controls="floorsList" aria-expanded="false">Floors</button>
+<input aria-label="Show floors" id="floors" type="checkbox" checked autocomplete="off"></div>
+<div id="floorsList" class="children" hidden><label>Floor joints<input id="joints" type="checkbox" checked autocomplete="off"></label></div>
 <label>Ceiling<input id="roof" type="checkbox" autocomplete="off"></label>
-<label>Floor joints<input id="joints" type="checkbox" checked autocomplete="off"></label>
 </div>
 <section class="objectLayer" data-layer="furniture">
 <div class="layerHead"><button class="branch" aria-controls="furnitureList" aria-expanded="false">Furniture <small></small></button>
@@ -135,8 +78,8 @@
 <div id="lightingList" class="children" hidden></div>
 </section>
 <section class="objectLayer" data-layer="equipment">
-<div class="layerHead"><button class="branch" aria-controls="equipmentList" aria-expanded="false">Equipment <small></small></button>
-<input aria-label="Show equipment" id="equipment" type="checkbox" checked autocomplete="off"></div>
+<div class="layerHead"><button class="branch" aria-controls="equipmentList" aria-expanded="false">Fittings &amp; appliances <small></small></button>
+<input aria-label="Show fittings and appliances" id="equipment" type="checkbox" checked autocomplete="off"></div>
 <div id="equipmentList" class="children" hidden></div>
 </section>
 <section id="designs"><div class="layerHead"><button class="branch" aria-controls="designList" aria-expanded="false">Designs <small>04</small></button><button class="localReset" type="button" id="resetDesign" title="Reset designs" aria-label="Reset designs">↺</button></div>
@@ -170,23 +113,83 @@
 </section>
 <small id="noItems" hidden>No matching objects</small>
 <section id="guides">
-<div class="layerHead"><button class="branch" aria-controls="guideList" aria-expanded="false">Guides</button><button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></div>
+<div class="layerHead"><button class="branch" aria-controls="guideList" aria-expanded="false">Measurements &amp; guides</button><button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></div>
 <div id="guideList" class="children" hidden>
-<button id="measure" aria-pressed="false">Measure</button>
-<label>Dimensions<input id="dims" type="checkbox" autocomplete="off"></label>
+<button id="measure" aria-pressed="false">Measure distance</button>
+<label>Room dimensions<input id="dims" type="checkbox" autocomplete="off"></label>
 <label>Room names<input id="names" type="checkbox" autocomplete="off"></label>
-<label>Grid<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
+<label>Grid spacing<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
 <label>Dot grid<input type="checkbox" id="dots" autocomplete="off"></label>
 </div>
 </section>
 </div>
 </details>
+<details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
+<div class="groupBody">
+<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
+<section id="appearance">
+<div class="subhead">Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></div>
+<label>Paper colour<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>
+<label>Tint interior walls<input type="checkbox" id="wallTint" autocomplete="off"></label>
+<label>Line colour<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#252943"></span></label>
+<div data-range="toneStroke Stroke 0 2 0.05 0.40 px"></div>
+<div data-range="flatStroke Stroke 0 2 0.05 0.70 px"></div>
+<div data-range="stroke Stroke 0 2 0.05 0.50 px"></div>
+</section>
+<div id="toneControls" hidden>
+<div class="subhead">Tonal</div>
+<label>Lighting<select id="toneLight"><option value="studio">Studio</option><option value="sun">Amsterdam sun</option></select></label>
+<label>Tonal steps<select id="toneSteps"><option value="0">Continuous</option><option value="8">8 tones</option><option value="5">5 tones</option><option value="3">3 tones</option></select></label>
+<div data-range="toneDepth Tonal_depth 0 100 1 55 %"></div>
+<div data-range="toneContrast Contrast 0 200 1 100 %"></div>
+<div data-range="toneShadow Shadow_strength 0 100 1 35 %"></div>
+<div data-range="toneAO Occlusion 0 100 1 20 %"></div>
+<label>Artwork<input type="checkbox" id="toneArt" checked autocomplete="off"></label>
+</div>
+<div id="artControls" hidden>
+<div class="subhead">Flat Colour</div>
+<div data-range="saturation Saturation 0 150 1 75 %"></div>
+<div data-range="paperMix Paper_influence 0 100 1 15 %"></div>
+<div data-range="contrast Contrast 0 150 1 90 %"></div>
+<label>Artwork<input type="checkbox" id="artwork" checked autocomplete="off"></label>
+<label>Flat shadows<input type="checkbox" id="flatShadows" autocomplete="off"></label>
+</div>
+<div title="Ambient occlusion · contact shadows" data-range="ao Occlusion 0 100 1 0 %"></div>
+<div id="dayControls">
+<div class="subhead">Daylight</div>
+<label>Sunlight<input type="checkbox" id="sunlight" autocomplete="off"></label>
+<label>Date<input type="date" id="sunDate" min="1900-01-01" max="2200-12-31"></label>
+<label>Amsterdam time<input type="time" id="sunTime"></label>
+<div class="timeTrack"><input type="range" aria-label="Time of day" min="0" max="1439" id="minutes"></div>
+<div class="row"><output id="solar"></output><button id="now">Now ↺</button></div>
+</div>
+<div id="interiorControls">
+<div class="subhead">Indoor lighting</div>
+<label>Show light fixtures<input type="checkbox" id="showFixtures" checked autocomplete="off"></label>
+<label id="toneLampRow" hidden>Turn on lamps<input type="checkbox" id="toneLamps" autocomplete="off"></label>
+<label>Turn on lamps<input type="checkbox" id="lamps" checked autocomplete="off"></label>
+<div data-range="power Brightness 0 200 5 100 %"></div>
+<div id="lampList" hidden></div>
+</div>
+</div>
+</details>
+<details id="section"><summary>Cutaway<button class="localReset" type="button" id="reset" title="Reset cutaway" aria-label="Reset cutaway">↺</button></summary>
+<div class="groupBody">
+<label id="cutRow">Follow camera<input id="follow" type="checkbox" checked autocomplete="off"></label>
+<label>Cut from<select id="slice"><option value="">Off</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option></select></label>
+<div data-range="depth Cut_depth 0 100 0.1 50 %"></div>
+<div data-range="height Cut_height 0 2430 1 2430 mm"></div>
+<div data-range="tilt Cut_angle 0 90 1 0 °"></div>
+<div data-range="bearing Direction 0 359 1 0 °"></div>
+<div data-range="explode Layer_gap 0 100 1 0 %"></div>
+</div>
+</details>
 <details id="preferences"><summary>Preferences<button class="localReset" type="button" id="resetSettings" title="Reset preferences" aria-label="Reset preferences">↺</button></summary>
 <div class="groupBody">
-<label>Remember settings<input type="checkbox" id="remember" checked autocomplete="off"></label>
+<label>Remember settings on reload<input type="checkbox" id="remember" checked autocomplete="off"></label>
 <section id="views">
 <div class="subhead">Saved views<button class="localReset" type="button" id="resetDraft" title="Clear view name" aria-label="Clear view name">Clear name</button></div>
-<form id="save"><input id="title" placeholder="View name" maxlength="30" aria-label="View name"><button>Save +</button></form><div id="list"></div>
+<form id="save"><input id="title" placeholder="View name" maxlength="30" aria-label="View name"><button>Save view</button></form><div id="list"></div>
 </section>
 <button id="defaults">Restore all defaults ↺</button><button id="clean">Hide interface</button>
 </div>

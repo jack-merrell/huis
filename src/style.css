@@ -182,3 +182,7 @@ summary svg,.step{display:none}
  #structure #doors,.layerHead button{height:32px}
  #findItem{margin:0 0 4px;height:36px}
 }
+#structure>label{padding-left:14px;border-top:1px solid var(--rule)}
+#structure label:has(:disabled){opacity:.5}
+#structure :disabled{cursor:default}
+#rotationOptions{border-left:1px solid var(--rule);margin-left:5px;padding-left:9px}

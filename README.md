@@ -2,19 +2,23 @@
 
 An interactive Three.js apartment model with orthographic, plan and first-person views, adjustable sections and measurement tools.
 
-Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole flat** or reset Camera to leave isolation. FPS and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
+Use **View → Room** in 3D, Plan or elevation views. Select **Whole flat** or reset View to leave isolation. Walk and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
 
-**Camera → FPS** lets you walk with WASD, the arrow keys or the touch pad. Drag to look around. Enable **Correct verticals** to level the camera and adjust focal length. Drag vertically to shift the frame. **Save photo · PNG** captures either view with the current lighting and no controls.
+**View → Walk** lets you walk with WASD, the arrow keys or the touch pad. Drag to look around. Enable **Correct verticals** to level the camera and adjust focal length. Drag vertically to shift the frame. **Save photo · PNG** captures either view with the current lighting and no controls.
+
+**Layers → Floors** hides all apartment floors, including the slab, balcony, entrance gallery, thresholds and tile joints. Expand Floors to toggle Floor joints independently. Switching floors back on restores the chosen joint setting. Saved views include floor visibility. Floors start visible on reload.
+
+**Cutaway** controls how much of the apartment is exposed. Follow camera automatically cuts away near walls. Cut from sets a fixed direction. Layer gap separates the building elements vertically.
 
 **Layers → Walls** hides the apartment walls, door and window assemblies and section outlines together. Floors, furniture and the ceiling remain independently controlled. Walls start visible on reload. Saved views remember their visibility.
 
-**Layers → Guides** contains Measure, Dimensions, Room names and Grid. **Preferences → Saved views** lets you save, recall and delete views. Resetting preferences keeps saved views.
+**Layers → Measurements & guides** contains Measure, Dimensions, Room names and Grid. **Preferences → Saved views** lets you save, recall and delete views. Resetting preferences keeps saved views.
 
-**Layers** has expandable Furniture, Light fixtures, Equipment, Designs and Guides lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Checkboxes change visibility. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
+**Layers** has expandable Furniture, Light fixtures, Fittings & appliances, Designs and Measurements & guides lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Checkboxes change visibility. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
 
 **Layers → Furniture** fades loose furniture, artwork and portable lamps together. Reduced motion switches instantly.
 
-**Rendering → Shaded** shows plywood grain and layered edges. For performance, 3D and FPS render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
+**Rendering → Shaded** shows plywood grain and layered edges. For performance, 3D and Walk render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
 
 ## Local development
 
@@ -42,7 +46,7 @@ The apartment starts in Blender. The exporter writes the geometry and an object 
 | [`blender/apartment.blend`](blender/apartment.blend) | The editable master. Scene 01 supplies the full-height apartment for the viewer. Scene 06 is set up for Cycles photography. |
 | [`blender/export_model.py`](blender/export_model.py) | Converts Blender coordinates to Three.js coordinates and exports geometry, object names, layers, material colours and hinge data. |
 | [`public/model.json`](public/model.json) | Contains the apartment and optional designs. Its catalogue links each named object to the triangles that make it up. |
-| [`public/outside.json`](public/outside.json) | Holds the street geometry so the viewer can load it separately when you enter FPS or Outside. |
+| [`public/outside.json`](public/outside.json) | Holds the street geometry so the viewer can load it separately when you enter Walk or Outside. |
 | [`site-levels.json`](site-levels.json) | Records the estimated height of the apartment floor above the pavement, shared by the viewer and [`blender/outside.py`](blender/outside.py). |
 | [`blender/model-lock.json`](blender/model-lock.json) | Stores hashes of the master, exporter and both JSON exports so stale files can be detected. |
 
@@ -57,7 +61,7 @@ Most other [Blender scripts](blender/) record one-off edits. For example, [`hall
 | [`index.html`](index.html), [`src/style.css`](src/style.css) | Define the viewer controls and their layout on desktop and phones. |
 | [`src/controls.js`](src/controls.js) | Handles navigation between control groups and distinguishes a slider drag from a vertical scroll on touchscreens. |
 | [`src/cameraFlight.js`](src/cameraFlight.js) | Captures camera positions and framing, then interpolates between views during a flight. |
-| [`src/photography.js`](src/photography.js) | Keeps verticals parallel in FPS, exports PNGs and handles the fade when furnishings change. |
+| [`src/photography.js`](src/photography.js) | Keeps verticals parallel in Walk, exports PNGs and handles the fade when furnishings change. |
 | [`src/rooms.js`](src/rooms.js) | Defines room footprints, initial viewing directions and the clipping boundaries used by Isolate room. |
 | [`src/designDimensions.js`](src/designDimensions.js) | Draws measurement arrows and labels for the optional designs. Anchors follow the model as the camera moves or the view explodes. |
 
@@ -107,7 +111,7 @@ The Blender wall colour approximates RAL 9010 Pure white in sRGB (#F1F0EA). Use 
 
 - [floors.py](blender/floors.py) rebuilds the three pine floors and tiled entrance from the stored room footprints. Boards run towards the windows. The 158–161 mm board widths, staggered joints and 300 mm tile grid are estimates from photos. Finished floor height remains zero.
 - [tid.py](blender/tid.py) applies an opaque beige flatweave to the [IKEA TIDTABELL](https://www.ikea.com/nl/en/p/tidtabell-rug-flatwoven-beige-50561852/) at its existing 2000 × 3000 × 6 mm size.
-- In the viewer, **Layers → Floor joints** toggles the seams. Enable sunlight or lamps and select **Rendering → Shaded** for Blender material colours throughout the apartment. Diagram uses the same geometry in ink and paper.
+- In the viewer, **Layers → Floors → Floor joints** toggles the seams. Enable sunlight or lamps and select **Rendering → Shaded** for Blender material colours throughout the apartment. Diagram uses the same geometry in ink and paper.
 
 The remaining Python scripts are historical edits for specific scene revisions. Run them from inside the blender directory on copies of the corresponding scenes. Some require external assets or earlier revisions that are not included. Some measurements are estimates.
 
@@ -115,7 +119,7 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 **Rendering → Style** groups Two Tone, Tonal, Flat Colour, Diagram, Shaded and X-ray. X-ray shows edges through surfaces and can be saved in a view. It resets on reload.
 
-**Tonal** shades the apartment between the Paper and Ink colours in Rendering → Linework. Try ink `#2346A0` on paper `#F1F0EA` for Delft blue. Studio keeps the light fixed at any hour and lets it pass through the ceiling. Amsterdam sun follows the daylight controls and stops casting shadows at night. Lamps lighten surfaces towards the paper colour.
+**Tonal** shades the apartment between the Paper colour and Line colour in Rendering → Linework. Try ink `#2346A0` on paper `#F1F0EA` for Delft blue. Studio keeps the light fixed at any hour and lets it pass through the ceiling. Amsterdam sun follows the daylight controls and stops casting shadows at night. Lamps lighten surfaces towards the paper colour.
 
 Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlusion, glass and strokes overlay the fills. Set stroke and occlusion to zero for a cleaner silhouette. Tonal starts at 55% depth, 100% contrast, 35% shadow strength, 20% occlusion and a 0.4 px stroke. Artwork turns the monochrome prints on or off.
 

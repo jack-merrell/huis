@@ -66,8 +66,7 @@ function separation(){return +$('explode').value*.05}
 function spread(mesh,gap){
  const {layer,group,floorPart}=mesh.userData
  if(group==='wall')return
- const floor=group==='floor'||floorPart
- const level=group==='roof'?1.6:layer==='lighting'?1:floor?-2:-1
+ const level=group==='roof'?1.6:layer==='lighting'?1:floorPart?-2:-1
  mesh.userData.baseY??=mesh.position.y
  mesh.position.y=mesh.userData.baseY+level*gap
 }
@@ -349,9 +348,10 @@ function updateLayers(){
  if(full)plane.set(vec(0,-1,0),3)
  cap.position.copy(center)
  cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
+ const floors=$('floors').checked
  const walls=$('walls').checked
  cap.visible=walls&&!full&&(!!slice||height>0||tilt>0)
- if(floorJoints)floorJoints.visible=$('joints').checked
+ if(floorJoints)floorJoints.visible=floors&&$('joints').checked
  for(const mesh of stencilMeshes)mesh.visible=cap.visible
  for(const mesh of parts){
   spread(mesh,gap)
@@ -366,6 +366,7 @@ function updateLayers(){
   else if(layer==='deskDrawers'||layer==='deskAccessories'){
    mesh.visible=$('bedroomDesk').checked&&(layer==='deskDrawers'||$('deskAccessories').checked)
   }else if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
+  if(mesh.userData.floorPart)mesh.visible=floors&&(layer!=='joints'||$('joints').checked)
   if(mesh.userData.item&&itemHidden(layerList.hidden,mesh.userData.item))mesh.visible=false
  }
  sync()
@@ -856,6 +857,7 @@ let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
  const flat=style==='flat', wire=style==='xray', tonal=style==='tonal'
+ $('wallTint').parentElement.hidden=style!=='default'&&style!=='diagram'
  $('toneControls').hidden=!tonal
  $('toneAO').parentElement.hidden=mode==='outside'
  $('toneLampRow').hidden=!tonal
@@ -875,6 +877,9 @@ function sync(){
  }
  if(flat||tonal||style!==previousStyle)ink.setStyle($('ink').value,+stroke.value,$('paper').value)
  previousStyle=style
+ $('rotationOptions').hidden=!$('spin').checked
+ $('joints').disabled=!$('floors').checked
+ $('doors').disabled=!$('walls').checked
  $('showFixtures').checked=$('lighting').checked
  $('lampList').hidden=!$(tonal?'toneLamps':'lamps').checked
  if($('settings').open)layerList.sync()
@@ -898,7 +903,7 @@ function sync(){
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
-const overlays=['dims','names','walls']
+const overlays=['dims','names','walls','floors']
 const artFields=['toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const prefs=[...artFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
@@ -1125,7 +1130,7 @@ $('resetLayers').onclick=()=>{
  layerList.restore()
  resetDesign()
  setDoors('open')
- restore(['walls','joints','furniture','lighting','equipment'],initial)
+ restore(['walls','floors','joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||mode==='outside'
  resetGuides()
 }
@@ -1162,6 +1167,7 @@ function spin(next){
  if(measuring)toggleMeasure()
  stop()
  $('spin').checked=next
+ $('rotationOptions').hidden=!next
 }
 $('spin').onchange=()=>spin(get('spin'))
 $('snap').onclick=()=>{

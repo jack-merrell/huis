@@ -456,7 +456,12 @@ assert.equal(Math.round((boundsOf('Valve.001',2)[0]-Math.max(...binZ))*1000),20)
 assert(Math.min(...binZ)>boundsOf('Worktop | Return.002',2)[1])
 
 // Thresholds and slab share materials with counters and the bar wall.
-for(const id of ['D01  Entrance | threshold','Structural slab | inferred 160 mm','Kitchen | Keuken']){
+for(const id of [
+ 'D01  Entrance | threshold','Structural slab | inferred 160 mm','Kitchen | Keuken',
+ 'Balcony bedroom | Werkkamer','Living room | Woonkamer','Front bedroom | Slaapkamer',
+ 'Entrance | Entree','Store | Berging','Gallery | deck','Balcony | Balkon',
+ 'Bath | Badkamer','WC & services | floor','WC & services | floor grout'
+]){
  assert.equal(parts.find(p=>p.ids.includes(id))?.floorPart,true,id)
 }
 for(const part of parts){
