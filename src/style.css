@@ -52,7 +52,7 @@ input[type=color]{opacity:0;width:30px;padding:0;height:23px;background:transpar
 label output{margin-left:auto}
 #anglesRead,small{font-size:10px;color:#595959}
 #anglesRead output{color:var(--fg)}
-.groupBody>button{width:100%;margin-top:4px}
+.groupBody>button,#measure{width:100%;margin-top:4px}
 #list div{margin-top:4px}
 #list button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #instrument{top:14px;left:14px;position:absolute;gap:6px;color-scheme:only light;color:var(--compass,var(--ink))}
@@ -76,7 +76,10 @@ label output{margin-left:auto}
 #now[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 summary{position:relative}
 summary .localReset{position:absolute;right:24px;top:0;height:100%;width:28px;font-size:16px;line-height:1;background:transparent}
-summary .localReset:hover{background:var(--fg);color:var(--bg)}
+.subhead:has(.localReset){display:flex;align-items:center;justify-content:space-between}
+.subhead .localReset{background:transparent;color:var(--fg);font-size:17px;width:32px}
+#resetDraft{width:auto;font-size:11px}
+.subhead .localReset:hover,summary .localReset:hover{background:var(--fg);color:var(--bg)}
 summary svg,.step{display:none}
 .subhead{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#585858;margin:8px 0 3px;padding-top:6px;border-top:1px solid var(--rule)}
 #anglesRead{border-top:1px solid var(--rule);margin-top:5px}
@@ -99,7 +102,8 @@ summary svg,.step{display:none}
  #groups{flex:1;overflow-anchor:none}
  details{min-width:0;border:0;padding:0}
  summary{display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;letter-spacing:.035em;margin:0}
- details:not([open]) summary{height:max(46px,(var(--sheet) - 46px)/9);padding:0 16px;border-bottom:1px solid var(--rule)}
+ #groups:not(:has(details[open])){display:grid;grid-auto-rows:minmax(46px,1fr)}
+ details:not([open]) summary{height:100%;padding:0 16px;border-bottom:1px solid var(--rule)}
  details:not([open]) .localReset{display:none}
  summary svg{display:block;width:18px;height:18px;stroke-width:1.6;flex:none}
  summary:after,details[open] summary:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-left:auto}
@@ -111,7 +115,7 @@ summary svg,.step{display:none}
  details[open] summary:after{order:-1;margin:0;transform:rotate(-135deg)}
  summary .localReset{right:0;width:auto;min-width:53px;padding:0 12px;border-left:1px solid var(--rule);font-size:20px}
  summary .localReset:before{content:'Reset';font-size:12px;vertical-align:2px;margin-right:6px}
- #resetDraft:before{content:'Clear'}
+ #resetDraft{width:auto;font-size:12px}
  #groups :is(input,button,select){scroll-margin-block:6px}
  label,.row,#anglesRead,form{min-height:52px;gap:8px}
  label:has(input[type=checkbox]){cursor:pointer;border-bottom:1px solid #dedede}

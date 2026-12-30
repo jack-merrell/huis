@@ -6,6 +6,10 @@ Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole f
 
 **Camera → FPS** lets you walk with WASD, the arrow keys or the touch pad. Drag to look around. Enable **Correct verticals** to level the camera and adjust focal length. Drag vertically to shift the frame. **Save photo · PNG** captures either view with the current lighting and no controls.
 
+**Layers → Walls** hides the apartment walls, door and window assemblies and section outlines together. Floors, furniture and the ceiling remain independently controlled. Walls start visible on reload. Saved views remember their visibility.
+
+**Layers → Guides** contains Measure, Dimensions, Room names and Grid. **Preferences → Saved views** lets you save, recall and delete views. Resetting preferences keeps saved views.
+
 **Layers → Furnished** fades loose furniture, artwork and portable lamps together. Fitted equipment and optional designs have separate controls. Reduced motion switches instantly.
 
 **Rendering → Shaded** shows plywood grain and layered edges. For performance, 3D and FPS render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
@@ -109,7 +113,7 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 **Rendering → Style** groups Two Tone, Tonal, Flat Colour, Diagram, Shaded and X-ray. X-ray shows edges through surfaces and can be saved in a view. It resets on reload.
 
-**Tonal** shades the apartment between the Paper and Ink colours in Linework. Try ink `#2346A0` on paper `#F1F0EA` for Delft blue. Studio keeps the light fixed at any hour and lets it pass through the ceiling. Amsterdam sun follows the daylight controls and stops casting shadows at night. Lamps lighten surfaces towards the paper colour.
+**Tonal** shades the apartment between the Paper and Ink colours in Rendering → Linework. Try ink `#2346A0` on paper `#F1F0EA` for Delft blue. Studio keeps the light fixed at any hour and lets it pass through the ceiling. Amsterdam sun follows the daylight controls and stops casting shadows at night. Lamps lighten surfaces towards the paper colour.
 
 Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlusion, glass and strokes overlay the fills. Set stroke and occlusion to zero for a cleaner silhouette. Tonal starts at 55% depth, 100% contrast, 35% shadow strength, 20% occlusion and a 0.4 px stroke. Artwork turns the monochrome prints on or off.
 
@@ -117,7 +121,7 @@ Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlu
 
 **Rendering → Show light fixtures** mirrors the Layers switch. Enable **Lamps** to restore hidden fixtures and control each of the 16 lights individually. Rendering reset shows the fixtures and returns to the unlit drawing.
 
-Disable **Linework → Tint interior walls** to match the walls to the paper in Two Tone and Diagram. Shaded keeps its material colours.
+Disable **Rendering → Linework → Tint interior walls** to match the walls to the paper in Two Tone and Diagram. Shaded keeps its material colours.
 
 **Two Tone** returns to the flat drawing. Choose **Diagram** or **Shaded** to resume the previous lights, or sunlight on first use. Fine ink dots mark shadows and contours show approximate lamp coverage. Choose **Shaded** for continuous lighting. The drawing stays flat while both light switches are off.
 

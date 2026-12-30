@@ -345,13 +345,14 @@ function updateLayers(){
  if(full)plane.set(vec(0,-1,0),3)
  cap.position.copy(center)
  cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
- cap.visible=!full&&(!!slice||height>0||tilt>0)
+ const walls=$('walls').checked
+ cap.visible=walls&&!full&&(!!slice||height>0||tilt>0)
  if(floorJoints)floorJoints.visible=$('joints').checked
  for(const mesh of stencilMeshes)mesh.visible=cap.visible
  for(const mesh of parts){
   spread(mesh,gap)
   if(mesh.userData.group==='roof')mesh.visible=roof
-  if(mesh.userData.group==='wall')mesh.visible=full||cap.visible
+  if(mesh.userData.group==='wall')mesh.visible=walls&&(full||cap.visible)
  }
  for(const mesh of parts){
   const {layer,wcFinish}=mesh.userData
@@ -462,12 +463,9 @@ function applyStyle(){
  ink.setStyle(color,+$('stroke').value,paper)
  dirty=true
 }
-$('appearance').oninput=()=>{
- if($('lightStyle').value==='tonal')$('toneStroke').value=$('stroke').value
- if($('lightStyle').value==='flat')$('flatStroke').value=$('stroke').value
- applyStyle()
-}
-$('resetStyle').onclick=()=>{
+$('appearance').oninput=applyStyle
+$('resetStyle').onclick=resetLinework
+function resetLinework(){
  for(const id of ['toneStroke','flatStroke'])$(id).value=$(id).defaultValue
  $('wallTint').checked=$('wallTint').defaultChecked
  for(const id of ['paper','ink','stroke']) $(id).value=$(id).defaultValue
@@ -650,7 +648,7 @@ function animateView(now){
  const amount=T.MathUtils.smoothstep(entering?1-t:t,0,.48)
  plane.copy(section)
  plane.constant+=amount*16
- cap.visible=(entering?f.newCut:f.cut)&&amount<1
+ cap.visible=$('walls').checked&&(entering?f.newCut:f.cut)&&amount<1
  if(cap.visible){
   plane.projectPoint(center,cap.position)
   cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
@@ -859,6 +857,9 @@ function sync(){
  $('sunlight').parentElement.hidden=flat||tonal
  $('interiorControls').hidden=wire||flat
  const stroke=$('stroke')
+ stroke.parentElement.hidden=flat||tonal
+ $('toneStroke').parentElement.hidden=!tonal
+ $('flatStroke').parentElement.hidden=!flat
  if(flat||tonal){
   stroke.value=$(tonal?'toneStroke':'flatStroke').value
  }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||previousStyle==='flat'||previousStyle==='tonal'||style==='default')){
@@ -892,7 +893,7 @@ function sync(){
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
-const overlays=['dims','names']
+const overlays=['dims','names','walls']
 const artFields=['toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const prefs=[...artFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
@@ -997,6 +998,7 @@ $('capture').onclick=()=>{
  downloadPhoto(canvas)
 }
 $('settings').onchange=e=>{
+ if($('guides').contains(e.target))return
  if(e.target.id==='furniture'){
   endFlight()
   clearMeasure()
@@ -1116,12 +1118,12 @@ $('fit').onclick=()=>{
 }
 $('resetLayers').onclick=()=>{
  setDoors('open')
- restore(['joints','furniture','lighting','equipment'],initial)
+ restore(['walls','joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||mode==='outside'
- updateLayers()
- persist()
+ resetGuides()
 }
-$('resetGuides').onclick=()=>{
+$('resetGuides').onclick=resetGuides
+function resetGuides(){
  if(measuring)toggleMeasure()
  restore(['dims','grid','dots'],initial)
  $('names').checked=false
@@ -1130,6 +1132,7 @@ $('resetGuides').onclick=()=>{
  persist()
 }
 $('resetSettings').onclick=()=>{
+ $('title').value=''
  $('remember').checked=true
  dirty=true
  persist()
@@ -1173,7 +1176,7 @@ const balconyBearing=164
 $('latitude').textContent=site.latitude.toFixed(5)+'°'
 $('longitude').textContent=site.longitude.toFixed(5)+'°'
 const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true})
-$('resetLighting').onclick=()=>{restore(artFields,initial);lights.reset();updateLayers();persist()}
+$('resetLighting').onclick=()=>{restore(artFields,initial);lights.reset();resetLinework();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})

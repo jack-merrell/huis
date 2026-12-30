@@ -96,21 +96,30 @@
 <details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
 <div class="groupBody">
 <label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
+<section id="appearance">
+<div class="subhead">Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></div>
+<label>Paper<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>
+<label>Tint interior walls<input type="checkbox" id="wallTint" autocomplete="off"></label>
+<label>Ink<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#252943"></span></label>
+<div data-range="toneStroke Stroke 0 2 0.05 0.40 px"></div>
+<div data-range="flatStroke Stroke 0 2 0.05 0.70 px"></div>
+<div data-range="stroke Stroke 0 2 0.05 0.50 px"></div>
+</section>
 <div id="toneControls" hidden>
+<div class="subhead">Tonal</div>
 <label>Lighting<select id="toneLight"><option value="studio">Studio</option><option value="sun">Amsterdam sun</option></select></label>
 <label>Tonal steps<select id="toneSteps"><option value="0">Continuous</option><option value="8">8 tones</option><option value="5">5 tones</option><option value="3">3 tones</option></select></label>
 <div data-range="toneDepth Tonal_depth 0 100 1 55 %"></div>
 <div data-range="toneContrast Contrast 0 200 1 100 %"></div>
 <div data-range="toneShadow Shadow_strength 0 100 1 35 %"></div>
 <div data-range="toneAO Occlusion 0 100 1 20 %"></div>
-<div data-range="toneStroke Stroke 0 2 0.05 0.40 px"></div>
 <label>Artwork<input type="checkbox" id="toneArt" checked autocomplete="off"></label>
 </div>
 <div id="artControls" hidden>
+<div class="subhead">Flat Colour</div>
 <div data-range="saturation Saturation 0 150 1 75 %"></div>
 <div data-range="paperMix Paper_influence 0 100 1 15 %"></div>
 <div data-range="contrast Contrast 0 150 1 90 %"></div>
-<div data-range="flatStroke Stroke 0 2 0.05 0.70 px"></div>
 <label>Artwork<input type="checkbox" id="artwork" checked autocomplete="off"></label>
 <label>Flat shadows<input type="checkbox" id="flatShadows" autocomplete="off"></label>
 </div>
@@ -137,38 +146,29 @@
 <div class="groupBody">
 
 <label>Doors<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label>
+<label>Walls<input id="walls" type="checkbox" checked autocomplete="off"></label>
 <label>Ceiling<input id="roof" type="checkbox" autocomplete="off"></label>
 <label>Floor joints<input id="joints" type="checkbox" checked autocomplete="off"></label>
 <label>Furnished<input id="furniture" type="checkbox" checked autocomplete="off"></label>
 <label>Light fixtures<input id="lighting" type="checkbox" checked autocomplete="off"></label>
 <label>Equipment<input id="equipment" type="checkbox" checked autocomplete="off"></label>
-</div>
-</details>
-<details id="guides"><summary>Guides<button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></summary>
-<div class="groupBody">
+<section id="guides">
+<div class="subhead">Guides<button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></div>
 <button id="measure" aria-pressed="false">Measure</button>
 <label>Dimensions<input id="dims" type="checkbox" autocomplete="off"></label>
 <label>Room names<input id="names" type="checkbox" autocomplete="off"></label>
 <label>Grid<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
 <label>Dot grid<input type="checkbox" id="dots" autocomplete="off"></label>
-</div>
-</details>
-<details id="appearance"><summary>Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></summary>
-<div class="groupBody">
-<label>Paper<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>
-<label>Tint interior walls<input type="checkbox" id="wallTint" autocomplete="off"></label>
-<label>Ink<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#252943"></span></label>
-<div data-range="stroke Stroke 0 2 0.05 0.50 px"></div>
-</div>
-</details>
-<details id="views"><summary>Saved views<button class="localReset" type="button" id="resetDraft" title="Clear view name" aria-label="Clear view name">↺</button></summary>
-<div class="groupBody">
-<form id="save"><input id="title" placeholder="View name" maxlength="30" aria-label="View name"><button>Save +</button></form><div id="list"></div>
+</section>
 </div>
 </details>
 <details id="preferences"><summary>Preferences<button class="localReset" type="button" id="resetSettings" title="Reset preferences" aria-label="Reset preferences">↺</button></summary>
 <div class="groupBody">
 <label>Remember settings<input type="checkbox" id="remember" checked autocomplete="off"></label>
+<section id="views">
+<div class="subhead">Saved views<button class="localReset" type="button" id="resetDraft" title="Clear view name" aria-label="Clear view name">Clear name</button></div>
+<form id="save"><input id="title" placeholder="View name" maxlength="30" aria-label="View name"><button>Save +</button></form><div id="list"></div>
+</section>
 <button id="defaults">Restore all defaults ↺</button><button id="clean">Hide interface</button>
 </div>
 </details>
