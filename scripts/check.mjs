@@ -156,7 +156,7 @@ for(const [id,object] of washroom){
  }
 }
 
-for(const name of ['WC bowl','WC seat','PS mirror','Paper roll','WC hand basin','Boiler','Expansion vessel']){
+for(const name of ['WC bowl','WC seat','PS mirror','Paper roll','WC hand basin','FRÖSÖSTARR | pine','TOMTHULT | wall plate','Boiler','Expansion vessel']){
  const item=model.catalog[name]
  assert.equal(item?.layer,'equipment',name)
  assert.equal(item.ranges[0][0],'services',name)
@@ -535,6 +535,9 @@ for(const n of [1,2]){
  assert.equal(model.catalog[id].layer,'furniture')
  assert.equal(indexedBounds(id).min.y,0)
 }
+const wcShelf=indexedBounds('FRÖSÖSTARR | pine')
+assert.deepEqual(wcShelf.getSize(new T.Vector3()).toArray().map(x=>Math.round(x*1000)),[800,22,200])
+for(const id of ['TOMTHULT | shelf plate','TOMTHULT | shelf plate.001'])assert.equal(indexedBounds(id).max.y,wcShelf.min.y)
 const opal=indexedBounds('DEJSA | Opal shade')
 assert.deepEqual(opal.min.toArray(),[.045,.648,-5.528])
 assert.deepEqual(opal.max.toArray(),[.305,.78,-5.268])

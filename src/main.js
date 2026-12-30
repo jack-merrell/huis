@@ -217,6 +217,13 @@ async function load(){
    const tones=model.catalog[ids[0]].ink
    geo.setAttribute('color',new T.Float32BufferAttribute(tones.flatMap(t=>Array(9).fill(1-t)),3))
    material.vertexColors=true
+   // The textile stores paper coverage. Only the drawing mixes it with ink.
+   const inkColor=mesh.userData.textileInk=new T.Color()
+   material.onBeforeCompile=shader=>{
+    shader.uniforms.textileInk={value:inkColor}
+    shader.fragmentShader='uniform vec3 textileInk;\n'+shader.fragmentShader.replace(
+     '#include <color_fragment>','diffuseColor.rgb=mix(textileInk,diffuseColor.rgb,vColor.r);')
+   }
   }
   mesh.userData.group=key.slice(0,-2)
   if(key==='wall01'&&ids.includes('Walls | unified shell')){
@@ -441,6 +448,7 @@ function applyStyle(){
  sync()
  paperColor.set(paper)
  for(const mesh of parts){
+  mesh.userData.textileInk?.set(color)
   const baseColor=mesh.userData.paperColor??mesh.material.color
   baseColor.set(mesh.userData.handle||mesh.userData.cord||mesh.userData.ids[0]==='Gallery | lettering 65B'?color:paper)
   if(mesh.userData.weave==='dark')baseColor.lerp(new T.Color(color),.59)
