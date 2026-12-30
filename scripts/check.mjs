@@ -377,6 +377,13 @@ function boundsOf(id,axis){
  return [Math.min(...coords),Math.max(...coords)]
 }
 assert(!model.catalog['PS stone shelf'])
+assert(model.catalog['PS red upright']&&model.catalog['PS stone backing'])
+const countNamed=prefix=>Object.keys(model.catalog).filter(id=>id.startsWith(prefix)).length
+assert.equal(countNamed('Wine | Pine runner'),15)
+assert.equal(countNamed('OMAR | Cover'),2*countNamed('OMAR | Spine'))
+assert.equal(countNamed('OMAR | Spine'),22)
+const tileSpan=axis=>{const [a,b]=boundsOf('K12  Ceramic.001',axis);return b-a}
+assert(Math.abs(tileSpan(1)-tileSpan(2))<1e-5)
 for(const prefix of ['K05  Burner','K05  Knob','Wine | Bottle']){
  const objects=Object.keys(model.catalog).filter(id=>id.startsWith(prefix))
  assert.equal(objects.length,5,prefix)
