@@ -10,7 +10,9 @@ Use **Camera → Isolate room** in 3D, Plan or elevation views. Select **Whole f
 
 **Layers → Guides** contains Measure, Dimensions, Room names and Grid. **Preferences → Saved views** lets you save, recall and delete views. Resetting preferences keeps saved views.
 
-**Layers → Furnished** fades loose furniture, artwork and portable lamps together. Fitted equipment and optional designs have separate controls. Reduced motion switches instantly.
+**Layers** has expandable Furniture, Light fixtures, Equipment, Designs and Guides lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Checkboxes change visibility. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
+
+**Layers → Furniture** fades loose furniture, artwork and portable lamps together. Reduced motion switches instantly.
 
 **Rendering → Shaded** shows plywood grain and layered edges. For performance, 3D and FPS render reflections on up to two nearby visible window banks. Other panes use angle-dependent tint, as do windows during camera flights, room isolation, section slices and exploded views.
 
@@ -138,7 +140,7 @@ Open `blender/apartment.blend` and choose **06 Photorealistic | Cycles** from th
 
 ## Designs
 
-**Designs → 01 · Hall cupboard** enables the optional birch plywood study for the session. Focus cupboard sections the hall for inspection. The upper and washer doors operate independently. Named views remember the design state.
+**Layers → Designs → 01 · Hall cupboard** enables the optional birch plywood study for the session. Focus cupboard sections the hall for inspection. The upper and washer doors operate independently. Named views remember the design state.
 
 In Blender, enable the excluded collection **DESIGNS | 01 Hall cupboard** in the Outliner in scene 01 or 06. Each leaf pivots around its hinge. The exporter includes this collection without changing its saved visibility. The one-time modelling script is `blender/hall_cupboard.py`.
 

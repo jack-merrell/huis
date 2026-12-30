@@ -1,3 +1,5 @@
+import {itemHidden} from './layerItems.js'
+import {setupLayerList} from './layerList.js'
 import {createXray} from './xray.js'
 import {mapFinishes} from './finishes.js'
 import {hinges,doorRotation,doorAssembly} from './doors.js'
@@ -106,7 +108,7 @@ function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batc
  geometry.setIndex(indices)
  geometry.setAttribute("color",new T.BufferAttribute(batch.colors,3))
  mapFinishes(geometry,model,batch)
- const addContour=furnitureContours(geometry,ink.border.material,batch.upholstery?seams:undefined)
+ const addContour=furnitureContours(geometry,ink.border.material,batch.item==='Lobi sofa'?seams:undefined)
  // Keep shared vertices for contour detection, then split UV seams for rendering.
  const renderGeometry=cornerUV?geometry.toNonIndexed():geometry
  if(cornerUV)renderGeometry.setAttribute('uv',new T.Float32BufferAttribute(cornerUV,2))
@@ -115,6 +117,7 @@ function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batc
   const piece=new T.Mesh(renderGeometry,material)
   if(mask)piece.userData.perforations=mask
   piece.position.fromArray(center)
+  piece.userData.item=batch.item
   piece.userData.layer=batch.layer
   piece.userData.upholstery=batch.upholstery
   piece.userData.portable=batch.portable
@@ -212,7 +215,7 @@ async function load(){
   if(layer==='deskDrawers')drawerMeshes.push(mesh)
   const hinge=model.catalog[ids[0]].hinge
   const parent=hinge?cupboardPivot(hinge):swings.find(s=>s.id===batch.door)?.contents||scene
-  mesh.userData={ids,layer,portable:batch.portable,glazing:batch.glazing,floorPart:batch.floorPart,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
+  mesh.userData={ids,layer,item:batch.item,portable:batch.portable,glazing:batch.glazing,floorPart:batch.floorPart,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
   if(mesh.userData.textile){
    const tones=model.catalog[ids[0]].ink
    geo.setAttribute('color',new T.Float32BufferAttribute(tones.flatMap(t=>Array(9).fill(1-t)),3))
@@ -266,6 +269,7 @@ async function load(){
   parent.add(mesh)
   parts.push(mesh)
  }
+ layerList.populate(parts)
  lights.prepare(parts)
  reflect=setupMirrors(scene,model,parts,plane)
  applyStyle()
@@ -362,6 +366,7 @@ function updateLayers(){
   else if(layer==='deskDrawers'||layer==='deskAccessories'){
    mesh.visible=$('bedroomDesk').checked&&(layer==='deskDrawers'||$('deskAccessories').checked)
   }else if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
+  if(mesh.userData.item&&itemHidden(layerList.hidden,mesh.userData.item))mesh.visible=false
  }
  sync()
  ink.trace(cap.visible)
@@ -552,8 +557,10 @@ function draw(){
  }
  renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
-  if(xray)return drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
-  renderer.render(scene,camera)
+  if(xray)drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
+  else renderer.render(scene,camera)
+  layerList.highlight(renderer,camera)
+  if(xray)return
   if(!flight&&mode!=='outside'&&$('lightStyle').value!=='flat'){
    const tonal=$('lightStyle').value==='tonal'
    occlusion(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
@@ -844,6 +851,7 @@ narrow.onchange=()=>panel(!narrow.matches)
 panel(false)
 const closeGroup=setupGroups(narrow)
 const rows=setupRanges()
+const layerList=setupLayerList(()=>{dirty=true})
 let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
@@ -869,10 +877,7 @@ function sync(){
  previousStyle=style
  $('showFixtures').checked=$('lighting').checked
  $('lampList').hidden=!$(tonal?'toneLamps':'lamps').checked
- $('deskOptions').hidden=!$('bedroomDesk').checked
- $('bookOptions').hidden=!$('bookshelf').checked
- $('worktopOptions').hidden=!$('kitchenWorktop').checked
- $('cabinetOptions').hidden=!$('hallCabinet').checked
+ if($('settings').open)layerList.sync()
  // The elevation shortcut shares the section plane and saved-view fields.
  const aligned=!!elevations[mode]&&$('slice').value===mode
  $('elevationCut').parentElement.hidden=!elevations[mode]
@@ -998,7 +1003,7 @@ $('capture').onclick=()=>{
  downloadPhoto(canvas)
 }
 $('settings').onchange=e=>{
- if($('guides').contains(e.target))return
+ if($('guides').contains(e.target)||e.target.id==='findItem')return
  if(e.target.id==='furniture'){
   endFlight()
   clearMeasure()
@@ -1020,7 +1025,6 @@ function resetDesign(){
  clearMeasure()
  updateLayers()
 }
-$('designs').onchange=()=>{clearMeasure();updateLayers()}
 $('resetDesign').onclick=resetDesign
 $('focusBooks').onclick=()=>{
  isolate.value=''
@@ -1088,6 +1092,7 @@ $('focusHall').onclick=()=>{
  updateLayers()
 }
 $('defaults').onclick=()=>{
+ layerList.restore()
  isolate.value=''
  resetDesign()
  lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
@@ -1117,6 +1122,8 @@ $('fit').onclick=()=>{
  persist()
 }
 $('resetLayers').onclick=()=>{
+ layerList.restore()
+ resetDesign()
  setDoors('open')
  restore(['walls','joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||mode==='outside'
@@ -1175,7 +1182,7 @@ addEventListener('resize',resize)
 const balconyBearing=164
 $('latitude').textContent=site.latitude.toFixed(5)+'°'
 $('longitude').textContent=site.longitude.toFixed(5)+'°'
-const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true})
+const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true},layerList.hidden)
 $('resetLighting').onclick=()=>{restore(artFields,initial);lights.reset();resetLinework();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
@@ -1295,6 +1302,7 @@ function showViews(){
    isolate.value=v.fields.isolate??''
    setView(v.mode);setDoors(v.doors??(v.closed?'closed':'open'))
    resetDesign()
+   layerList.restore(v.hiddenItems)
    restore(overlays,initial)
    restore(fields,v.fields)
    if(v.fields.lightStyle)$('lightStyle').oninput()
@@ -1314,7 +1322,7 @@ function showViews(){
 }
 $('save').onsubmit=e=>{
  e.preventDefault()
- bookmarks.push({doors:$('doors').value,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:snapshot(fields)})
+ bookmarks.push({hiddenItems:[...layerList.hidden],doors:$('doors').value,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:snapshot(fields)})
  $('title').value=''
  write('views',bookmarks);showViews()
 }

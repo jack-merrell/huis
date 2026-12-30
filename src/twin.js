@@ -1,3 +1,4 @@
+import {layerItem} from './layerItems.js'
 // The wall shell is a closed triangle mesh. Intersect it below the sills
 // so internal doorways remain open while windows block movement.
 export function wallTest(vertices){
@@ -32,6 +33,7 @@ export function batches(model){
    /^K11 |^Recess side |^K03  (Plywood|Ply edge)|^(Vanity|Berging) \| /.test(id)
   const tileDetail=/^(Bath \| Badkamer \| Floor joint|WC & services \| floor tile)/.test(id)
   const layer=tileDetail?'joints':fitted?'equipment':sourceLayer
+  const item=layerItem(layer,source,id)
   const portable=layer==='lighting'&&portableLamp(id)
   for(const [key,start,count] of ranges){
    const groups=byKey[key]??={}
@@ -46,7 +48,7 @@ export function batches(model){
    const corduroy=/^Bumbba \| (Base|Seat|Back cushion|Arm cushion)/.test(id)
    const upholstery=model.catalog[id].upholstery
    const label=upholstery||(corduroy?'corduroy':floorPart?(id==='WC & services | floor'?id:'floorPart '+layer):individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer)
-   const group=groups[label]??={key,layer,upholstery,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
+   const group=groups[JSON.stringify([label,item])]??={key,layer,item,upholstery,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }
@@ -58,6 +60,18 @@ export function batches(model){
   const scale=indexed?1:3
   for(const [start,count] of batch.runs)
    for(let i=start*scale;i<(start+count)*scale;i++)dst.push(values[i])
+  // Smaller object batches should not each upload the whole room's vertex buffer.
+  if(indexed&&batch.item&&!src.seams&&!src.cornerUV){
+   const positions=[],vertices=new Map()
+   const indices=dst.map(i=>{
+    if(!vertices.has(i)){
+     vertices.set(i,positions.length/3)
+     positions.push(src.positions[3*i],src.positions[3*i+1],src.positions[3*i+2])
+    }
+    return vertices.get(i)
+   })
+   return {...batch,data:{...src,indices,positions}}
+  }
   return {...batch,data:indexed?{...src,indices:dst}:dst}
  }))
 }

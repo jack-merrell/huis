@@ -151,3 +151,34 @@ summary svg,.step{display:none}
 
 .beforeFurniture{pointer-events:none}
 #walk .pair{margin-top:6px}
+
+/* Layer headings expand independently of their visibility switches. */
+#findItem{width:100%;margin:5px 0}
+.layerHead,.itemRow{display:flex;align-items:center;gap:6px}
+.layerHead{border-top:1px solid var(--rule)}
+.layerHead button,.itemRow button{background:none;text-align:left;min-height:27px;padding:0}
+.layerHead .branch,.itemRow button{flex:1}
+.branch:before{content:'▸';display:inline-block;width:14px}
+.branch[aria-expanded=true]:before{content:'▾'}
+.branch small{margin-left:5px;font-variant-numeric:tabular-nums}
+.layerHead .localReset{text-align:center;font-size:16px;width:24px}
+.children{margin:0 0 6px 5px;border-left:1px solid var(--rule);padding-left:9px}
+.itemRow button{padding-left:5px;height:auto;line-height:1.25}
+.itemRow button:disabled{opacity:.48}
+.itemRow button[aria-pressed=true]{background:#deedf7;color:#163d57;box-shadow:inset 2px 0 #369cde}
+#designList>div:not(.itemRow){margin:3px 0 6px 9px}
+#noItems{display:block;padding:8px 0}
+@media(hover:hover){
+ .branch:hover,.itemRow button:not(:disabled):hover{background:var(--field);color:var(--fg)}
+}
+@media(max-width:800px),(pointer:coarse){
+ #settings label,.layerHead,.itemRow{min-height:40px}
+ .layerHead button,.itemRow button,#findItem{height:40px}
+ #findItem{font-size:16px}
+ .itemRow,.layerHead{gap:12px}
+}
+@media(max-width:800px),(pointer:coarse){
+ #structure label,.layerHead{min-height:32px}
+ #structure #doors,.layerHead button{height:32px}
+ #findItem{margin:0 0 4px;height:36px}
+}

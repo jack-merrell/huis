@@ -1,7 +1,7 @@
-import {createElement, Camera, PencilRuler, Slice, Sun, Layers, Settings2} from 'lucide'
+import {createElement, Camera, Slice, Sun, Layers, Settings2} from 'lucide'
 
 const $=id=>document.getElementById(id)
-const icons={camera:Camera,designs:PencilRuler,section:Slice,illumination:Sun,settings:Layers,
+const icons={camera:Camera,section:Slice,illumination:Sun,settings:Layers,
  preferences:Settings2}
 
 // Keep native details on desktop. On phones, the same summaries form an

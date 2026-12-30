@@ -1,3 +1,4 @@
+import {fixtureItem,itemHidden} from '../src/layerItems.js'
 import {mapFinishes} from '../src/finishes.js'
 import {hinges,doorRotation,doorAssembly} from '../src/doors.js'
 import './check-model.mjs'
@@ -343,9 +344,14 @@ for(const [row,base] of [[1,.08],[2,.47]]){
 }
 
 assert.equal(Object.keys(lampNames).length,18)
+assert.equal(new Set(Object.keys(lampNames).map(fixtureItem)).size,18)
+assert(itemHidden(new Set(['Lobi sofa']),'Dvu cushions'))
+assert(!itemHidden(new Set(['Lobi sofa']),'Lobi ottoman'))
 for(const id of Object.keys(lampNames)){
  const source=parts.find(p=>p.ids.includes(id))
  assert.equal(source?.layer,'lighting',id)
+ assert.equal(source.item,fixtureItem(id))
+ assert(itemHidden(new Set([source.item]),fixtureItem(id)))
  assert.deepEqual(source.ids,[id],id)
  assert.equal(source.portable,['DEJSA | Opal shade','Cogumelo | dome','PS lamp | diffuser','Corner | gradient diffuser'].includes(id))
 }
@@ -589,7 +595,9 @@ for(const [id,[,,close]] of Object.entries(hinges)){
 }
 
 const pouf='Ottoman | matching cushion'
-const clay=parts.find(p=>p.upholstery==='clay-grey-melange.png')
+const upholstered=parts.filter(p=>p.upholstery==='clay-grey-melange.png')
+assert.deepEqual(new Set(upholstered.map(p=>p.item)),new Set(['Lobi sofa','Lobi ottoman']))
+const clay={ids:upholstered.flatMap(p=>p.ids),upholstery:upholstered[0].upholstery}
 assert.equal(clay.ids.length,9)
 assert(clay.ids.includes(pouf))
 assert(clay.ids.every(id=>id===pouf||model.catalog[id].source==='Lobi | upholstery'))

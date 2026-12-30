@@ -1,3 +1,4 @@
+import {fixtureItem,itemHidden} from './layerItems.js'
 import {createTonal} from './tonal.js'
 import {createFlatColour} from './flatColour.js'
 import {finishShader} from './finishes.js'
@@ -97,7 +98,7 @@ function flatweave(geometry, tint){
  return tex
 }
 
-export function setupLighting(scene,renderer,bearing,redraw){
+export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  const sky=new T.HemisphereLight(0xfff9ef,0xbdb8b2,0)
  const sun=new T.DirectionalLight(0xfff4df,0)
  sun.target.position.set(5,1,-5)
@@ -127,7 +128,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const lamp=new T.PointLight(color,0,3.7,1.7)
   lamp.position.set(x,y,z)
   scene.add(lamp)
-  return {lamp,power,y,equipment:equipmentLamp(id),portable:portableLamp(id),control:switches.get(id)}
+  return {lamp,power,y,item:fixtureItem(id),equipment:equipmentLamp(id),portable:portableLamp(id),control:switches.get(id)}
  })
  let live=true,time,solar,previous
  const uniforms={
@@ -364,7 +365,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
   const equipment=$('equipment').checked
-  const key=[studio,daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
+  const key=[...hiddenItems,studio,daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
   if(key===previous)return
   previous=key
   const active=!tonal&&!solid&&(daylight||lamps)
@@ -379,7 +380,7 @@ export function setupLighting(scene,renderer,bearing,redraw){
   sun.intensity=4*T.MathUtils.smoothstep(elevation,0,14)
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
-  for(const b of bulbs)b.lamp.intensity=lamps&&b.control.checked&&(furnished||!b.portable)&&(equipment||!b.equipment)?b.power*power:0
+  for(const b of bulbs)b.lamp.intensity=!itemHidden(hiddenItems,b.item)&&lamps&&b.control.checked&&(furnished||!b.portable)&&(equipment||!b.equipment)?b.power*power:0
   for(const cover of covers)cover.visible=!solid&&!tonal
   for(const {mesh,flat,pane,wash} of glass)mesh.material=tonal?wash:solid?pane:flat
   for(const face of faces){

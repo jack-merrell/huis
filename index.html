@@ -64,35 +64,7 @@
 
 </div>
 </details>
-<details id="designs"><summary>Designs<button class="localReset" type="button" id="resetDesign" title="Reset designs" aria-label="Reset designs">↺</button></summary>
-<div class="groupBody">
-<label>01 · Hall cupboard<input id="hallCabinet" type="checkbox" autocomplete="off" checked></label>
-<div id="cabinetOptions" hidden>
-<div class="pair"><button id="focusHall">Focus cupboard</button></div>
-<label>Upper doors open<input id="upperDoors" type="checkbox" autocomplete="off"></label>
-<label>Washer doors open<input id="lowerDoors" type="checkbox" autocomplete="off"></label>
-<label>Dimensions<input id="designDims" type="checkbox" autocomplete="off"></label>
-<label>Accessories<input id="hallAccessories" type="checkbox" checked autocomplete="off"></label>
-</div>
-<label>02 · Bedroom desk<input id="bedroomDesk" type="checkbox" autocomplete="off" checked></label>
-<div id="deskOptions" hidden>
-<div class="pair"><button id="focusDesk">Focus desk</button></div>
-<label>Drawers open<input id="deskOpen" type="checkbox" autocomplete="off"></label>
-<label>Dimensions<input id="deskDims" type="checkbox" autocomplete="off"></label>
-<label>Accessories<input id="deskAccessories" type="checkbox" checked autocomplete="off"></label>
-</div>
-<label>03 · Dining bookshelf<input id="bookshelf" type="checkbox" autocomplete="off" checked></label>
-<div id="bookOptions" hidden>
-<div class="pair"><button id="focusBooks">Focus bookshelf</button></div>
-<label>Dimensions<input id="bookDims" type="checkbox" autocomplete="off"></label>
-</div>
-<label>04 · Kitchen worktop<input id="kitchenWorktop" type="checkbox" autocomplete="off" checked></label>
-<div id="worktopOptions" hidden>
-<div class="pair"><button id="focusWorktop">Focus worktop</button></div>
-<label>Dimensions<input id="worktopDims" type="checkbox" autocomplete="off"></label>
-</div>
-</div>
-</details>
+
 <details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
 <div class="groupBody">
 <label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
@@ -145,20 +117,67 @@
 <details id="settings"><summary>Layers<button class="localReset" type="button" id="resetLayers" title="Reset layers" aria-label="Reset layers">↺</button></summary>
 <div class="groupBody">
 
+<input id="findItem" type="search" placeholder="Find an object…" aria-label="Find an object" autocomplete="off">
+<div id="structure">
 <label>Doors<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label>
 <label>Walls<input id="walls" type="checkbox" checked autocomplete="off"></label>
 <label>Ceiling<input id="roof" type="checkbox" autocomplete="off"></label>
 <label>Floor joints<input id="joints" type="checkbox" checked autocomplete="off"></label>
-<label>Furnished<input id="furniture" type="checkbox" checked autocomplete="off"></label>
-<label>Light fixtures<input id="lighting" type="checkbox" checked autocomplete="off"></label>
-<label>Equipment<input id="equipment" type="checkbox" checked autocomplete="off"></label>
+</div>
+<section class="objectLayer" data-layer="furniture">
+<div class="layerHead"><button class="branch" aria-controls="furnitureList" aria-expanded="false">Furniture <small></small></button>
+<input aria-label="Show furniture" id="furniture" type="checkbox" checked autocomplete="off"></div>
+<div id="furnitureList" class="children" hidden></div>
+</section>
+<section class="objectLayer" data-layer="lighting">
+<div class="layerHead"><button class="branch" aria-controls="lightingList" aria-expanded="false">Light fixtures <small></small></button>
+<input aria-label="Show light fixtures" id="lighting" type="checkbox" checked autocomplete="off"></div>
+<div id="lightingList" class="children" hidden></div>
+</section>
+<section class="objectLayer" data-layer="equipment">
+<div class="layerHead"><button class="branch" aria-controls="equipmentList" aria-expanded="false">Equipment <small></small></button>
+<input aria-label="Show equipment" id="equipment" type="checkbox" checked autocomplete="off"></div>
+<div id="equipmentList" class="children" hidden></div>
+</section>
+<section id="designs"><div class="layerHead"><button class="branch" aria-controls="designList" aria-expanded="false">Designs <small>04</small></button><button class="localReset" type="button" id="resetDesign" title="Reset designs" aria-label="Reset designs">↺</button></div>
+<div id="designList" class="children" hidden>
+<label>01 · Hall cupboard<input id="hallCabinet" type="checkbox" autocomplete="off" checked></label>
+<div id="cabinetOptions" hidden>
+<div class="pair"><button id="focusHall">Focus cupboard</button></div>
+<label>Upper doors open<input id="upperDoors" type="checkbox" autocomplete="off"></label>
+<label>Washer doors open<input id="lowerDoors" type="checkbox" autocomplete="off"></label>
+<label>Dimensions<input id="designDims" type="checkbox" autocomplete="off"></label>
+<label>Accessories<input id="hallAccessories" type="checkbox" checked autocomplete="off"></label>
+</div>
+<label>02 · Bedroom desk<input id="bedroomDesk" type="checkbox" autocomplete="off" checked></label>
+<div id="deskOptions" hidden>
+<div class="pair"><button id="focusDesk">Focus desk</button></div>
+<label>Drawers open<input id="deskOpen" type="checkbox" autocomplete="off"></label>
+<label>Dimensions<input id="deskDims" type="checkbox" autocomplete="off"></label>
+<label>Accessories<input id="deskAccessories" type="checkbox" checked autocomplete="off"></label>
+</div>
+<label>03 · Dining bookshelf<input id="bookshelf" type="checkbox" autocomplete="off" checked></label>
+<div id="bookOptions" hidden>
+<div class="pair"><button id="focusBooks">Focus bookshelf</button></div>
+<label>Dimensions<input id="bookDims" type="checkbox" autocomplete="off"></label>
+</div>
+<label>04 · Kitchen worktop<input id="kitchenWorktop" type="checkbox" autocomplete="off" checked></label>
+<div id="worktopOptions" hidden>
+<div class="pair"><button id="focusWorktop">Focus worktop</button></div>
+<label>Dimensions<input id="worktopDims" type="checkbox" autocomplete="off"></label>
+</div>
+</div>
+</section>
+<small id="noItems" hidden>No matching objects</small>
 <section id="guides">
-<div class="subhead">Guides<button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></div>
+<div class="layerHead"><button class="branch" aria-controls="guideList" aria-expanded="false">Guides</button><button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></div>
+<div id="guideList" class="children" hidden>
 <button id="measure" aria-pressed="false">Measure</button>
 <label>Dimensions<input id="dims" type="checkbox" autocomplete="off"></label>
 <label>Room names<input id="names" type="checkbox" autocomplete="off"></label>
 <label>Grid<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
 <label>Dot grid<input type="checkbox" id="dots" autocomplete="off"></label>
+</div>
 </section>
 </div>
 </details>
