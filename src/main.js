@@ -523,7 +523,8 @@ function draw(){
  }
  instruments()
  if(grid?.visible){
-  grid.position.set(Math.round(controls.target.x),.012-2*separation(),Math.round(controls.target.z))
+  // Keep both guide styles below the slab underside (-180 mm), including when exploded.
+  grid.position.set(Math.round(controls.target.x),-.20-2*separation(),Math.round(controls.target.z))
   grid.material.uniforms.zoom.value=camera.zoom
  }
  ink.showInk(true)
