@@ -51,11 +51,15 @@ export function createFlatColour(){
     rgb=mix(rgb,sqrt(lineInk),.13*(1.-step(.5,getShadowMask())));
     vec3 outgoingLight=rgb*rgb;
     #include <opaque_fragment>
-    #ifdef WALL_WASH
-     // Preserve a wall mask in the print buffer, even on paper-white plaster.
+    // Print-buffer alpha distinguishes painted geometry from bare paper (1).
+    if(water){
+     #ifdef WALL_WASH
      vec3 axis=abs(inverseTransformDirection(normal,viewMatrix));
-     if(water)gl_FragColor.a=axis.y>.7?.6:axis.x>.7?.2:.4;
-    #endif
+     gl_FragColor.a=axis.y>.7?.6:axis.x>.7?.2:.4;
+     #else
+     gl_FragColor.a=.8;
+     #endif
+    }
    `)
  }
  function material(mesh,lit){

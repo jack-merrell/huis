@@ -70,8 +70,12 @@ vec3 water(vec2 p,float tooth){
  vec3 tint=mix(pigments[0],pigments[1],smoothstep(.1,.52,lightness));
  tint=mix(tint,pigments[2],smoothstep(.04,.24,paint.r-paint.b));
  tint=mix(tint,pigments[4],smoothstep(.68,.94,lightness)*.78);
- if(mask<.7){
+ // Even white objects take pigment. Retain the material mix on darker surfaces.
+ if(mask<.9){
+  tint=mix(mix(pigments[3],pigments[4],.4),tint,pigment);
   pigment=1.;
+ }
+ if(mask<.7){
   tint=mix(pigments[3],pigments[4],smoothstep(.2,.45,mask));
   tint=mix(tint,pigments[2],smoothstep(.03,.32,paint.r-paint.b)*.65);
  }
