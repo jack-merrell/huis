@@ -30,7 +30,7 @@ export function batches(model){
  for(const [id,{layer:sourceLayer,source,ranges}] of Object.entries(model.catalog)){
   // The kitchen floor shares its name with the cabinetry collection.
   const fitted=source==='Kitchen | Keuken'||source==='Kitchen | Aluminium angle'||
-   /^K11 |^Recess side |^K03  (Plywood|Ply edge)|^(Vanity|Berging) \| /.test(id)
+   /^K11 |^Recess side |^(Vanity|Berging) \| /.test(id)
   const tileDetail=/^(Bath \| Badkamer \| Floor joint|WC & services \| floor tile)/.test(id)
   const layer=tileDetail?'joints':fitted?'equipment':sourceLayer
   const item=layerItem(layer,source,id)
