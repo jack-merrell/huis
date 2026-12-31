@@ -203,7 +203,6 @@ summary svg,.step{display:none}
 @keyframes seek{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:no-preference){
  .loading #searchNeedle{animation:seek 1.65s linear infinite}
- #loadArc{transition:stroke-dashoffset .14s linear}
  #loadingDial,#rose>*,#instrument .readout,.scale,#openPanel{transition:opacity .34s ease,transform .34s ease}
  #view,#labels{transition:opacity .38s ease-out}
 }
