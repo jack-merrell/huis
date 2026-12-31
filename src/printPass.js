@@ -2,13 +2,23 @@ import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
 const $=id=>document.getElementById(id)
+// Display-space pigments ordered from deep shadow to light plaster.
+const palettes={
+ coast:['263954','287883','ce835b','7ba7ba','a4c7b8'],
+ orchard:['424635','878d38','cf6142','e4ac57','9eb785'],
+ clay:['512f42','b35040','628587','dc9169','e8c19c'],
+ dusk:['342d63','7251a1','da687a','9695cd','e9a7ac'],
+ garden:['324759','39886f','c35b89','9f92cf','e7ba70'],
+ lagoon:['133964','2277a4','ed8763','54bab3','95cbe1']
+}
 const fragmentShader=`
 varying vec2 vUv;
 uniform sampler2D source;
 uniform vec2 pixel;
+uniform vec3 pigments[5];
 uniform vec3 paper,ink1,ink2,ink3,line;
 uniform bool thirdInk,riso;
-uniform float grain,registerPx,wash,bleed,textureAmount,softness,licence,seed;
+uniform float grain,registerPx,wash,bleed,textureAmount,softness,licence;
 
 float hash(vec2 p){
  vec3 q=fract(vec3(p.xyx)*.1031);
@@ -55,10 +65,17 @@ vec3 water(vec2 p,float tooth){
  vec3 paint=mix(base,soft,softness*stroke*(.7+fibre.x*.4));
  paint=mix(paint,spread,.27);
  float pigment=smoothstep(.01,.22,length(paint-paper));
- // Related hues, keyed to the underlying material rather than screen position.
- float hue=seed+.29*(paint.r-paint.b)+.15*value(paint);
- vec3 tint=.62+.32*cos(6.28318*(hue+vec3(0.,.667,.333)));
- paint=mix(paint,tint,licence*pigment*(1.-stroke)*.86);
+ float mask=texture2D(source,vUv+shift*pixel).a;
+ float lightness=value(paint);
+ vec3 tint=mix(pigments[0],pigments[1],smoothstep(.1,.52,lightness));
+ tint=mix(tint,pigments[2],smoothstep(.04,.24,paint.r-paint.b));
+ tint=mix(tint,pigments[4],smoothstep(.68,.94,lightness)*.78);
+ if(mask<.7){
+  pigment=1.;
+  tint=mix(pigments[3],pigments[4],smoothstep(.2,.45,mask));
+  tint=mix(tint,pigments[2],smoothstep(.03,.32,paint.r-paint.b)*.65);
+ }
+ paint=mix(paint,tint,licence*pigment*(1.-stroke)*.92);
  float pool=max(0.,value(spread)-value(base));
  float depth=wash*(.95+.27*(noise(p/18.)-.5)+.22*fibre.x+.55*pool);
  vec3 c=mix(paper,paint,clamp(depth+stroke*.2,0.,1.));
@@ -74,10 +91,11 @@ void main(){
 // Sample the finished flat drawing so clipping, stencils and linework stay intact.
 // Use an sRGB attachment to retain detail in dark inks.
 export function createPrintPass(renderer){
- const uniforms={source:{value:null},pixel:{value:new T.Vector2()}}
+ const pigments=Array.from({length:5},()=>new T.Color())
+ const uniforms={pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}
  const size=new T.Vector2()
  for(const key of ['paper','line','ink1','ink2','ink3'])uniforms[key]={value:new T.Color()}
- for(const key of ['riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','licence','seed'])uniforms[key]={value:0}
+ for(const key of ['riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','licence'])uniforms[key]={value:0}
  const quad=new FullScreenQuad(new T.ShaderMaterial({
   uniforms,depthTest:false,depthWrite:false,fragmentShader,
   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
@@ -99,7 +117,14 @@ export function createPrintPass(renderer){
   uniforms.riso.value=$('lightStyle').value==='riso'
   uniforms.thirdInk.value=$('thirdInk').checked
   uniforms.registerPx.value=+$('register').value
-  uniforms.seed.value=+$('paletteSeed').value
+  const seed=+$('paletteSeed').value
+  const preset=palettes[$('washPalette').value]
+  const choices=Object.values(palettes)
+  const colours=preset??choices[Math.floor(seed*choices.length)]
+  pigments.forEach((c,i)=>{
+   c.set('#'+colours[i]).convertLinearToSRGB()
+   if(!preset)c.offsetHSL((seed*choices.length%1-.5)*.18,0,0)
+  })
   uniforms.bleed.value=+$('bleed').value
   uniforms.textureAmount.value=+$('texture').value/100
   for(const id of ['grain','softness','licence','wash'])uniforms[id].value=+$(id).value/100

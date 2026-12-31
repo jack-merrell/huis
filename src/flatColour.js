@@ -4,10 +4,11 @@ import * as T from 'three'
 // No light response, normal maps, or surface grain enter the colour calculation.
 export function createFlatColour(){
  const palette={
-  sheet:{value:new T.Color()},lineInk:{value:new T.Color()},
+  water:{value:false},sheet:{value:new T.Color()},lineInk:{value:new T.Color()},
   saturation:{value:.75},paperMix:{value:.15},contrast:{value:.9},artwork:{value:true}
  }
  function update(paper,ink,settings){
+  palette.water.value=!!settings.water
   palette.sheet.value.copy(paper)
   palette.lineInk.value.copy(ink)
   for(const name of ['saturation','paperMix','contrast','artwork'])palette[name].value=settings[name]
@@ -25,7 +26,7 @@ export function createFlatColour(){
     #include <shadowmask_pars_fragment>
     uniform vec3 sheet,lineInk;
     uniform float saturation,paperMix,contrast;
-    uniform bool artwork;
+    uniform bool artwork,water;
    `)
    .replace('#include <map_fragment>',`
     #ifdef PRINT
@@ -50,6 +51,11 @@ export function createFlatColour(){
     rgb=mix(rgb,sqrt(lineInk),.13*(1.-step(.5,getShadowMask())));
     vec3 outgoingLight=rgb*rgb;
     #include <opaque_fragment>
+    #ifdef WALL_WASH
+     // Preserve a wall mask in the print buffer, even on paper-white plaster.
+     vec3 axis=abs(inverseTransformDirection(normal,viewMatrix));
+     if(water)gl_FragColor.a=axis.y>.7?.6:axis.x>.7?.2:.4;
+    #endif
    `)
  }
  function material(mesh,lit){
@@ -61,6 +67,7 @@ export function createFlatColour(){
    vertexColors:!print&&mesh.geometry.hasAttribute('color'),
    map:print||textile?lit.map:null,alphaMap:lit.alphaMap,alphaTest:lit.alphaTest
   })
+  if(mesh.userData.facade)mat.defines={WALL_WASH:1}
   if(print)mat.defines={PRINT:1}
   if(mesh.geometry.hasAttribute('ply'))mat.defines={...mat.defines,FLAT_PLY:1}
   if(wool)mat.color.fromArray(wool)

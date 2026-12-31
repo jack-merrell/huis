@@ -355,7 +355,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
   const painting=['riso','water'].includes(style.value)
   const solid=style.value==='flat'||painting
-  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{saturation:1,paperMix:0,contrast:1,artwork:true}:{
+  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{water:style.value==='water',saturation:1,paperMix:0,contrast:1,artwork:true}:{
    saturation:+$('saturation').value/100,paperMix:+$('paperMix').value/100,
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })

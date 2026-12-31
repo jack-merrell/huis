@@ -937,11 +937,12 @@ function sync(){
 // Inspection overlays belong to the current session and explicit saved views.
 const overlays=['dims','names','walls','floors']
 $('randomPalette').onclick=()=>{
- $('paletteSeed').value=String(Math.random())
+ $('washPalette').value='auto'
+ $('paletteSeed').value=String((+get('paletteSeed')+.21+Math.random()*.58)%1)
  dirty=true
  persist()
 }
-const artFields=[...thermalFields,'ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','licence','paletteSeed',
+const artFields=[...thermalFields,'ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
