@@ -942,7 +942,7 @@ $('randomPalette').onclick=()=>{
  dirty=true
  persist()
 }
-const artFields=[...thermalFields,'ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','licence','washPalette','paletteSeed',
+const artFields=[...thermalFields,'ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']

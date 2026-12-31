@@ -135,7 +135,7 @@ This is an illustration, not a temperature measurement or a building energy mode
 
 **Risograph** separates the flat drawing into navy and coral inks. Choose custom colours or enable a third ink. Misregistration shifts the plates in screen pixels and Grain adjusts the paper and ink texture. Overlapping plates multiply their colours.
 
-**Watercolour** adds washes, edge pooling and paper texture to the flat drawing. Set Artistic licence to zero for material hues. Choose North Sea, Orchard, Terracotta, Dusk, Wildflower or Lagoon. Washes cover the whole model, including pale doors, ceilings and fittings. Adjacent wall faces take different washes. Randomise colours selects a new seeded mix. Saved views retain the palette and seed. Both styles use the Flat Colour stroke width.
+**Watercolour** adds washes, edge pooling and paper texture to the flat drawing. Set Artistic licence to zero for material hues. Choose North Sea, Orchard, Terracotta, Dusk, Wildflower or Lagoon. Washes cover the whole model, including pale doors, ceilings and fittings. Adjacent wall faces take different washes. Randomise colours selects a new seeded mix. Imperfections adds optional uneven washes, speckles and edge wobble. Saved views retain these settings, the palette and seed. Both styles use the Flat Colour stroke width.
 
 **Flat Colour** uses the Blender material colours with a single tone per floor finish. Start with 75% saturation, 15% paper influence, 90% contrast and a 0.7 px stroke. **Artwork** simplifies the gallery prints to a limited palette. Switch it off for blank frames. **Flat shadows** adds a single 13% ink tint where objects block the sun. The hidden ceiling is excluded here so daylight reaches the cutaway. Choose a daytime hour in Amsterdam to see the effect.
 

@@ -18,7 +18,7 @@ uniform vec2 pixel;
 uniform vec3 pigments[5];
 uniform vec3 paper,ink1,ink2,ink3,line;
 uniform bool thirdInk,riso;
-uniform float grain,registerPx,wash,bleed,textureAmount,softness,licence;
+uniform float grain,registerPx,wash,bleed,textureAmount,softness,licence,mottle,speckle,wobble;
 
 float hash(vec2 p){
  vec3 q=fract(vec3(p.xyx)*.1031);
@@ -50,6 +50,7 @@ vec3 printInk(float tooth){
 vec3 water(vec2 p,float tooth){
  vec2 fibre=vec2(noise(p/5.),noise(p/5.+37.))-.5;
  vec2 shift=fibre*bleed*.78;
+ if(wobble>0.)shift+=wobble*5.*(vec2(noise(p/12.+51.),noise(p/14.-13.))-.5);
  vec3 base=sampleAt(shift);
  vec3 spread=vec3(0),soft=vec3(0);
  for(int i=0;i<8;i++){
@@ -82,6 +83,16 @@ vec3 water(vec2 p,float tooth){
  paint=mix(paint,tint,licence*pigment*(1.-stroke)*.92);
  float pool=max(0.,value(spread)-value(base));
  float depth=wash*(.95+.27*(noise(p/18.)-.5)+.22*fibre.x+.55*pool);
+ // Anchor the marks to paper coordinates so saved views reproduce them.
+ if(mottle>0.)depth*=1.+mottle*(1.3*(noise(p/38.)-.5)+.6*(noise(p/9.)-.5));
+ if(speckle>0.){
+  vec2 cell=p/4.;
+  float seed=hash(floor(cell));
+  vec2 centre=.26+.48*vec2(hash(floor(cell)+12.),hash(floor(cell)-21.));
+  float dotSize=.06+.18*hash(floor(cell)+31.);
+  float spot=1.-smoothstep(dotSize*.5,dotSize,length(fract(cell)-centre));
+  paint*=1.-.55*spot*step(seed,.32*speckle)*pigment;
+ }
  vec3 c=mix(paper,paint,clamp(depth+stroke*.2,0.,1.));
  return c*(1.-.19*edge*wash)+tooth*textureAmount*.16;
 }
@@ -99,7 +110,7 @@ export function createPrintPass(renderer){
  const uniforms={pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}
  const size=new T.Vector2()
  for(const key of ['paper','line','ink1','ink2','ink3'])uniforms[key]={value:new T.Color()}
- for(const key of ['riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','licence'])uniforms[key]={value:0}
+ for(const key of ['riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','mottle','speckle','wobble','licence'])uniforms[key]={value:0}
  const quad=new FullScreenQuad(new T.ShaderMaterial({
   uniforms,depthTest:false,depthWrite:false,fragmentShader,
   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
@@ -131,7 +142,7 @@ export function createPrintPass(renderer){
   })
   uniforms.bleed.value=+$('bleed').value
   uniforms.textureAmount.value=+$('texture').value/100
-  for(const id of ['grain','softness','licence','wash'])uniforms[id].value=+$(id).value/100
+  for(const id of ['grain','softness','mottle','speckle','wobble','licence','wash'])uniforms[id].value=+$(id).value/100
   quad.render(renderer)
  }
 }
