@@ -142,7 +142,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  const faces=[]
  const tones=createTonal()
  const studioDirection=new T.Vector3(-.72,1,.43).normalize()
- const glass=[],covers=[]
+ const glass=[],covers=[],pendingPrints=[]
  function prepare(parts){
   for(const mesh of parts){
    const flat=mesh.material
@@ -176,7 +176,8 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
     lit.alphaMap=mask
     lit.alphaTest=.5
    }
-   mountPrint(mesh,lit,redraw)
+   const loadPrint=mountPrint(mesh,lit,redraw)
+   if(loadPrint)pendingPrints.push(loadPrint)
    if(mesh.userData.street||mesh.userData.facade){
     lit.map=flat.map
     lit.defines={...lit.defines,STREET:1}
@@ -350,6 +351,9 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })
   const tonal=style.value==='tonal'
+  if(pendingPrints.length&&(style.value==='diagram'||style.value==='shaded'||(tonal&&$('toneArt').checked)||(solid&&$('artwork').checked))){
+   for(const load of pendingPrints.splice(0))load()
+  }
   const studio=tonal&&$('toneLight').value==='studio'
   const daylight=tonal|| (solid?$('flatShadows').checked:!unlit()&&$('sunlight').checked)
   const lamps=$('lighting').checked&&(tonal?$('toneLamps').checked:!unlit()&&style.value!=='default'&&$('lamps').checked)

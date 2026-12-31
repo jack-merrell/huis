@@ -1,2 +1,6 @@
 import './scripts/check-model.mjs'
-export default {}
+import {statSync} from 'node:fs'
+
+export default {
+ define:{__MODEL_BYTES__:statSync('public/model.json').size}
+}

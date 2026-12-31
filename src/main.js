@@ -23,7 +23,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {equipmentLamp,wallTest,batches,blenderColors,read,write} from './twin.js'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource/ibm-plex-mono/latin-600.css'
-import './style.css'
+import {fetchModel,progress,paint,reveal,failed} from './preloader.js'
 const $=id=>document.getElementById(id)
 // Start new documents from markup before capturing defaults or restoring app preferences.
 // A live tab returning from the back/forward cache keeps its current controls.
@@ -49,6 +49,7 @@ installRoomClipping()
 renderer.localClippingEnabled=true
 const isolate=$('isolate')
 for(const name of footprints.keys())isolate.add(new Option(name,name))
+let loading=true,arrival=null
 let scope=nextView({},'iso')
 const dimensionDrawers={focusDesk:drawDesk,focusBooks:drawBooks,focusWorktop:drawWorktop,focusHall:drawDesign}
 const selectedRoom=()=>scope.focus?undefined:footprints.get(scope.room)
@@ -187,7 +188,7 @@ function animateCupboard(dt){
  }
 }
 async function load(){
- const model=await fetch('./model.json?format=3').then(r=>r.json())
+ const model=await fetchModel()
  // Preserve the source name as a stable key across layer splits and exports.
  scene.userData.objects=model.catalog
  scene.userData.units='m'
@@ -199,7 +200,14 @@ async function load(){
   'VARMBLIXT | orange ring':{diameter:.30,depth:.11,source:'IKEA overall'}
  }
  blocked=wallTest(model.wall01)
- for(const batch of batches(model)){
+ const groups=batches(model)
+ let lastPaint=performance.now()
+ for(const [index,batch] of groups.entries()){
+  if(performance.now()-lastPaint>35){
+   progress(74+20*index/groups.length)
+   await paint()
+   lastPaint=performance.now()
+  }
   const {key,data:values,ids,layer}=batch
   batch.colors=blenderColors(model,batch)
   if(values.indices){addFurniture(model,values,batch);continue}
@@ -271,6 +279,8 @@ async function load(){
   parent.add(mesh)
   parts.push(mesh)
  }
+ progress(94)
+ await paint()
  layerList.populate(parts)
  lights.prepare(parts)
  reflect=setupMirrors(scene,model,parts,plane)
@@ -1116,6 +1126,7 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  canvas.focus()
 })
 function stop(){
+ arrival=null
  endFlight()
  snap=null
  keys.clear()
@@ -1171,6 +1182,7 @@ $('controls').addEventListener('change',e=>{
 })
 const moves=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift']
 addEventListener('keydown',e=>{
+ if(loading)return
  const k=e.key.toLowerCase()
  if(k==='escape'){
   stop()
@@ -1316,9 +1328,36 @@ function focusBalcony(){
 }
 focusBalcony()
 addEventListener('hashchange',focusBalcony)
-load().catch(e=>{$('message').textContent='Model unavailable. Reload to retry.';$('prompt').hidden=false;console.error(e)})
+function approach(t){
+ const eased=t*t*(3-2*t)
+ // World heading is measured clockwise from -Z, offset by the balcony bearing.
+ const heading=T.MathUtils.degToRad(-balconyBearing+(135+balconyBearing-360)*eased)
+ const polar=T.MathUtils.lerp(.0001,Math.PI/4,eased)
+ camera.position.setFromSphericalCoords(arrival.radius,polar,-heading).add(controls.target)
+ if(t===1){
+  camera.position.copy(arrival.end)
+  arrival=null
+ }
+ controls.update()
+}
+async function start(){
+ await load()
+ if(scope.mode==='iso'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  arrival={end:camera.position.clone(),radius:camera.position.distanceTo(controls.target)}
+  approach(0)
+ }
+ progress(98)
+ draw()
+ await paint()
+ await reveal()
+ loading=false
+ if(arrival)arrival.start=performance.now()
+}
+start().catch(failed)
 let last=performance.now()
 renderer.setAnimationLoop(now=>{
+ if(loading)return
+ if(arrival)approach(T.MathUtils.clamp((now-arrival.start)/1800,0,1))
  animateDoors()
  const dt=T.MathUtils.clamp((now-last)/1000,0,.15)
  last=now

@@ -188,3 +188,21 @@ summary svg,.step{display:none}
 #structure label:has(:disabled){opacity:.5}
 #structure :disabled{cursor:default}
 #rotationOptions{border-left:1px solid var(--rule);margin-left:5px;padding-left:9px}
+
+/* Keep the instrument anchored while the drawing arrives. */
+#loadingDial,.loading #rose>:not(#ticks),.loading #instrument .readout,
+.loading #view,.loading #labels,.loading .scale,.loading #openPanel{opacity:0}
+.loading #loadingDial{opacity:1}
+.loading #ticks{opacity:.46}
+.loading #instrument .readout{transform:translateX(-12px)}
+.loading #view,.loading #openPanel{pointer-events:none}
+#retry{pointer-events:auto;font:inherit;color:inherit;background:var(--paper);border:1px solid currentColor;padding:8px 12px}
+.loadFailed #searchNeedle,.loadFailed #loadArc{display:none}
+#loadPercent{font-weight:600;font-variant-numeric:tabular-nums}
+@keyframes seek{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .loading #searchNeedle{animation:seek 1.65s linear infinite}
+ #loadArc{transition:stroke-dashoffset .14s linear}
+ #loadingDial,#rose>*,#instrument .readout,.scale,#openPanel{transition:opacity .34s ease,transform .34s ease}
+ #view,#labels{transition:opacity .85s ease}
+}
