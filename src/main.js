@@ -607,6 +607,8 @@ function updateLens(){
  }
 }
 function resize(){
+ // Safari can report an empty layout while a tab is being restored.
+ if(!stage.clientWidth||!stage.clientHeight)return
  endFlight()
  if(widthPx!==stage.clientWidth||heightPx!==stage.clientHeight){
   widthPx=stage.clientWidth
@@ -628,6 +630,7 @@ function frameViewport(){
  const portrait=heightPx>=widthPx
  const w=panel?.width&&!portrait?panel.left:widthPx
  const h=panel?.height&&portrait?panel.top:heightPx
+ if(w<=0||h<=0)return
  const ratio=w/h
  const gap=separation()
  let width=Math.max(18.2,(14.5+gap*3.25)*ratio)
@@ -750,7 +753,8 @@ function setView(next,options){
  camera=fps?interior:axonometric
  controls.enabled=!fps
  controls.object=camera
- controls.target.set(5.16,.78-separation()/2,-4.83)
+ // Centre the projected silhouette, including the balcony and gallery posts.
+ controls.target.set(iso?5.01:5.095,1.22-separation()/2,iso?-4.035:-4.98)
  controls.enableRotate=iso||outside
  controls.mouseButtons.LEFT=iso||outside?T.MOUSE.ROTATE:T.MOUSE.PAN
  controls.touches.ONE=iso||outside?T.TOUCH.ROTATE:T.TOUCH.PAN
@@ -1161,7 +1165,7 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
  canvas.focus()
 })
 function stop(){
- arrival=null
+ if(arrival)approach(1)
  endFlight()
  snap=null
  keys.clear()
@@ -1191,6 +1195,20 @@ for(const [key,factor] of [['plus',1.24],['minus',1/1.24]])$(key).onclick=()=>{
 controls.addEventListener('start',stop)
 controls.addEventListener('change',()=>dirty=true)
 addEventListener('resize',resize)
+new ResizeObserver(()=>{
+ if(stage.clientWidth!==widthPx||stage.clientHeight!==heightPx)resize()
+}).observe(stage)
+// An idle canvas can lose its composited frame during a fade or page restore.
+// Request a new frame without resetting a user's zoom, room or saved camera.
+function refreshFrame(){
+ if(document.hidden||context.isContextLost())return
+ if(stage.clientWidth!==widthPx||stage.clientHeight!==heightPx)resize()
+ dirty=true
+}
+canvas.addEventListener('transitionend',refreshFrame)
+canvas.addEventListener('webglcontextrestored',refreshFrame)
+addEventListener('pageshow',refreshFrame)
+addEventListener('focus',refreshFrame)
 const balconyBearing=164
 $('latitude').textContent=site.latitude.toFixed(5)+'°'
 $('longitude').textContent=site.longitude.toFixed(5)+'°'
@@ -1244,7 +1262,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
 addEventListener('blur',stop)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+document.addEventListener('visibilitychange',()=>document.hidden?stop():refreshFrame())
 canvas.addEventListener('pointerdown',e=>{
  canvas.focus()
  endFlight()
@@ -1392,6 +1410,7 @@ function approach(t){
 }
 async function start(){
  await load()
+ resize()
  if(scope.mode==='iso'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   arrival={end:camera.position.clone(),radius:camera.position.distanceTo(controls.target)}
   approach(0)
@@ -1401,12 +1420,13 @@ async function start(){
  await paint()
  await reveal()
  loading=false
+ refreshFrame()
  if(arrival)arrival.start=performance.now()
 }
 start().catch(failed)
 let last=performance.now()
 renderer.setAnimationLoop(now=>{
- if(loading)return
+ if(loading||context.isContextLost()||!widthPx||!heightPx)return
  if(arrival)approach(T.MathUtils.clamp((now-arrival.start)/1350,0,1))
  animateDoors()
  const dt=T.MathUtils.clamp((now-last)/1000,0,.15)
