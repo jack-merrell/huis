@@ -1329,7 +1329,7 @@ function focusBalcony(){
 focusBalcony()
 addEventListener('hashchange',focusBalcony)
 function approach(t){
- const eased=t*t*(3-2*t)
+ const eased=1-(1-t)**4
  // World heading is measured clockwise from -Z, offset by the balcony bearing.
  const heading=T.MathUtils.degToRad(-balconyBearing+(135+balconyBearing-360)*eased)
  const polar=T.MathUtils.lerp(.0001,Math.PI/4,eased)
@@ -1357,7 +1357,7 @@ start().catch(failed)
 let last=performance.now()
 renderer.setAnimationLoop(now=>{
  if(loading)return
- if(arrival)approach(T.MathUtils.clamp((now-arrival.start)/1800,0,1))
+ if(arrival)approach(T.MathUtils.clamp((now-arrival.start)/1350,0,1))
  animateDoors()
  const dt=T.MathUtils.clamp((now-last)/1000,0,.15)
  last=now
