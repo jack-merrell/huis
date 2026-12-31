@@ -48,7 +48,9 @@ export function batches(model){
    const corduroy=/^Bumbba \| (Base|Seat|Back cushion|Arm cushion)/.test(id)
    const upholstery=model.catalog[id].upholstery
    const label=upholstery||(corduroy?'corduroy':floorPart?(id==='WC & services | floor'?id:'floorPart '+layer):individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer)
-   const group=groups[JSON.stringify([label,item])]??={key,layer,item,upholstery,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
+   // Window frames share paint with interior trim but conduct outside heat.
+   const frame=key==='wall08'&&(/window/i.test(source)||source==='Balcony | four bay facade')
+   const group=groups[JSON.stringify([label,item,frame])]??={key,layer,item,frame,upholstery,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }

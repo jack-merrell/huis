@@ -1,3 +1,4 @@
+import {createThermal} from './thermal.js'
 import {fixtureItem,itemHidden} from './layerItems.js'
 import {createTonal} from './tonal.js'
 import {createFlatColour} from './flatColour.js'
@@ -99,6 +100,7 @@ function flatweave(geometry, tint){
 }
 
 export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
+ const thermal=createThermal(renderer,redraw)
  const sky=new T.HemisphereLight(0xfff9ef,0xbdb8b2,0)
  const sun=new T.DirectionalLight(0xfff4df,0)
  sun.target.position.set(5,1,-5)
@@ -293,14 +295,20 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  const unlit=()=>['flat','water','riso'].includes(style.value)||style.value==='tonal'||style.value==='xray'
  let lastStyle=style.value==='shaded'?'shaded':'diagram'
  let resumeSun=true
- if(!['flat','tonal','riso','water'].includes(style.value))style.value='default'
+ if(!['flat','tonal','riso','water','thermal'].includes(style.value))style.value='default'
  function syncStyle(){
-  if(unlit())return
+  if(unlit()||style.value==='thermal')return
   if(style.value!=='default')lastStyle=style.value
   resumeSun=null
   style.value=sunSwitch.checked||lampSwitch.checked?lastStyle:'default'
  }
  style.oninput=()=>{
+  if(style.value==='thermal'){
+   sunSwitch.checked=resumeSun??sunSwitch.checked
+   resumeSun=null
+   redraw()
+   return
+  }
   if(unlit()){redraw();return}
   if(style.value==='default'){
    resumeSun=sunSwitch.checked
@@ -323,7 +331,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
    const t=DateTime.fromISO($('sunDate').value+'T'+hhmm,{zone})
    if(!t.isValid||t.year<1900||t.year>2200)return
    live=false
-   if(!unlit())$('sunlight').checked=true
+   if(!unlit()&&style.value!=='thermal')$('sunlight').checked=true
    syncStyle()
    show(t)
   }
@@ -367,6 +375,8 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
    })
    for(const {wash} of glass)wash.color.copy(paperColor).lerp(ink,.3)
   }
+  const heat=style.value==='thermal'
+  if(heat)thermal.update(hiddenItems,solar,daylight,gap)
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
   const equipment=$('equipment').checked
@@ -387,11 +397,18 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
   for(const b of bulbs)b.lamp.intensity=!itemHidden(hiddenItems,b.item)&&lamps&&b.control.checked&&(furnished||!b.portable)&&(equipment||!b.equipment)?b.power*power:0
   for(const cover of covers)cover.visible=!solid&&!tonal
-  for(const {mesh,flat,pane,wash} of glass)mesh.material=tonal?wash:solid?pane:flat
+  for(const face of glass){
+   const {mesh,flat,pane,wash}=face
+   mesh.material=heat?(face.heat??=thermal.material(mesh,flat)):tonal?wash:solid?pane:flat
+  }
   for(const face of faces){
    const {mesh,flat,lit,tinted,control,colors}=face
    if(mesh.userData.group==='roof')mesh.castShadow=!studio
    if(mesh.userData.solidFloor)mesh.geometry.setAttribute('color',solid?mesh.userData.solidFloor:colors)
+   if(heat){
+    mesh.material=face.heat??=thermal.material(mesh,lit)
+    continue
+   }
    if(tonal){
     face.tonal??=tones.material(lit)
     mesh.material=face.tonal
@@ -425,12 +442,13 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  function restore(saved){
   // A bookmark represents an instant, even if the clock was live when saved.
   live=false
+  thermal.settle()
   lastStyle=saved.lastStyle
   resumeSun=saved.resumeSun
   for(const [id,input] of switches)input.checked=saved.switches[id]??true
   show(DateTime.fromMillis(saved.instant,{zone}))
  }
- return {prepare,update,tintSection,snapshot,restore,reset(){
+ return {prepare,update,thermal,tintSection,snapshot,restore,reset(){
   style.value='default'
   lastStyle='diagram'
   resumeSun=true

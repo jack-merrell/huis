@@ -34,6 +34,7 @@ const names={
  'Services | WC':'WC fittings',
  'Balcony bedroom | radiators (estimated)':'Master bedroom radiators',
  'Living room | heating estimates':'Living room radiators',
+ 'Bedroom | heating estimate':'Small bedroom radiator',
  'Kitchen | heating estimate':'Kitchen radiator'
 }
 export function fixtureItem(id){

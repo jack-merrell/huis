@@ -1,3 +1,4 @@
+import {thermalFields} from './thermal.js'
 import {createPrintPass} from './printPass.js'
 import {designs,nextView,includesDesign} from './viewState.js'
 import {itemHidden} from './layerItems.js'
@@ -227,7 +228,7 @@ async function load(){
   if(layer==='deskDrawers')drawerMeshes.push(mesh)
   const hinge=model.catalog[ids[0]].hinge
   const parent=hinge?cupboardPivot(hinge):swings.find(s=>s.id===batch.door)?.contents||scene
-  mesh.userData={ids,layer,item:batch.item,portable:batch.portable,glazing:batch.glazing,floorPart:batch.floorPart,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
+  mesh.userData={ids,layer,item:batch.item,portable:batch.portable,frame:batch.frame,glazing:batch.glazing,floorPart:batch.floorPart,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
   if(mesh.userData.textile){
    const tones=model.catalog[ids[0]].ink
    geo.setAttribute('color',new T.Float32BufferAttribute(tones.flatMap(t=>Array(9).fill(1-t)),3))
@@ -551,7 +552,8 @@ function draw(){
   grid.position.set(Math.round(controls.target.x),-.20-2*separation(),Math.round(controls.target.z))
   grid.material.uniforms.ratio.value=renderer.getPixelRatio()
  }
- ink.showInk(true)
+ const thermal=get('lightStyle')==='thermal'
+ ink.showInk(!thermal)
  lights.update(paperColor,separation(),furnished)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  const slicing=!!$('slice').value
@@ -563,9 +565,20 @@ function draw(){
   sectionPlanes[0].copy(plane)
   sectionPlanes[0].constant+=.0001
  }
+ const guideVisible=grid?.visible
+ if(thermal&&grid)grid.visible=false
  renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
   const printed=['riso','water'].includes($('lightStyle').value)
+  if(thermal){
+   const sheet=narrow.matches&&$('controls').getBoundingClientRect()
+   const w=sheet?.width&&widthPx>heightPx?sheet.left:widthPx
+   const h=sheet?.height&&heightPx>=widthPx?sheet.top:heightPx
+   $('heatHUD').style.width=w+'px'
+   $('heatHUD').style.height=h+'px'
+   lights.thermal.render(scene,camera,cap,w/widthPx,h/heightPx)
+   return
+  }
   if(printed)printPass(scene,camera,layerList.highlight)
   else if(xray)drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
   else renderer.render(scene,camera)
@@ -575,7 +588,7 @@ function draw(){
    const tonal=$('lightStyle').value==='tonal'
    occlusion(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
   }
- }finally{renderer.clippingPlanes=[]}
+ }finally{renderer.clippingPlanes=[];if(grid)grid.visible=guideVisible}
 }
 function updateLens(){
  const level=$('verticals').checked
@@ -857,6 +870,11 @@ const layerList=setupLayerList(()=>{dirty=true})
 let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
+ const thermal=style==='thermal'
+ $('heatControls').hidden=$('heatHUD').hidden=!thermal
+ $('appearance').hidden=thermal
+ $('stage').classList.toggle('thermal',thermal)
+ $('stage').classList.toggle('inverted',thermal&&get('heatPalette')==='black')
  $('risoControls').hidden=style!=='riso'
  $('waterControls').hidden=style!=='water'
  $('ink3').closest('label').hidden=!$('thirdInk').checked
@@ -909,7 +927,7 @@ function sync(){
  $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=scope.mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
- $('ao').parentElement.hidden=scope.mode==='outside'||flat||wire||tonal
+ $('ao').parentElement.hidden=scope.mode==='outside'||flat||wire||tonal||thermal
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
@@ -919,7 +937,7 @@ $('randomPalette').onclick=()=>{
  dirty=true
  persist()
 }
-const artFields=['ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','licence','paletteSeed',
+const artFields=[...thermalFields,'ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','licence','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']

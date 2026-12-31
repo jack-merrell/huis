@@ -129,6 +129,10 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlusion, glass and strokes overlay the fills. Set stroke and occlusion to zero for a cleaner silhouette. Tonal starts at 55% depth, 100% contrast, 35% shadow strength, 20% occlusion and a 0.4 px stroke. Artwork turns the monochrome prints on or off.
 
+**Thermal Camera** simulates apparent surface temperatures in °C. The crosshair samples the surface before blur and noise. The scale shows the palette limits. Narrow **Sensitivity** to reveal small differences. Pick Iron, Rainbow, White-hot or Black-hot. Set the outdoor temperature, thermostat and heating, then use Daylight to place moving sun patches and Indoor lighting to control lamp halos. Saved views retain these settings.
+
+This is an illustration, not a temperature measurement or a building energy model. Room offsets, conduction, panel output, air plumes and lamp heating are estimates. Switching heating off shows a compressed cooldown over four seconds. The small bedroom radiator follows the window width with an estimated 700 mm height and a single 22 mm deep ribbed panel to clear the storage door.
+
 **Risograph** separates the flat drawing into navy and coral inks. Choose custom colours or enable a third ink. Misregistration shifts the plates in screen pixels and Grain adjusts the paper and ink texture. Overlapping plates multiply their colours.
 
 **Watercolour** adds washes, edge pooling and paper texture to the flat drawing. Set Artistic licence to zero for material hues. Raise it to blend in a palette, then use Randomise colours to choose another. Saved views retain the palette seed. Both styles use the Flat Colour stroke width.

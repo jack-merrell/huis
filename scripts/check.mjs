@@ -1,3 +1,4 @@
+import {climate} from '../src/thermal.js'
 import {fixtureItem,itemHidden} from '../src/layerItems.js'
 import {mapFinishes} from '../src/finishes.js'
 import {hinges,doorRotation,doorAssembly} from '../src/doors.js'
@@ -502,9 +503,34 @@ const sofaBox=new T.Box3()
 for(const index of bumbba.data.indices){
  sofaBox.expandByPoint(new T.Vector3().fromArray(bumbba.data.positions,3*index))
 }
-assert.deepEqual(sofaBox.min.toArray(),[.02,0,-1.92])
-assert.deepEqual(sofaBox.max.toArray(),[.92,.89,-.02])
+assert.deepEqual(sofaBox.min.toArray(),[.02,0,-1.95])
+assert.deepEqual(sofaBox.max.toArray(),[.92,.89,-.05])
 assert.deepEqual(roomAt(.47,.97),['Bedroom'])
+const radiator=parts.filter(p=>p.item==='Small bedroom radiator')
+assert(radiator.length&&radiator.every(p=>p.layer==='equipment'))
+const bounds=new T.Box3()
+for(const part of radiator){
+ for(let i=0;i<part.data.length;i+=3){
+  const point=new T.Vector3().fromArray(part.data,i)
+  bounds.expandByPoint(point)
+  // The open store leaf spans x=1.908–2.708, 34 mm from the wall.
+  if(point.x>=1.90)assert(point.z>-.034,'Bedroom radiator obstructs D08')
+ }
+}
+assert(bounds.min.z>sofaBox.max.z,'Keep valves and ribs clear of the sofa')
+assert(bounds.max.y<.83,'Allow space below the sill')
+function spanX(id){
+ const [[key,start,count]]=model.catalog[id].ranges
+ const xs=model[key].slice(start*3,(start+count)*3).filter((_,i)=>i%3===0)
+ return [Math.min(...xs),Math.max(...xs)]
+}
+assert.deepEqual(spanX('Bedroom radiator | Front panel'),spanX('Bedroom window | sill'))
+const winter=climate(21,4,true,40),off=climate(21,4,false,40)
+assert(winter.demand>0&&off.demand===0&&off.room<winter.room)
+assert.equal(winter.max-winter.min,40)
+assert.equal(climate(21,34,true,40).demand,0)
+assert(climate(23,4,true,40).demand>winter.demand)
+console.log('Small bedroom radiator fit and thermal settings passed')
 assert.equal(bumbba.ids.filter(id=>id.startsWith('Bumbba | Arm cushion')).length,2)
 const furnitureNames=parts.filter(p=>p.layer==='furniture').flatMap(p=>p.ids)
 assert.equal(furnitureNames.filter(id=>id.startsWith('Bumbba | Arm support')).length,2)
