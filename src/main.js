@@ -6,7 +6,7 @@ import {hinges,doorRotation,doorAssembly} from './doors.js'
 import {photoProjection,downloadPhoto,fadeFurnishings} from './photography.js'
 import {mapPlywood} from './plywood.js'
 import {footprints,installRoomClipping} from './rooms.js'
-import {drawDesign,drawDesk,drawBooks,drawWorktop} from './designDimensions.js'
+import {dimension,dimensionText,sceneDimensions,drawDesign,drawDesk,drawBooks,drawWorktop} from './designDimensions.js'
 import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
@@ -404,14 +404,6 @@ $('section').oninput=e=>{
  editPlane()
 }
 $('reset').onclick=()=>{resetSection();frameSpread();editPlane()}
-function line(a,b){
- const perp=vec(-(b.z-a.z),0,b.x-a.x).normalize().multiplyScalar(.105)
- const ends=[a,b]
- for(const p of [a,b]) ends.push(p.clone().sub(perp),p.clone().add(perp))
- const obj=ink.guide(ends)
- scene.add(obj)
- return obj
-}
 function label(text,cls=''){
  const el=document.createElement('div')
  el.textContent=text
@@ -438,7 +430,7 @@ const dimensions=[
  along(10.68,0,3.7038),along(10.68,3.7038,9.36)
 ].map(([a,b])=>{
  const outward=a.x===b.x?vec(Math.sign(a.x),0,0):vec(0,0,Math.sign(a.z))
- return {a,b,outward,el:label(a.distanceTo(b).toFixed(2)+' m'),obj:line(a,b)}
+ return {a,b,outward,mm:a.distanceTo(b)*1000}
 })
 const rooms=[['Living room',8,6.55],['Master bedroom',2.4,6.5],['Bedroom',1.38,2.1],['Bath',3.88,1.9],['Kitchen',8.7,2.1],['Hall',6.6,2.9],['Balcony',4.42,9.12],['Storage',3.86,.43],['WC',5.63,.63],['Boiler room',5.64,1.82]].map(([text,x,y])=>{
  const el=label(text,'room')
@@ -450,6 +442,7 @@ function applyStyle(){
  const color=$('ink').value
  document.documentElement.style.setProperty('--paper',paper)
  document.documentElement.style.setProperty('--ink',color)
+ if(grid)grid.material.uniforms.guideInk.value.set(color)
  $('paperCode').value=paper.toUpperCase()
  $('inkCode').value=color.toUpperCase()
  sync()
@@ -491,35 +484,39 @@ function draw(){
  drawWorktop((!room||room.name==='Kitchen')&&$('kitchenWorktop').checked&&$('worktopDims').checked,camera,widthPx,heightPx,separation())
  drawDesign((!room||room.name==='Hall')&&$('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
  const placed=[]
+ const size=+$('labelSize').value
  const direction=camera.getWorldDirection(vec())
- for(const d of dimensions){
-  // Lift the far chains to wall height so their strokes stay visible in orbit.
-  const lift=mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
-  d.obj.position.y=lift
-  const a=project(d.a.clone().setY(lift)),b=project(d.b.clone().setY(lift))
-  let angle=Math.atan2(b.y-a.y,b.x-a.x)
-  if(Math.abs(angle)>Math.PI/2)angle+=Math.PI
-  d.obj.visible=!room&&!flight&&!elevations[mode]&&!separation()&&!document.body.classList.contains('clean')&&$('dims').checked&&!inside()&&mode!=='outside'&&a.distanceTo(b)>38
-  d.el.hidden=!d.obj.visible
-  if(d.el.hidden)continue
-  const {x,y}=a.lerp(b,.5)
-  if(placed.some(r=>Math.abs(x-r.x)<33&&Math.abs(y-r.y)<15)){
-   d.el.hidden=true
-   d.obj.visible=false
-   continue
+ let drawing=''
+ if(!room&&!flight&&!elevations[mode]&&!separation()&&$('dims').checked&&!inside()&&mode!=='outside'){
+  for(const d of dimensions){
+   const lift=mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
+   const a=project(d.a.clone().setY(lift)),b=project(d.b.clone().setY(lift))
+   const halfWidth=dimensionText(d.mm,true).length*size*.32+3
+   if(a.distanceTo(b)<halfWidth*2+9)continue
+   const x=(a.x+b.x)/2,y=(a.y+b.y)/2
+   if(placed.some(r=>Math.abs(x-r.x)<halfWidth+r.halfWidth&&Math.abs(y-r.y)<size+4))continue
+   placed.push({x,y,halfWidth})
+   drawing+=dimension(a,b,null,d.mm,true)
   }
-  placed.push({x,y,halfWidth:17})
-  place(d.el,a,angle)
  }
+ if(points.length===1){
+  const {x,y}=project(points[0])
+  drawing+=`<circle cx="${x}" cy="${y}" r="2" fill="currentColor"/>`
+ }else if(points.length===2){
+  const mm=points[0].distanceTo(points[1])*1000
+  drawing+=dimension(project(points[0]),project(points[1]),null,mm)
+  $('message').textContent=dimensionText(mm)+' · '+(mode==='plan'?'Plan':'3D')
+ }
+ if(drawing||sceneDimensions.firstChild)sceneDimensions.innerHTML=drawing
  for(const [el,p] of rooms){
   el.hidden=!inRoom(p)||!!flight||!!elevations[mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
   if(el.hidden)continue
   const anchor=project(p)
   // Stack nearby labels on narrow views. IBM Plex Mono is 0.6 em per glyph.
-  const halfWidth=4+el.textContent.length*2.65
+  const halfWidth=2+el.textContent.length*size*.34
   let y=anchor.y
-  for(let i=1;placed.some(r=>Math.abs(anchor.x-r.x)<halfWidth+r.halfWidth+2&&Math.abs(y-r.y)<16);i++){
-   y=anchor.y+(i%2?-1:1)*Math.ceil(i/2)*16
+  for(let i=1;placed.some(r=>Math.abs(anchor.x-r.x)<halfWidth+r.halfWidth+2&&Math.abs(y-r.y)<size+4);i++){
+   y=anchor.y+(i%2?-1:1)*Math.ceil(i/2)*(size+4)
   }
   anchor.y=y
   placed.push({x:anchor.x,y,halfWidth})
@@ -533,16 +530,11 @@ function draw(){
  $('scale').style.width=scale*ppm+'px'
  $('scaleValue').textContent=scale>=1?scale:scale*1000
  $('units').textContent=scale>=1?'m':'mm'
- if(points.length===2) place(distance,project(points[0]).lerp(project(points[1]),.5))
- for(const marker of markers){
-  const depth=-marker.position.clone().applyMatrix4(camera.matrixWorldInverse).z
-  marker.scale.setScalar(perspective?5*Math.max(.04,depth)/focalPixels:5/ppm)
- }
  instruments()
  if(grid?.visible){
-  // Keep both guide styles below the slab underside (-180 mm), including when exploded.
+  // Keep the grid below the slab underside (-180 mm), including when exploded.
   grid.position.set(Math.round(controls.target.x),-.20-2*separation(),Math.round(controls.target.z))
-  grid.material.uniforms.zoom.value=camera.zoom
+  grid.material.uniforms.ratio.value=renderer.getPixelRatio()
  }
  ink.showInk(true)
  lights.update(paperColor,separation(),furnished)
@@ -710,7 +702,8 @@ function setView(next){
  for(const id of ['orbit','snap'])$(id).hidden=!iso
  for(const id of ['minus','plus'])$(id).hidden=fps
  $('roof').parentElement.hidden=fps||outside
- for(const id of ['dims','names','grid','dots'])$(id).parentElement.hidden=fps||outside||!!elevations[mode]
+ $('gridOptions').hidden=fps||outside||!!elevations[mode]
+ for(const id of ['dims','names'])$(id).parentElement.hidden=fps||outside||!!elevations[mode]
  if(changed||fps){
   resetSection(iso||elevations[mode]?$('explode').value:0)
  }
@@ -748,17 +741,8 @@ function setView(next){
  })
 }
 const ray=new T.Raycaster()
-const distance=label('','distance')
-const red=new T.MeshBasicMaterial({color:0x252525,depthTest:false})
-const markers=[0,1].map(()=>{const m=new T.Mesh(new T.SphereGeometry(1),red);m.renderOrder=10;scene.add(m);return m})
-const measureLine=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({depthTest:false,color:0x252525}))
-measureLine.renderOrder=9
-scene.add(measureLine)
 function clearMeasure(){
  points=[]
- distance.hidden=true
- markers.forEach(m=>m.visible=false)
- measureLine.visible=false
  $('message').textContent='Pick a starting point'
  dirty=true
 }
@@ -812,19 +796,8 @@ $('view').addEventListener('pointerup',e=>{
 function pick(p){
  if(points.length===2)clearMeasure()
  if(mode==='plan')p.y=1.19
- const m=markers[points.length]
- m.visible=true
- m.position.copy(p)
  points.push(p)
  $('message').textContent='Pick the end point'
- if(points.length===2){
-  measureLine.geometry.dispose()
-  measureLine.geometry=new T.BufferGeometry().setFromPoints(points)
-  measureLine.visible=true
-  distance.hidden=false
-  distance.textContent=Math.round(points[0].distanceTo(p)*1000)+' mm'
-  $('message').textContent=distance.textContent+' · '+(mode==='plan'?'Plan':'3D')
- }
  dirty=true
 }
 const narrow=matchMedia('(max-width:800px), (pointer:coarse)')
@@ -877,6 +850,8 @@ function sync(){
  }
  if(flat||tonal||style!==previousStyle)ink.setStyle($('ink').value,+stroke.value,$('paper').value)
  previousStyle=style
+ $('labels').style.setProperty('--type',$('labelSize').value+'px')
+ $('gridDetails').hidden=!+$('grid').value
  $('rotationOptions').hidden=!$('spin').checked
  $('joints').disabled=!$('floors').checked
  $('doors').disabled=!$('walls').checked
@@ -906,7 +881,8 @@ function sync(){
 const overlays=['dims','names','walls','floors']
 const artFields=['toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
-const prefs=[...artFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','grid','dots','joints','lighting','equipment','furniture']
+const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
+const prefs=[...artFields,...guideFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','joints','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
@@ -925,7 +901,8 @@ if(get('remember')){
  const stored=read('preferences',{})
  const saved=typeof stored==='object'?stored:{}
  if(!('joints' in saved)&&String(saved.paper).toLowerCase()==='#e6e5d5')delete saved.paper
- if(!('dots' in saved)){
+ if(saved.dots===true)saved.gridStyle='1'
+ if(!('dots' in saved)&&!('gridStyle' in saved)){
   if(Number(saved.stroke)===.7)delete saved.stroke
  }
  // Restore fixtures once for preferences saved before the lighting sync fix.
@@ -949,7 +926,7 @@ function updateGrid(){
   // Sample an aligned floor lattice analytically, without allocating points at every intersection.
   // Let the GPU clip the plane. Clamping its distant vertices distorts interpolated depth.
   const material=new T.ShaderMaterial({
-   uniforms:{spacing:{value:1},dots:{value:false},zoom:{value:1},ratio:{value:stillRatio}},
+   uniforms:{spacing:{value:1},pattern:{value:0},major:{value:5},strength:{value:.18},guideInk:{value:new T.Color($('ink').value)},ratio:{value:stillRatio}},
    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
    vertexShader:`
     varying vec2 world;
@@ -960,22 +937,35 @@ function updateGrid(){
     }`,
    fragmentShader:`
     varying vec2 world;
-    uniform float spacing,ratio,zoom;
-    uniform bool dots;
+    uniform float spacing,ratio,major,strength;
+    uniform int pattern;
+    uniform vec3 guideInk;
     void main(){
      vec2 uv=world/spacing;
-     vec2 delta=fract(uv+.5)-.5;
-     mat2 grad=mat2(dFdx(uv),dFdy(uv));
      vec2 scale=max(fwidth(uv),vec2(.000001));
+     vec2 delta=fract(uv+.5)-.5;
      vec2 lines=abs(delta)/scale;
-     float mask=1.-smoothstep(.05,.95,min(lines.x,lines.y));
-     if(dots){
-      vec2 px=abs(inverse(grad)*delta);
-      float size=(spacing>.5?3.:2.)*ratio*mix(.65,1.,smoothstep(1.,2.,zoom));
-      mask=1.-smoothstep(size*.5-.5,size*.5+.5,max(px.x,px.y));
+     vec2 stroke=1.-smoothstep(vec2(0.),vec2(1.+.15*ratio),lines);
+     float mask=max(stroke.x,stroke.y);
+     if(pattern==1 || pattern==2){
+      mat2 grad=mat2(dFdx(uv),dFdy(uv));
+      if(abs(determinant(grad))<1.e-12)discard;
+      float radius=length(inverse(grad)*delta);
+      if(pattern==1)mask=1.-smoothstep(.45*ratio,.95*ratio,radius);
+      else mask*=1.-smoothstep(2.*ratio,3.*ratio,radius);
+     }else if(pattern==3){
+      vec2 dash=1.-smoothstep(vec2(.23),vec2(.34),abs(fract(uv*4.+.5)-.5));
+      mask=max(stroke.x*dash.y,stroke.y*dash.x);
      }
-     float fade=1.-smoothstep(.28,.8,max(scale.x,scale.y));
-     gl_FragColor=vec4(vec3(dots?.133:.267),mask*fade*(spacing>.5?.17:.075));
+     float density=max(scale.x,scale.y)*ratio;
+     mask*=1.-smoothstep(.12,.32,density);
+     if(major>0.){
+      vec2 d=abs(fract(uv/major+.5)-.5)*major/scale;
+      float axis=1.-smoothstep(.18*ratio,1.+.3*ratio,min(d.x,d.y));
+      mask=max(mask,axis*1.55*(1.-smoothstep(.12,.32,density/major)));
+     }
+     gl_FragColor=vec4(guideInk,mask*strength);
+     #include <colorspace_fragment>
     }`
   })
   grid=new T.Mesh(new T.PlaneGeometry(16384,16384),material)
@@ -984,7 +974,9 @@ function updateGrid(){
   scene.add(grid)
  }
  grid.material.uniforms.spacing.value=step||1
- grid.material.uniforms.dots.value=get('dots')
+ grid.material.uniforms.pattern.value=+get('gridStyle')
+ grid.material.uniforms.major.value=+get('gridMajor')
+ grid.material.uniforms.strength.value=+get('gridOpacity')/100
  grid.visible=step>0&&!elevations[mode]&&!inside()&&mode!=='outside'
  dirty=true
 }
@@ -1018,10 +1010,8 @@ $('settings').onchange=e=>{
  if(e.target.id==='roof'&&get('roof'))$('slice').value=''
  clearMeasure();updateLayers()
 }
-$('guides').onchange=e=>{
- if(e.target.id==='dots'&&get('dots')&&!+get('grid'))$('grid').value='0.1'
- clearMeasure();updateLayers();updateGrid()
-}
+$('guides').oninput=()=>{updateGrid();dirty=true}
+$('guides').onchange=()=>{updateLayers();updateGrid()}
 const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories','bookshelf','bookDims','kitchenWorktop','worktopDims']
 function resetDesign(){
  for(const id of designFields)$(id).checked=$(id).defaultChecked
@@ -1103,7 +1093,7 @@ $('defaults').onclick=()=>{
  lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
  $('remember').checked=true
  setView('iso');resetSection();frameSpread()
- applyStyle();updateLayers();persist()
+ applyStyle();updateGrid();updateLayers();persist()
 }
 $('measure').onclick=$('close').onclick=toggleMeasure
 $('clear').onclick=clearMeasure
@@ -1137,7 +1127,7 @@ $('resetLayers').onclick=()=>{
 $('resetGuides').onclick=resetGuides
 function resetGuides(){
  if(measuring)toggleMeasure()
- restore(['dims','grid','dots'],initial)
+ restore(['dims',...guideFields],initial)
  $('names').checked=false
  updateLayers()
  updateGrid()
@@ -1298,7 +1288,7 @@ for(const view of bookmarks){
   view.fields.eye=view.fields.tripod??Math.round(view.position[1]*1000)
  }else if(view.mode==='fps')view.fields.verticals??=false
 }
-const fields=['lightStyle',...artFields,...designFields,...overlays,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','verticals','shift','furniture']
+const fields=['lightStyle',...artFields,...guideFields,...designFields,...overlays,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','verticals','shift','furniture']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
@@ -1316,7 +1306,7 @@ function showViews(){
    camera.zoom=v.zoom
    if(inside())camera.quaternion.fromArray(v.orientation)
    else{controls.target.fromArray(v.target);controls.update()}
-   resize();updateLayers()
+   resize();updateLayers();updateGrid()
    if(narrow.matches)panel(false)
    canvas.focus()
   }

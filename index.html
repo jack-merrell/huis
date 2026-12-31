@@ -116,10 +116,21 @@
 <div class="layerHead"><button class="branch" aria-controls="guideList" aria-expanded="false">Measurements &amp; guides</button><button class="localReset" type="button" id="resetGuides" title="Reset guides" aria-label="Reset guides">↺</button></div>
 <div id="guideList" class="children" hidden>
 <button id="measure" aria-pressed="false">Measure distance</button>
-<label>Room dimensions<input id="dims" type="checkbox" autocomplete="off"></label>
 <label>Room names<input id="names" type="checkbox" autocomplete="off"></label>
-<label>Grid spacing<select id="grid"><option value="0">Off</option><option value="1">1 m</option><option value="0.1">100 mm</option></select></label>
-<label>Dot grid<input type="checkbox" id="dots" autocomplete="off"></label>
+<label>Label size<select id="labelSize"><option value="6">Fine</option><option value="7" selected>Small</option><option value="9">Regular</option></select></label>
+<div class="subhead">Dimensions</div>
+<label>Room dimensions<input id="dims" type="checkbox" autocomplete="off"></label>
+<label>End marks<select id="endMark"><option value="tick">Slashes</option><option value="arrow">Arrows</option><option value="dot">Dots</option></select></label>
+<label>Units<select id="dimUnits"><option value="auto">Auto</option><option value="mm">Millimetres</option><option value="m">Metres</option></select></label>
+<div id="gridOptions">
+<div class="subhead">Drawing grid</div>
+<label>Spacing<select id="grid"><option value="0">Off</option><option value="0.05">50 mm</option><option value="0.1">100 mm</option><option value="0.2">200 mm</option><option value="0.25">250 mm</option><option value="0.5">500 mm</option><option value="1">1 m</option><option value="2">2 m</option></select></label>
+<div id="gridDetails" hidden>
+<label>Pattern<select id="gridStyle"><option value="0">Lines</option><option value="1">Dots</option><option value="2">Crosses</option><option value="3">Dashed</option></select></label>
+<label>Major lines<select id="gridMajor"><option value="0">None</option><option value="2">Every 2</option><option value="5" selected>Every 5</option><option value="10">Every 10</option></select></label>
+<div data-range="gridOpacity Opacity 5 60 1 18 %"></div>
+</div>
+</div>
 </div>
 </section>
 </div>

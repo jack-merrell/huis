@@ -3,27 +3,46 @@ import {Vector2,Vector3} from 'three'
 const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
 svg.setAttribute('width','100%')
 svg.setAttribute('height','100%')
-svg.setAttribute('aria-label','Hall cupboard dimensions in millimetres')
-svg.style.cssText='position:absolute;inset:0;letter-spacing:.06em;font:500 7.5px "IBM Plex Mono",monospace'
+svg.setAttribute('aria-label','Hall cupboard dimensions')
 document.getElementById('labels').append(svg)
+export const sceneDimensions=svg.cloneNode(false)
+sceneDimensions.setAttribute('aria-label','Apartment dimensions')
+svg.before(sceneDimensions)
 
+const setting=id=>document.getElementById(id).value
+export function dimensionText(mm,building=false){
+ const units=setting('dimUnits')
+ if(units==='m')return (mm/1000).toFixed(3)+' m'
+ if(units==='auto'&&building)return (mm/1000).toFixed(2)+' m'
+ return Math.round(mm)+' mm'
+}
 function caption(x,y,text){
- const w=text.length*5+6
- return `<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-6" width="${w}" height="12" stroke="currentColor" fill="var(--paper)"/><text y="2.6" text-anchor="middle" fill="currentColor">${text}</text></g>`
+ const size=+setting('labelSize'),w=text.length*size*.63+4,h=size+2
+ return `<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="var(--paper)"/><text y="${size*.34}" text-anchor="middle" fill="currentColor">${text}</text></g>`
 }
 
-function dimension(a,b,normal,text){
+// All marks are in screen pixels. Only the measured endpoints follow model zoom.
+export function dimension(a,b,normal,mm,building=false){
  const length=a.distanceTo(b)
- const unit=b.clone().sub(a).normalize()
- if(unit.x<0 || (!unit.x&&unit.y>0)) [a,b]=[b,a]
+ if(length<1)return ''
+ if(b.x<a.x || (b.x===a.x&&b.y>a.y)) [a,b]=[b,a]
  const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI
- const offset=normal.dot(new Vector2(a.y-b.y,b.x-a.x))>0?20:-20
- const tip=Math.min(6,length/4)
- const labelY=length<text.length*7+23?Math.sign(offset)*-10:0
- return `<g transform="translate(${a.x} ${a.y}) rotate(${angle}) scale(1 ${Math.sign(offset)})">
-  <path d="M0 4V25 M${length} 4V25 M0 20H${length}" fill="none" stroke="currentColor" stroke-width=".9"/>
-  <path d="M0 20l${tip} -2v4Z M${length} 20l-${tip} -2v4Z" fill="currentColor"/>
-  <g transform="scale(1 ${Math.sign(offset)})">${caption(length/2,offset+labelY,text)}</g></g>`
+ const sign=normal&&normal.dot(new Vector2(a.y-b.y,b.x-a.x))<0?-1:1
+ const offset=normal?sign*16:0
+ const text=dimensionText(parseFloat(mm),building)
+ const size=+setting('labelSize')
+ const y=length<text.length*size*.63+15?sign*(size+3):0
+ const start=normal?-sign*13:-4,end=normal?sign*4:4
+ const mark=setting('endMark')
+ const tips=mark==='arrow'
+  ? `<path d="M0 0l4 -1.25v2.5Z M${length} 0l-4 -1.25v2.5Z" fill="currentColor"/>`
+  :mark==='dot'
+  ? `<g fill="currentColor"><circle r="1.3"/><circle cx="${length}" r="1.3"/></g>`
+  : `<path d="M-2 2l4 -4 M${length-2} 2l4 -4" stroke="currentColor" stroke-width=".95"/>`
+ return `<g transform="translate(${a.x} ${a.y}) rotate(${angle}) translate(0 ${offset})">
+  <path d="M0 ${start}V${end} M${length} ${start}V${end}" stroke="currentColor" opacity=".65" stroke-width=".55"/>
+  <path d="M0 0H${length}" stroke="currentColor" stroke-width=".65"/>
+  ${tips}${caption(length/2,y,text)}</g>`
 }
 
 // Keep measurements readable when the actual cupboard is behind the viewer
@@ -38,7 +57,7 @@ function detail(width,anchor){
   <path d="M-34 -60H2V49H-34Z M-34 -33H2 M-34 9H2 M-16 -60V-33 M-16 9V49" fill="none" stroke="currentColor"/>
   ${dimension(v(-34,49),v(2,49),v(0,1),'800')}
   ${dimension(v(2,-60),v(2,49),v(1,0),'2430 mm')}
-  ${caption(0,-69,'1000 top · 790 deep')}
+  ${caption(0,-69,dimensionText(1000)+' top · '+dimensionText(790)+' deep')}
  </g>`
 }
 
@@ -104,7 +123,7 @@ export function drawDesign(enabled,camera,width,height,gap){
 }
 
 const deskSvg=svg.cloneNode(false)
-deskSvg.setAttribute('aria-label','Bedroom desk dimensions in millimetres')
+deskSvg.setAttribute('aria-label','Bedroom desk dimensions')
 svg.after(deskSvg)
 
 export function drawDesk(enabled,camera,width,height,gap){
@@ -140,7 +159,7 @@ export function drawDesk(enabled,camera,width,height,gap){
 }
 
 const bookSvg=svg.cloneNode(false)
-bookSvg.setAttribute('aria-label','Dining bookshelf dimensions in millimetres')
+bookSvg.setAttribute('aria-label','Dining bookshelf dimensions')
 svg.after(bookSvg)
 export function drawBooks(enabled,camera,width,height,gap){
  if(!enabled){bookSvg.replaceChildren();return}
@@ -158,7 +177,7 @@ export function drawBooks(enabled,camera,width,height,gap){
 }
 
 const worktopSvg=svg.cloneNode(false)
-worktopSvg.setAttribute('aria-label','Kitchen worktop dimensions in millimetres')
+worktopSvg.setAttribute('aria-label','Kitchen worktop dimensions')
 svg.after(worktopSvg)
 export function drawWorktop(enabled,camera,width,height,gap){
  if(!enabled){worktopSvg.replaceChildren();return}
