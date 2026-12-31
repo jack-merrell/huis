@@ -190,7 +190,7 @@ summary svg,.step{display:none}
 #rotationOptions{border-left:1px solid var(--rule);margin-left:5px;padding-left:9px}
 
 /* Keep the instrument anchored while the drawing arrives. */
-.loading #stage{background:var(--paper)}
+.loading #stage{color-scheme:only light;background:linear-gradient(var(--paper),var(--paper))}
 #loadingDial,.loading #rose>:not(#ticks),.loading #instrument .readout,
 .loading #view,.loading #labels,.loading .scale,.loading #openPanel{opacity:0}
 .loading #loadingDial{opacity:1}
