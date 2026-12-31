@@ -290,10 +290,10 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  function now(){live=true;show(DateTime.now().setZone(zone))}
  $('now').onclick=now
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
- const unlit=()=>style.value==='flat'||style.value==='tonal'||style.value==='xray'
+ const unlit=()=>['flat','water','riso'].includes(style.value)||style.value==='tonal'||style.value==='xray'
  let lastStyle=style.value==='shaded'?'shaded':'diagram'
  let resumeSun=true
- if(!['flat','tonal'].includes(style.value))style.value='default'
+ if(!['flat','tonal','riso','water'].includes(style.value))style.value='default'
  function syncStyle(){
   if(unlit())return
   if(style.value!=='default')lastStyle=style.value
@@ -345,17 +345,18 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
-  const solid=style.value==='flat'
-  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,{
+  const painting=['riso','water'].includes(style.value)
+  const solid=style.value==='flat'||painting
+  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{saturation:1,paperMix:0,contrast:1,artwork:true}:{
    saturation:+$('saturation').value/100,paperMix:+$('paperMix').value/100,
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })
   const tonal=style.value==='tonal'
-  if(pendingPrints.length&&(style.value==='diagram'||style.value==='shaded'||(tonal&&$('toneArt').checked)||(solid&&$('artwork').checked))){
+  if(pendingPrints.length&&(style.value==='diagram'||style.value==='shaded'||(tonal&&$('toneArt').checked)||(solid&&(painting||$('artwork').checked)))){
    for(const load of pendingPrints.splice(0))load()
   }
   const studio=tonal&&$('toneLight').value==='studio'
-  const daylight=tonal|| (solid?$('flatShadows').checked:!unlit()&&$('sunlight').checked)
+  const daylight=tonal|| (solid?!painting&&$('flatShadows').checked:!unlit()&&$('sunlight').checked)
   const lamps=$('lighting').checked&&(tonal?$('toneLamps').checked:!unlit()&&style.value!=='default'&&$('lamps').checked)
   if(tonal){
    const ink=uniforms.diagramInk.value
@@ -417,7 +418,19 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   color.copy(sky.groundColor).lerp(sky.color,skyWeight)
    .multiply(plaster).multiplyScalar(sky.intensity/Math.PI)
  }
- return {prepare,update,tintSection,reset(){
+ function snapshot(){
+  return {instant:time.toMillis(),lastStyle,resumeSun,
+   switches:Object.fromEntries(Array.from(switches,([id,input])=>[id,input.checked]))}
+ }
+ function restore(saved){
+  // A bookmark represents an instant, even if the clock was live when saved.
+  live=false
+  lastStyle=saved.lastStyle
+  resumeSun=saved.resumeSun
+  for(const [id,input] of switches)input.checked=saved.switches[id]??true
+  show(DateTime.fromMillis(saved.instant,{zone}))
+ }
+ return {prepare,update,tintSection,snapshot,restore,reset(){
   style.value='default'
   lastStyle='diagram'
   resumeSun=true

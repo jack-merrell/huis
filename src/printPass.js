@@ -1,0 +1,108 @@
+import * as T from 'three'
+import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
+
+const $=id=>document.getElementById(id)
+const fragmentShader=`
+varying vec2 vUv;
+uniform sampler2D source;
+uniform vec2 pixel;
+uniform vec3 paper,ink1,ink2,ink3,line;
+uniform bool thirdInk,riso;
+uniform float grain,registerPx,wash,bleed,textureAmount,softness,licence,seed;
+
+float hash(vec2 p){
+ vec3 q=fract(vec3(p.xyx)*.1031);
+ q+=dot(q,q.yzx+33.33);
+ return fract((q.x+q.y)*q.z);
+}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+            mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+vec3 sampleAt(vec2 offset){return sRGBTransferOETF(texture2D(source,vUv+offset*pixel)).rgb;}
+float value(vec3 c){return dot(c,vec3(.213,.715,.072));}
+float density(vec3 c){return clamp(1.-value(c)/max(.1,value(paper)),0.,1.);}
+float plate(float d){return floor(clamp(d,0.,1.)*6.+.5)/6.;}
+vec3 printInk(float tooth){
+ vec3 a=sampleAt(vec2(0)),b=sampleAt(vec2(1.,-.45)*registerPx);
+ float navy=plate(density(a)*.96+(a.b-a.r)*.8);
+ float coral=plate(density(b)*.44+(b.r-b.b)*1.25);
+ // Each plate absorbs light from the paper and any ink beneath it.
+ vec3 c=paper*mix(vec3(1),ink1,navy)*mix(vec3(1),ink2,coral);
+ if(thirdInk){
+  vec3 d=sampleAt(vec2(-.45,.8)*registerPx);
+  c*=mix(vec3(1),ink3,plate(.34*density(d)+1.45*(d.g-d.b)));
+ }
+ return c+tooth*grain*(.07+.32*max(navy,coral));
+}
+vec3 water(vec2 p,float tooth){
+ vec2 fibre=vec2(noise(p/5.),noise(p/5.+37.))-.5;
+ vec2 shift=fibre*bleed*.78;
+ vec3 base=sampleAt(shift);
+ vec3 spread=vec3(0),soft=vec3(0);
+ for(int i=0;i<8;i++){
+  float theta=float(i)*2.4;
+  vec2 dir=vec2(cos(theta),sin(theta));
+  spread+=sampleAt(shift+dir*bleed*(.42+float(i)*.11));
+  soft+=sampleAt(shift+dir*softness*1.35);
+ }
+ spread*=.125;
+ soft*=.125;
+ float edge=length(base-spread);
+ float stroke=1.-smoothstep(.01,.19,distance(base,line));
+ vec3 paint=mix(base,soft,softness*stroke*(.7+fibre.x*.4));
+ paint=mix(paint,spread,.27);
+ float pigment=smoothstep(.01,.22,length(paint-paper));
+ // Related hues, keyed to the underlying material rather than screen position.
+ float hue=seed+.29*(paint.r-paint.b)+.15*value(paint);
+ vec3 tint=.62+.32*cos(6.28318*(hue+vec3(0.,.667,.333)));
+ paint=mix(paint,tint,licence*pigment*(1.-stroke)*.86);
+ float pool=max(0.,value(spread)-value(base));
+ float depth=wash*(.95+.27*(noise(p/18.)-.5)+.22*fibre.x+.55*pool);
+ vec3 c=mix(paper,paint,clamp(depth+stroke*.2,0.,1.));
+ return c*(1.-.19*edge*wash)+tooth*textureAmount*.16;
+}
+void main(){
+ vec2 p=vUv/pixel;
+ float tooth=hash(gl_FragCoord.xy)-.5+.65*(noise(p*1.3)-.5)+.32*(noise(p/4.)-.5);
+ gl_FragColor=vec4(riso?printInk(tooth):water(p,tooth),1.);
+}
+`
+
+// Sample the finished flat drawing so clipping, stencils and linework stay intact.
+// Use an sRGB attachment to retain detail in dark inks.
+export function createPrintPass(renderer){
+ const uniforms={source:{value:null},pixel:{value:new T.Vector2()}}
+ const size=new T.Vector2()
+ for(const key of ['paper','line','ink1','ink2','ink3'])uniforms[key]={value:new T.Color()}
+ for(const key of ['riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','licence','seed'])uniforms[key]={value:0}
+ const quad=new FullScreenQuad(new T.ShaderMaterial({
+  uniforms,depthTest:false,depthWrite:false,fragmentShader,
+  vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
+ }))
+ const target=new T.WebGLRenderTarget(1,1,{stencilBuffer:true})
+ target.texture.colorSpace=T.SRGBColorSpace
+ uniforms.source.value=target.texture
+ return (scene,camera,highlight)=>{
+  renderer.getDrawingBufferSize(size)
+  target.setSize(size.x,size.y)
+  renderer.setRenderTarget(target)
+  try{
+   renderer.render(scene,camera)
+   highlight(renderer,camera)
+  }finally{renderer.setRenderTarget(null)}
+  renderer.clippingPlanes=[]
+  uniforms.pixel.value.set(renderer.getPixelRatio()/size.x,renderer.getPixelRatio()/size.y)
+  for(const id of ['paper','line','ink1','ink2','ink3'])uniforms[id].value.set($(id==='line'?'ink':id).value).convertLinearToSRGB()
+  uniforms.riso.value=$('lightStyle').value==='riso'
+  uniforms.thirdInk.value=$('thirdInk').checked
+  uniforms.registerPx.value=+$('register').value
+  uniforms.seed.value=+$('paletteSeed').value
+  uniforms.bleed.value=+$('bleed').value
+  uniforms.textureAmount.value=+$('texture').value/100
+  for(const id of ['grain','softness','licence','wash'])uniforms[id].value=+$(id).value/100
+  quad.render(renderer)
+ }
+}

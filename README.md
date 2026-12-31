@@ -18,7 +18,7 @@ Use **View → Room** in 3D, Plan or elevation views. Select **Whole flat** or r
 
 Room dimensions, manual distances and all four designs use the same end marks, type size and units. Auto shows apartment spans in metres and detailed dimensions in millimetres. Select millimetres or metres to use one unit throughout. Turn on individual design dimensions under **Layers → Designs**.
 
-**Preferences → Saved views** lets you save, recall and delete views. Resetting preferences keeps saved views.
+**Preferences → Saved views** lets you save, recall and delete views. New views capture the camera, design focus, cutaway, layers, hidden objects, designs, rendering controls, lamp switches, daylight instant, labels, guides and measurements. Recall freezes sunlight at the saved time. Choose **Now** to resume live daylight. Older views can only restore the settings they recorded. Resetting preferences keeps saved views.
 
 **Layers** has expandable Furniture, Light fixtures, Fittings & appliances and Designs lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Checkboxes change visibility. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
 
@@ -128,6 +128,10 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 **Tonal** shades the apartment between the Paper colour and Line colour in Rendering → Linework. Try ink `#2346A0` on paper `#F1F0EA` for Delft blue. Studio keeps the light fixed at any hour and lets it pass through the ceiling. Amsterdam sun follows the daylight controls and stops casting shadows at night. Lamps lighten surfaces towards the paper colour.
 
 Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlusion, glass and strokes overlay the fills. Set stroke and occlusion to zero for a cleaner silhouette. Tonal starts at 55% depth, 100% contrast, 35% shadow strength, 20% occlusion and a 0.4 px stroke. Artwork turns the monochrome prints on or off.
+
+**Risograph** separates the flat drawing into navy and coral inks. Choose custom colours or enable a third ink. Misregistration shifts the plates in screen pixels and Grain adjusts the paper and ink texture. Overlapping plates multiply their colours.
+
+**Watercolour** adds washes, edge pooling and paper texture to the flat drawing. Set Artistic licence to zero for material hues. Raise it to blend in a palette, then use Randomise colours to choose another. Saved views retain the palette seed. Both styles use the Flat Colour stroke width.
 
 **Flat Colour** uses the Blender material colours with a single tone per floor finish. Start with 75% saturation, 15% paper influence, 90% contrast and a 0.7 px stroke. **Artwork** simplifies the gallery prints to a limited palette. Switch it off for blank frames. **Flat shadows** adds a single 13% ink tint where objects block the sun. The hidden ceiling is excluded here so daylight reaches the cutaway. Choose a daytime hour in Amsterdam to see the effect.
 

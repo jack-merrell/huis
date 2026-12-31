@@ -140,7 +140,26 @@
 </details>
 <details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
 <div class="groupBody">
-<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
+<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="riso">Risograph</option><option value="water">Watercolour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></label>
+<div id="risoControls" hidden>
+<div class="subhead">Risograph</div>
+<label>Ink 1<output id="ink1Code"></output><span class="swatch"><input type="color" id="ink1" value="#23345c"></span></label>
+<label>Ink 2<output id="ink2Code"></output><span class="swatch"><input type="color" id="ink2" value="#fa5949"></span></label>
+<label>Third ink<input type="checkbox" id="thirdInk"></label>
+<label>Ink 3<output id="ink3Code"></output><span class="swatch"><input type="color" id="ink3" value="#eab637"></span></label>
+<div data-range="register Misregistration 0 6 0.1 1.3 px"></div>
+<div data-range="grain Grain 0 100 1 32 %"></div>
+</div>
+<div id="waterControls" hidden>
+<div class="subhead">Watercolour</div>
+<div data-range="wash Wash_strength 0 100 1 67 %"></div>
+<div data-range="bleed Bleed 0 6 0.1 2 px"></div>
+<div data-range="texture Paper_texture 0 100 1 45 %"></div>
+<div data-range="softness Line_softness 0 100 1 50 %"></div>
+<div data-range="licence Artistic_licence 0 100 1 40 %"></div>
+<input type="hidden" id="paletteSeed" value="0.56">
+<button type="button" id="randomPalette">Randomise colours</button>
+</div>
 <section id="appearance">
 <div class="subhead">Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></div>
 <label>Paper colour<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>

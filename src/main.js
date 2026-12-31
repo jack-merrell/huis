@@ -1,3 +1,4 @@
+import {createPrintPass} from './printPass.js'
 import {designs,nextView,includesDesign} from './viewState.js'
 import {itemHidden} from './layerItems.js'
 import {setupLayerList} from './layerList.js'
@@ -35,6 +36,7 @@ const context=$('view').getContext('webgl2',{antialias:true,stencil:true,alpha:f
 const renderer=new T.WebGLRenderer({canvas:$('view'),context})
 const stillRatio=Math.min(3,Math.max(2,devicePixelRatio))
 renderer.setPixelRatio(stillRatio)
+const printPass=createPrintPass(renderer)
 const scene=new T.Scene()
 const axonometric=new T.OrthographicCamera(-10,10,10,-10,.01,150)
 const interior=new T.PerspectiveCamera(54,1,.04,150)
@@ -563,10 +565,12 @@ function draw(){
  }
  renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
-  if(xray)drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
+  const printed=['riso','water'].includes($('lightStyle').value)
+  if(printed)printPass(scene,camera,layerList.highlight)
+  else if(xray)drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
   else renderer.render(scene,camera)
-  layerList.highlight(renderer,camera)
-  if(xray)return
+  if(!printed)layerList.highlight(renderer,camera)
+  if(xray||printed)return
   if(!flight&&scope.mode!=='outside'&&$('lightStyle').value!=='flat'){
    const tonal=$('lightStyle').value==='tonal'
    occlusion(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
@@ -853,14 +857,21 @@ const layerList=setupLayerList(()=>{dirty=true})
 let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
- const flat=style==='flat', wire=style==='xray', tonal=style==='tonal'
+ $('risoControls').hidden=style!=='riso'
+ $('waterControls').hidden=style!=='water'
+ $('ink3').closest('label').hidden=!$('thirdInk').checked
+ for(const id of ['ink1','ink2','ink3']){
+  $(id+'Code').value=$(id).value.toUpperCase()
+  $(id).parentElement.style.setProperty('--sample',$(id).value)
+ }
+ const flat=['flat','riso','water'].includes(style), wire=style==='xray', tonal=style==='tonal'
  $('wallTint').parentElement.hidden=style!=='default'&&style!=='diagram'
  $('toneControls').hidden=!tonal
  $('toneAO').parentElement.hidden=scope.mode==='outside'
  $('toneLampRow').hidden=!tonal
  $('lamps').parentElement.hidden=tonal
- $('artControls').hidden=!flat
- $('dayControls').hidden=wire||tonal&&$('toneLight').value!=='sun'||flat&&!$('flatShadows').checked
+ $('artControls').hidden=style!=='flat'
+ $('dayControls').hidden=wire||tonal&&$('toneLight').value!=='sun'||flat&&(style!=='flat'||!$('flatShadows').checked)
  $('sunlight').parentElement.hidden=flat||tonal
  $('interiorControls').hidden=wire||flat
  const stroke=$('stroke')
@@ -869,7 +880,7 @@ function sync(){
  $('flatStroke').parentElement.hidden=!flat
  if(flat||tonal){
   stroke.value=$(tonal?'toneStroke':'flatStroke').value
- }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||previousStyle==='flat'||previousStyle==='tonal'||style==='default')){
+ }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||['flat','riso','water'].includes(previousStyle)||previousStyle==='tonal'||style==='default')){
   stroke.value=style==='shaded'?0:stroke.defaultValue
  }
  if(flat||tonal||style!==previousStyle)ink.setStyle($('ink').value,+stroke.value,$('paper').value)
@@ -903,7 +914,13 @@ function sync(){
 }
 // Inspection overlays belong to the current session and explicit saved views.
 const overlays=['dims','names','walls','floors']
-const artFields=['toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
+$('randomPalette').onclick=()=>{
+ $('paletteSeed').value=String(Math.random())
+ dirty=true
+ persist()
+}
+const artFields=['ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','licence','paletteSeed',
+ 'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
 const prefs=[...artFields,...guideFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','joints','lighting','equipment','furniture']
@@ -940,7 +957,7 @@ function persist(){
  write('rememberOptIn',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
- if(['shaded','flat','tonal'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
+ if(['shaded','flat','tonal','riso','water'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
  if(settings.lightStyle==='xray')settings.lightStyle='default'
  write('preferences',get('remember')?settings:{})
 }
@@ -1271,7 +1288,7 @@ for(const view of bookmarks){
   view.fields.eye=view.fields.tripod??Math.round(view.position[1]*1000)
  }else if(view.mode==='fps')view.fields.verticals??=false
 }
-const fields=['lightStyle',...artFields,...guideFields,...designFields,...overlays,'slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','verticals','shift','furniture']
+const fields=[...prefs,...designFields,...overlays,'slice','depth','explode','height','tilt','bearing','follow','roof','spin','sunlight','lamps','power']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
@@ -1283,7 +1300,15 @@ function showViews(){
    layerList.restore(v.hiddenItems)
    restore(overlays,initial)
    restore(fields,v.fields)
-   if(v.fields.lightStyle)$('lightStyle').oninput()
+   // Applying a style interactively picks defaults for sunlight and stroke.
+   // A complete bookmark already supplies both, including intentional zeros.
+   if(v.light){
+    lights.restore(v.light)
+    previousStyle=get('lightStyle')
+   }else if(v.fields.lightStyle)$('lightStyle').oninput()
+   applyStyle()
+   if(v.measuring)toggleMeasure()
+   points=(v.points??[]).map(p=>vec(...p))
    camera.position.fromArray(v.position)
    camera.zoom=v.zoom
    if(inside())camera.quaternion.fromArray(v.orientation)
@@ -1300,7 +1325,14 @@ function showViews(){
 }
 $('save').onsubmit=e=>{
  e.preventDefault()
- bookmarks.push({focus:scope.focus,hiddenItems:[...layerList.hidden],doors:$('doors').value,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode:scope.mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:{...snapshot(fields),isolate:scope.room}})
+ endFlight()
+ bookmarks.push({
+  name:$('title').value.trim()||'View '+(bookmarks.length+1),
+  mode:scope.mode,focus:scope.focus,position:camera.position.toArray(),
+  target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,
+  light:lights.snapshot(),hiddenItems:[...layerList.hidden],doors:get('doors'),
+  measuring,points:points.map(p=>p.toArray()),fields:{...snapshot(fields),isolate:scope.room}
+ })
  $('title').value=''
  write('views',bookmarks);showViews()
 }
