@@ -12,13 +12,15 @@ Use **View → Room** in 3D, Plan or elevation views. Select **Whole flat** or r
 
 **Layers → Walls** hides the apartment walls, door and window assemblies and section outlines together. Floors, furniture and the ceiling remain independently controlled. Walls start visible on reload. Saved views remember their visibility.
 
-**Layers → Measurements & guides** controls labels, dimensions and the drawing grid. The grid, measurements and labels follow **Rendering → Linework → Line colour**. Choose lines, dots, crosses or dashes with spacing from 50 mm to 2 m. Major lines can mark every 2, 5 or 10 intervals. Dense subdivisions fade as you zoom out.
+**Preferences → Remember settings on reload** is off by default. Enable it to retain settings across visits. Named views remain available independently.
+
+**Preferences → Measurements & guides** controls labels, dimensions and the drawing grid. The grid, measurements and labels follow **Rendering → Linework → Line colour**. Choose lines, dots, crosses or dashes with spacing from 50 mm to 2 m. Major lines can mark every 2, 5 or 10 intervals. Dense subdivisions fade as you zoom out.
 
 Room dimensions, manual distances and all four designs use the same end marks, type size and units. Auto shows apartment spans in metres and detailed dimensions in millimetres. Select millimetres or metres to use one unit throughout. Turn on individual design dimensions under **Layers → Designs**.
 
 **Preferences → Saved views** lets you save, recall and delete views. Resetting preferences keeps saved views.
 
-**Layers** has expandable Furniture, Light fixtures, Fittings & appliances, Designs and Measurements & guides lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Checkboxes change visibility. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
+**Layers** has expandable Furniture, Light fixtures, Fittings & appliances and Designs lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Checkboxes change visibility. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
 
 **Layers → Furniture** fades loose furniture, artwork and portable lamps together. Reduced motion switches instantly.
 

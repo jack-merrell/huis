@@ -896,7 +896,7 @@ function restore(ids,state){
 }
 const initial=snapshot([...prefs,...overlays])
 if(narrow.matches)$('hint').textContent='Pad to walk · Drag to look'
-$('remember').checked=read('remember',true)===true
+$('remember').checked=read('rememberOptIn',false)===true
 if(get('remember')){
  const stored=read('preferences',{})
  const saved=typeof stored==='object'?stored:{}
@@ -913,7 +913,7 @@ if(get('remember')){
  restore(prefs,saved)
 }
 function persist(){
- write('remember',get('remember'))
+ write('rememberOptIn',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
  if(['shaded','flat','tonal'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
@@ -924,7 +924,7 @@ function updateGrid(){
  const step=+$('grid').value
  if(!grid){
   // Sample an aligned floor lattice analytically, without allocating points at every intersection.
-  // Let the GPU clip the plane. Clamping its distant vertices distorts interpolated depth.
+  // Use a single background depth so near/far clipping never cuts the projected lattice.
   const material=new T.ShaderMaterial({
    uniforms:{spacing:{value:1},pattern:{value:0},major:{value:5},strength:{value:.18},guideInk:{value:new T.Color($('ink').value)},ratio:{value:stillRatio}},
    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
@@ -934,6 +934,7 @@ function updateGrid(){
      vec4 p=modelMatrix*vec4(position,1.);
      world=p.xz;
      gl_Position=projectionMatrix*viewMatrix*p;
+     gl_Position.z=gl_Position.w;
     }`,
    fragmentShader:`
     varying vec2 world;
@@ -1000,7 +1001,7 @@ $('capture').onclick=()=>{
  downloadPhoto(canvas)
 }
 $('settings').onchange=e=>{
- if($('guides').contains(e.target)||e.target.id==='findItem')return
+ if(e.target.id==='findItem')return
  if(e.target.id==='furniture'){
   endFlight()
   clearMeasure()
@@ -1009,6 +1010,12 @@ $('settings').onchange=e=>{
  }
  if(e.target.id==='roof'&&get('roof'))$('slice').value=''
  clearMeasure();updateLayers()
+}
+const guideToggle=$('guides').querySelector('.branch')
+guideToggle.onclick=()=>{
+ const list=$('guideList')
+ list.hidden=!list.hidden
+ guideToggle.setAttribute('aria-expanded',String(!list.hidden))
 }
 $('guides').oninput=()=>{updateGrid();dirty=true}
 $('guides').onchange=()=>{updateLayers();updateGrid()}
@@ -1091,7 +1098,7 @@ $('defaults').onclick=()=>{
  isolate.value=''
  resetDesign()
  lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
- $('remember').checked=true
+ $('remember').checked=false
  setView('iso');resetSection();frameSpread()
  applyStyle();updateGrid();updateLayers();persist()
 }
@@ -1122,7 +1129,8 @@ $('resetLayers').onclick=()=>{
  setDoors('open')
  restore(['walls','floors','joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||mode==='outside'
- resetGuides()
+ updateLayers()
+ persist()
 }
 $('resetGuides').onclick=resetGuides
 function resetGuides(){
@@ -1135,9 +1143,8 @@ function resetGuides(){
 }
 $('resetSettings').onclick=()=>{
  $('title').value=''
- $('remember').checked=true
- dirty=true
- persist()
+ $('remember').checked=false
+ resetGuides()
 }
 $('resetDraft').onclick=()=>{ $('title').value='' }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{

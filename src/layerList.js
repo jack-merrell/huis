@@ -75,7 +75,7 @@ export function setupLayerList(redraw){
  }
  function sync(){
   const query=$('findItem').value.trim().toLowerCase()
-  $('structure').hidden=$('guides').hidden=!!query
+  $('structure').hidden=!!query
   let matches=0
   for(const {section,rows,layer} of groups){
    let count=0,on=0
@@ -94,7 +94,7 @@ export function setupLayerList(redraw){
    section.querySelector('small').textContent=on===rows.length?String(on).padStart(2,'0'):on+'/'+rows.length
   }
   $('noItems').hidden=!query||!!matches
-  for(const button of document.querySelectorAll('.branch')){
+  for(const button of $('settings').querySelectorAll('.branch')){
    const list=$(button.getAttribute('aria-controls'))
    const open=!!query||expanded.has(list)
    button.setAttribute('aria-expanded',String(open))
@@ -102,7 +102,7 @@ export function setupLayerList(redraw){
   }
   if(selection&&(selection.el.hidden||selection.button.disabled||selection.el.parentElement.hidden))select(null)
  }
- for(const button of document.querySelectorAll('.branch')){
+ for(const button of $('settings').querySelectorAll('.branch')){
   button.onclick=()=>{
    const list=$(button.getAttribute('aria-controls'))
    if(list.hidden)expanded.add(list)
