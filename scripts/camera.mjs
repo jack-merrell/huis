@@ -67,3 +67,19 @@ for(const [width,height,x,y] of [[390,844,0,214],[812,375,199,0]]){
  }
 }
 console.log('Mobile panel framing matches in portrait and landscape')
+
+const {designs,nextView,includesDesign}=await import('../src/viewState.js')
+const flat=nextView({},'iso')
+let current=flat
+for(const [focus,design] of Object.entries(designs)){
+ current=nextView(current,'iso',{focus})
+ assert.equal(current.room,design.room)
+ assert.deepEqual(Object.keys(designs).filter(id=>includesDesign(current,id)),[focus])
+ assert.deepEqual(nextView(current,'iso'),flat)
+ assert.deepEqual(nextView(flat,'iso',current),current)
+ const hall=nextView(current,'iso',{room:'Hall'})
+ assert.equal(hall.focus,null)
+ assert.equal(nextView(hall,'plan').room,'Hall')
+ for(const mode of ['fps','outside'])assert.deepEqual(nextView(current,mode),{...flat,mode})
+}
+console.log('Design focus and room transitions passed')

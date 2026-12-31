@@ -1,3 +1,4 @@
+import {designs,nextView,includesDesign} from './viewState.js'
 import {itemHidden} from './layerItems.js'
 import {setupLayerList} from './layerList.js'
 import {createXray} from './xray.js'
@@ -37,7 +38,7 @@ renderer.setPixelRatio(stillRatio)
 const scene=new T.Scene()
 const axonometric=new T.OrthographicCamera(-10,10,10,-10,.01,150)
 const interior=new T.PerspectiveCamera(54,1,.04,150)
-const inside=()=>mode==='fps'
+const inside=()=>scope.mode==='fps'
 let camera=axonometric
 const controls=new OrbitControls(camera,renderer.domElement)
 controls.maxPolarAngle=Math.PI/2
@@ -48,12 +49,14 @@ installRoomClipping()
 renderer.localClippingEnabled=true
 const isolate=$('isolate')
 for(const name of footprints.keys())isolate.add(new Option(name,name))
-const selectedRoom=()=>footprints.get(isolate.value)
+let scope=nextView({},'iso')
+const dimensionDrawers={focusDesk:drawDesk,focusBooks:drawBooks,focusWorktop:drawWorktop,focusHall:drawDesign}
+const selectedRoom=()=>scope.focus?undefined:footprints.get(scope.room)
 const inRoom=p=>!selectedRoom()||selectedRoom().contains(p)
 isolate.onchange=()=>{
  clearMeasure()
  resetSection($('explode').value)
- setView(['outside','fps'].includes(mode)?'iso':mode)
+ setView(['outside','fps'].includes(scope.mode)?'iso':scope.mode,{room:isolate.value})
 }
 const plane=new T.Plane(vec(0,-1,0),1.18)
 const clipping=[plane]
@@ -98,7 +101,7 @@ scene.add(cap)
 const center=vec(5.095,0,-4.68)
 const planeAxis=vec(0,0,1)
 
-let mode='iso',measuring=false,points=[],dirty=true
+let measuring=false,points=[],dirty=true
 const contours=[]
 let blocked=()=>true
 function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batch){
@@ -277,7 +280,7 @@ async function load(){
 const street=new T.Group()
 scene.add(street)
 let streetRequest
-const streetView=()=>inside()||mode==='outside'
+const streetView=()=>inside()||scope.mode==='outside'
 function showStreet(active){
  street.visible=active
  if(!active||streetRequest)return
@@ -294,20 +297,20 @@ function showStreet(active){
 }
 const presets={outside:2430,iso:2430,plan:1180,fps:2430}
 function resetSection(spacing=0){
- $('follow').checked=mode==='iso'
+ $('follow').checked=scope.mode==='iso'
  $('slice').value=''
  $('depth').value=50
  $('explode').value=spacing
- $('height').value=presets[mode]??2430
+ $('height').value=presets[scope.mode]??2430
  $('tilt').value=0
  $('bearing').value=0
- $('roof').checked=inside()||mode==='outside'
+ $('roof').checked=inside()||scope.mode==='outside'
  $('section').hidden=inside()
 }
 // Project the view direction onto the floor so orbit elevation never tilts the cut.
 const viewNormal=vec(0,0,-1)
 function followView(){
- return !$('slice').value && mode==='iso' && $('follow').checked && !$('roof').checked
+ return !$('slice').value && scope.mode==='iso' && $('follow').checked && !$('roof').checked
 }
 function cutDirection(){
  const dx=controls.target.x-camera.position.x,dz=controls.target.z-camera.position.z
@@ -403,7 +406,7 @@ $('section').oninput=e=>{
  else $('follow').checked=false
  editPlane()
 }
-$('reset').onclick=()=>{resetSection();frameSpread();editPlane()}
+$('reset').onclick=()=>{if(scope.focus)return exitFocus();resetSection();frameSpread();editPlane()}
 function label(text,cls=''){
  const el=document.createElement('div')
  el.textContent=text
@@ -479,17 +482,17 @@ function draw(){
  }
  const room=selectedRoom()
  for(const refresh of contours)refresh(camera)
- drawDesk((!room||room.name==='Master bedroom')&&$('bedroomDesk').checked&&$('deskDims').checked,camera,widthPx,heightPx,separation())
- drawBooks((!room||room.name==='Living room')&&$('bookshelf').checked&&$('bookDims').checked,camera,widthPx,heightPx,separation())
- drawWorktop((!room||room.name==='Kitchen')&&$('kitchenWorktop').checked&&$('worktopDims').checked,camera,widthPx,heightPx,separation())
- drawDesign((!room||room.name==='Hall')&&$('hallCabinet').checked&&$('designDims').checked,camera,widthPx,heightPx,separation())
+ for(const [id,design] of Object.entries(designs)){
+  const visible=includesDesign(scope,id)
+  dimensionDrawers[id](visible&&$(design.layer).checked&&$(design.dims).checked,camera,widthPx,heightPx,separation())
+ }
  const placed=[]
  const size=+$('labelSize').value
  const direction=camera.getWorldDirection(vec())
  let drawing=''
- if(!room&&!flight&&!elevations[mode]&&!separation()&&$('dims').checked&&!inside()&&mode!=='outside'){
+ if(!scope.room&&!flight&&!elevations[scope.mode]&&!separation()&&$('dims').checked&&!inside()&&scope.mode!=='outside'){
   for(const d of dimensions){
-   const lift=mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
+   const lift=scope.mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
    const a=project(d.a.clone().setY(lift)),b=project(d.b.clone().setY(lift))
    const halfWidth=dimensionText(d.mm,true).length*size*.32+3
    if(a.distanceTo(b)<halfWidth*2+9)continue
@@ -505,11 +508,11 @@ function draw(){
  }else if(points.length===2){
   const mm=points[0].distanceTo(points[1])*1000
   drawing+=dimension(project(points[0]),project(points[1]),null,mm)
-  $('message').textContent=dimensionText(mm)+' · '+(mode==='plan'?'Plan':'3D')
+  $('message').textContent=dimensionText(mm)+' · '+(scope.mode==='plan'?'Plan':'3D')
  }
  if(drawing||sceneDimensions.firstChild)sceneDimensions.innerHTML=drawing
  for(const [el,p] of rooms){
-  el.hidden=!inRoom(p)||!!flight||!!elevations[mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
+  el.hidden=!inRoom(p)||!!flight||!!elevations[scope.mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
   if(el.hidden)continue
   const anchor=project(p)
   // Stack nearby labels on narrow views. IBM Plex Mono is 0.6 em per glyph.
@@ -542,7 +545,7 @@ function draw(){
  const slicing=!!$('slice').value
  const xray=$('lightStyle').value==='xray'
  const shaded=!xray&&$('lightStyle').value==='shaded'
- reflect?.(renderer,camera,shaded&&!room&&!slicing&&!separation()&&!flight&&['iso','fps'].includes(mode),shaded)
+ reflect?.(renderer,camera,shaded&&!room&&!slicing&&!separation()&&!flight&&['iso','fps'].includes(scope.mode),shaded)
  // Leave the stencil cap and its traced border just inside the retained half.
  if(slicing){
   sectionPlanes[0].copy(plane)
@@ -554,7 +557,7 @@ function draw(){
   else renderer.render(scene,camera)
   layerList.highlight(renderer,camera)
   if(xray)return
-  if(!flight&&mode!=='outside'&&$('lightStyle').value!=='flat'){
+  if(!flight&&scope.mode!=='outside'&&$('lightStyle').value!=='flat'){
    const tonal=$('lightStyle').value==='tonal'
    occlusion(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
   }
@@ -601,9 +604,9 @@ function frameViewport(){
  const ratio=w/h
  const gap=separation()
  let width=Math.max(18.2,(14.5+gap*3.25)*ratio)
- if(elevations[mode])width=Math.max(13.6,(4.2+gap*4.2)*ratio)
- if(mode==='outside')width=Math.max(38,21*ratio)
- if(mode==='plan')width=Math.max(13.6,15.5*ratio)
+ if(elevations[scope.mode])width=Math.max(13.6,(4.2+gap*4.2)*ratio)
+ if(scope.mode==='outside')width=Math.max(38,21*ratio)
+ if(scope.mode==='plan')width=Math.max(13.6,15.5*ratio)
  width*=widthPx/w
  camera.left=-width/2
  camera.right=width/2
@@ -623,9 +626,9 @@ function endFlight(){
 }
 function flyTo(next){
  const start=flight?.current??pose(camera,controls.target)
- const hadStreet=street.visible,wasOutside=mode==='outside'
+ const hadStreet=street.visible,wasOutside=scope.mode==='outside'
  const oldPlane=plane.clone(), cut=cap.visible
- const animate=mode!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const animate=scope.mode!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  setView(next)
  if(!animate)return
  flight={start,current:start,end:pose(camera,controls.target),oldPlane,cut,hadStreet,wasOutside,
@@ -657,7 +660,7 @@ function animateView(now){
  ink.trace(cap.visible)
  street.visible=entering?streetView():f.hadStreet
  for(const mesh of parts)if(mesh.userData.group==='roof'){
-  mesh.visible=(entering?mode==='outside':f.wasOutside)||p.perspective>.985
+  mesh.visible=(entering?scope.mode==='outside':f.wasOutside)||p.perspective>.985
  }
  if(grid)grid.visible=false
  dirty=true
@@ -670,7 +673,7 @@ function animateView(now){
 function frameRoom({view,x0,x1,d0,d1}){
  const gap=separation()
  const direction=camera.position.clone().sub(controls.target)
- if(mode==='iso'&&view)direction.fromArray(view)
+ if(scope.mode==='iso'&&view)direction.fromArray(view)
  controls.target.set((x0+x1)/2,1.15-gap/2,-(d0+d1)/2)
  camera.position.copy(controls.target).add(direction)
  controls.update()
@@ -685,15 +688,17 @@ function frameRoom({view,x0,x1,d0,d1}){
  camera.zoom=Math.min(controls.maxZoom,.82*(camera.right-camera.left)/widthPx*Math.min(w/size.x,h/size.y))
  camera.updateProjectionMatrix()
 }
-function setView(next){
+function setView(next,options){
  stop()
  if(measuring)toggleMeasure()
- const changed=mode!==next
- mode=next
- const fps=inside(),iso=mode==='iso',outside=mode==='outside'
- if(outside||fps)isolate.value=''
+ const changed=scope.mode!==next
+ const leavingFocus=!!scope.focus
+ scope=nextView(scope,next,options)
+ const fps=inside(),iso=scope.mode==='iso',outside=scope.mode==='outside'
+ const design=designs[scope.focus]
+ isolate.value=scope.room
  showStreet(streetView())
- $('elevation').value=elevations[mode]?mode:'iso'
+ $('elevation').value=elevations[scope.mode]?scope.mode:'iso'
  controls.maxPolarAngle=outside?Math.PI*.55:Math.PI/2
  controls.minAzimuthAngle=outside?Math.PI-.96:-Infinity
  controls.maxAzimuthAngle=outside?Math.PI+.96:Infinity
@@ -702,10 +707,18 @@ function setView(next){
  for(const id of ['orbit','snap'])$(id).hidden=!iso
  for(const id of ['minus','plus'])$(id).hidden=fps
  $('roof').parentElement.hidden=fps||outside
- $('gridOptions').hidden=fps||outside||!!elevations[mode]
- for(const id of ['dims','names'])$(id).parentElement.hidden=fps||outside||!!elevations[mode]
- if(changed||fps){
-  resetSection(iso||elevations[mode]?$('explode').value:0)
+ $('gridOptions').hidden=fps||outside||!!elevations[scope.mode]
+ for(const id of ['dims','names'])$(id).parentElement.hidden=fps||outside||!!elevations[scope.mode]
+ if(design){
+  resetSection()
+  $('follow').checked=false
+  $('slice').value=design.slice
+  $('depth').value=design.depth
+  $(design.layer).checked=true
+ }else if(leavingFocus){
+  resetSection()
+ }else if(changed||fps){
+  resetSection(iso||elevations[scope.mode]?$('explode').value:0)
  }
  camera=fps?interior:axonometric
  controls.enabled=!fps
@@ -715,9 +728,9 @@ function setView(next){
  controls.mouseButtons.LEFT=iso||outside?T.MOUSE.ROTATE:T.MOUSE.PAN
  controls.touches.ONE=iso||outside?T.TOUCH.ROTATE:T.TOUCH.PAN
  camera.zoom=1
- if(elevations[mode]){
+ if(elevations[scope.mode]){
   controls.target.set(5.095,1.15-separation()/2,-4.68)
-  camera.position.copy(controls.target).addScaledVector(elevations[mode],22)
+  camera.position.copy(controls.target).addScaledVector(elevations[scope.mode],22)
   controls.update()
  }else if(outside){
   controls.target.set(5.05,.48,-10.3)
@@ -732,12 +745,13 @@ function setView(next){
   controls.update()
  }
  resize()
- if(selectedRoom())frameRoom(selectedRoom())
+ if(design)frameDesign(design)
+ else if(selectedRoom())frameRoom(selectedRoom())
  updateLayers()
  updateGrid()
  document.querySelectorAll('[data-view]').forEach(b=>{
-  b.classList.toggle('active',b.dataset.view===mode)
-  b.setAttribute('aria-pressed',b.dataset.view===mode)
+  b.classList.toggle('active',b.dataset.view===scope.mode)
+  b.setAttribute('aria-pressed',b.dataset.view===scope.mode)
  })
 }
 const ray=new T.Raycaster()
@@ -795,7 +809,7 @@ $('view').addEventListener('pointerup',e=>{
 })
 function pick(p){
  if(points.length===2)clearMeasure()
- if(mode==='plan')p.y=1.19
+ if(scope.mode==='plan')p.y=1.19
  points.push(p)
  $('message').textContent='Pick the end point'
  dirty=true
@@ -832,7 +846,7 @@ function sync(){
  const flat=style==='flat', wire=style==='xray', tonal=style==='tonal'
  $('wallTint').parentElement.hidden=style!=='default'&&style!=='diagram'
  $('toneControls').hidden=!tonal
- $('toneAO').parentElement.hidden=mode==='outside'
+ $('toneAO').parentElement.hidden=scope.mode==='outside'
  $('toneLampRow').hidden=!tonal
  $('lamps').parentElement.hidden=tonal
  $('artControls').hidden=!flat
@@ -859,8 +873,8 @@ function sync(){
  $('lampList').hidden=!$(tonal?'toneLamps':'lamps').checked
  if($('settings').open)layerList.sync()
  // The elevation shortcut shares the section plane and saved-view fields.
- const aligned=!!elevations[mode]&&$('slice').value===mode
- $('elevationCut').parentElement.hidden=!elevations[mode]
+ const aligned=!!elevations[scope.mode]&&$('slice').value===scope.mode
+ $('elevationCut').parentElement.hidden=!elevations[scope.mode]
  $('elevationCut').value=aligned?$('depth').value:0
  for(const row of rows){
   const [s,n]=row.querySelectorAll('input')
@@ -868,13 +882,13 @@ function sync(){
   if(document.activeElement!==n)n.value=(+s.value).toFixed(s.step.split('.')[1]?.length||0)
  }
  const covered=$('roof').checked
- $('section').hidden=mode==='outside'||inside()||(covered&&mode==='plan')
- $('cutRow').hidden=covered||mode!=='iso'
+ $('section').hidden=scope.mode==='outside'||inside()||(covered&&scope.mode==='plan')
+ $('cutRow').hidden=covered||scope.mode!=='iso'
  $('slice').parentElement.hidden=covered
  $('depth').parentElement.hidden=aligned||!$('slice').value
- $('explode').parentElement.hidden=mode==='plan'
+ $('explode').parentElement.hidden=scope.mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
- $('ao').parentElement.hidden=mode==='outside'||flat||wire||tonal
+ $('ao').parentElement.hidden=scope.mode==='outside'||flat||wire||tonal
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
@@ -978,7 +992,7 @@ function updateGrid(){
  grid.material.uniforms.pattern.value=+get('gridStyle')
  grid.material.uniforms.major.value=+get('gridMajor')
  grid.material.uniforms.strength.value=+get('gridOpacity')/100
- grid.visible=step>0&&!elevations[mode]&&!inside()&&mode!=='outside'
+ grid.visible=step>0&&!elevations[scope.mode]&&!inside()&&scope.mode!=='outside'
  dirty=true
 }
 $('controls').oninput=e=>{
@@ -1002,6 +1016,7 @@ $('capture').onclick=()=>{
 }
 $('settings').onchange=e=>{
  if(e.target.id==='findItem')return
+ if(scope.focus&&e.target.id===designs[scope.focus].layer&&!e.target.checked)exitFocus()
  if(e.target.id==='furniture'){
   endFlight()
   clearMeasure()
@@ -1027,79 +1042,27 @@ function resetDesign(){
  clearMeasure()
  updateLayers()
 }
-$('resetDesign').onclick=resetDesign
-$('focusBooks').onclick=()=>{
- isolate.value=''
- setView('iso')
- resetSection()
- $('follow').checked=false
- $('slice').value='left'
- $('depth').value=31
- resize()
- controls.target.set(5.32,1.25,-6.19)
- camera.position.copy(controls.target).add(vec(6,2.4,2.1))
- const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
- camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/4.85,h/3.55))
- camera.updateProjectionMatrix()
- controls.update()
- updateLayers()
+function exitFocus(){
+ if(scope.focus)setView('iso')
 }
-$('focusWorktop').onclick=()=>{
- isolate.value=''
- setView('iso')
- resetSection()
- $('follow').checked=false
- $('slice').value='left'
- $('depth').value=16
- resize()
- controls.target.set(7.79,.52,-1.82)
- camera.position.copy(controls.target).add(vec(6,3,-3))
- const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
- camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/2.45,h/1.95))
- camera.updateProjectionMatrix()
- controls.update()
- updateLayers()
+$('resetDesign').onclick=()=>{exitFocus();resetDesign()}
+for(const id of Object.keys(designs)){
+ $(id).onclick=()=>setView('iso',scope.focus===id?{}:{focus:id})
 }
-$('focusDesk').onclick=()=>{
- isolate.value=''
- setView('iso')
- resetSection()
- $('follow').checked=false
- $('slice').value='rear'
- $('depth').value=77
- resize()
- controls.target.set(1.367,1.04,-8.93)
- camera.position.copy(controls.target).add(vec(-1.35,1.65,6))
+function frameDesign({target,offset,size}){
+ controls.target.set(...target)
+ camera.position.copy(controls.target).add(vec(...offset))
  const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
- camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/3.9,h/3))
+ camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/size[0],h/size[1]))
  camera.updateProjectionMatrix()
  controls.update()
- updateLayers()
-}
-$('focusHall').onclick=()=>{
- isolate.value=''
- setView('iso')
- resetSection()
- $('follow').checked=false
- // Remove the opposite hall wall, keeping the full door sweep.
- $('slice').value='front'
- $('depth').value=59
- resize()
- controls.target.set(5.55,1.215,-2.8)
- camera.position.copy(controls.target).add(vec(3.7,1.1,-6))
- const w=widthPx-2*camera.view.offsetX,h=heightPx-2*camera.view.offsetY
- camera.zoom=Math.min(controls.maxZoom,(camera.right-camera.left)/widthPx*Math.min(w/2.3,h/3.5))
- camera.updateProjectionMatrix()
- controls.update()
- updateLayers()
 }
 $('defaults').onclick=()=>{
  layerList.restore()
- isolate.value=''
  resetDesign()
  lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
  $('remember').checked=false
- setView('iso');resetSection();frameSpread()
+ setView('iso',{room:''});resetSection();frameSpread()
  applyStyle();updateGrid();updateLayers();persist()
 }
 $('measure').onclick=$('close').onclick=toggleMeasure
@@ -1110,7 +1073,7 @@ for(const button of document.querySelectorAll('.localReset')){
 $('elevationCut').oninput=e=>{
  const depth=+e.target.value
  endFlight()
- $('slice').value=depth?mode:''
+ $('slice').value=depth?scope.mode:''
  $('depth').value=depth||50
  $('height').value=2430
  $('tilt').value=0
@@ -1118,17 +1081,17 @@ $('elevationCut').oninput=e=>{
 }
 $('elevation').onchange=()=>flyTo($('elevation').value)
 $('fit').onclick=()=>{
- isolate.value=''
  restore(['speed','eye','pace','fov','reverse','lens','verticals','shift'],initial)
- setView(mode)
+ setView(scope.mode,{room:''})
  persist()
 }
 $('resetLayers').onclick=()=>{
+ exitFocus()
  layerList.restore()
  resetDesign()
  setDoors('open')
  restore(['walls','floors','joints','furniture','lighting','equipment'],initial)
- $('roof').checked=inside()||mode==='outside'
+ $('roof').checked=inside()||scope.mode==='outside'
  updateLayers()
  persist()
 }
@@ -1160,7 +1123,7 @@ function stop(){
  releaseStick()
 }
 function spin(next){
- if(mode!=='iso')return
+ if(scope.mode!=='iso')return
  if(measuring)toggleMeasure()
  stop()
  $('spin').checked=next
@@ -1168,7 +1131,7 @@ function spin(next){
 }
 $('spin').onchange=()=>spin(get('spin'))
 $('snap').onclick=()=>{
- if(mode!=='iso')return
+ if(scope.mode!=='iso')return
  stop()
  const a=controls.getAzimuthalAngle(),p=controls.getPolarAngle(),q=Math.PI/4
  snap={a,p,delta:(Math.round((a-q)/(2*q))*2+1)*q-a,start:performance.now(),radius:camera.position.distanceTo(controls.target)}
@@ -1194,7 +1157,7 @@ function tick(){$('clock').textContent=clock.format(new Date())}
 tick();setInterval(tick,1000)
 function instruments(){
  const v=camera.getWorldDirection(vec())
- const angle=mode==='plan'?0:T.MathUtils.radToDeg(Math.atan2(v.x,-v.z))
+ const angle=scope.mode==='plan'?0:T.MathUtils.radToDeg(Math.atan2(v.x,-v.z))
  const bearing=(angle+balconyBearing+360)%360
  const deg=n=>String(Math.round(n+360)%360).padStart(3,'0')+'°'
  $('degrees').textContent=deg(bearing)
@@ -1213,6 +1176,7 @@ addEventListener('keydown',e=>{
   stop()
   if(measuring)toggleMeasure()
   else if(document.body.classList.contains('clean'))clean()
+  else if(scope.focus)exitFocus()
   else if(!closeGroup())panel(false)
   document.activeElement.blur()
   return
@@ -1226,7 +1190,7 @@ addEventListener('keydown',e=>{
  }
  if(e.repeat)return
  if(k==='h')clean()
- if(k==='r')setView(mode)
+ if(k==='r')setView(scope.mode)
  if(k==='a'&&!get('spin'))spin(true)
  if(k==='s')$('snap').click()
  if(k==='m'){document.body.classList.remove('clean');toggleMeasure()}
@@ -1295,15 +1259,14 @@ for(const view of bookmarks){
   view.fields.eye=view.fields.tripod??Math.round(view.position[1]*1000)
  }else if(view.mode==='fps')view.fields.verticals??=false
 }
-const fields=['lightStyle',...artFields,...guideFields,...designFields,...overlays,'isolate','slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','verticals','shift','furniture']
+const fields=['lightStyle',...artFields,...guideFields,...designFields,...overlays,'slice','depth','explode','ao','height','tilt','bearing','follow','roof','eye','fov','lens','verticals','shift','furniture']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
   const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button')
   go.textContent=v.name
   go.onclick=()=>{
-   isolate.value=v.fields.isolate??''
-   setView(v.mode);setDoors(v.doors??(v.closed?'closed':'open'))
+   setView(v.mode,{room:v.fields.isolate??'',focus:v.focus});setDoors(v.doors??(v.closed?'closed':'open'))
    resetDesign()
    layerList.restore(v.hiddenItems)
    restore(overlays,initial)
@@ -1325,7 +1288,7 @@ function showViews(){
 }
 $('save').onsubmit=e=>{
  e.preventDefault()
- bookmarks.push({hiddenItems:[...layerList.hidden],doors:$('doors').value,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:snapshot(fields)})
+ bookmarks.push({focus:scope.focus,hiddenItems:[...layerList.hidden],doors:$('doors').value,name:$('title').value.trim()||'View '+(bookmarks.length+1),mode:scope.mode,position:camera.position.toArray(),target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,fields:{...snapshot(fields),isolate:scope.room}})
  $('title').value=''
  write('views',bookmarks);showViews()
 }
@@ -1338,8 +1301,7 @@ function focusBalcony(){
  if(location.hash==='#outside'){setView('outside');panel(false);return}
  const entrance=location.hash==='#entrance'
  if(!entrance&&location.hash!=='#balcony')return
- isolate.value=''
- setView('iso')
+ setView('iso',{room:''})
  resetSection()
  $('follow').checked=false
  if(entrance)controls.target.set(6.16,1.17,.25)
@@ -1372,7 +1334,7 @@ renderer.setAnimationLoop(now=>{
   camera.position.setFromSphericalCoords(snap.radius,T.MathUtils.lerp(snap.p,Math.PI/4,t),snap.a+snap.delta*t).add(controls.target)
   controls.update()
   if(t===1)snap=null
- }else if(mode==='iso'&&!measuring&&get('spin')){
+ }else if(scope.mode==='iso'&&!measuring&&get('spin')){
   controls.autoRotate=true
   controls.autoRotateSpeed=get('speed')*(get('reverse')?-1:1)
   controls.update(dt)
