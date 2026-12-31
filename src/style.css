@@ -221,3 +221,5 @@ summary svg,.step{display:none}
  .open #heatScale{left:8px;gap:2px;padding:3px;font-size:9px}
  .open #heatRamp{height:60px}
 }
+#renderProgress{background:var(--bg);color:var(--fg);border:1px solid var(--rule);padding:16px}
+#renderProgress::backdrop{background:var(--paper)}

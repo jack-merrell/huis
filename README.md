@@ -6,6 +6,8 @@ Use **View → Room** in 3D, Plan or elevation views. Select **Whole flat** or r
 
 **View → Walk** lets you walk with WASD, the arrow keys or the touch pad. Drag to look around. Enable **Correct verticals** to level the camera and adjust focal length. Drag vertically to shift the frame. **Save photo · PNG** captures either view with the current lighting and no controls.
 
+**Rendering → Save 8K square · PNG** exports an 8192 × 8192 scene with the current style and camera. The square expands the shorter axis to keep the visible frame. Controls, compass, labels, guides and selection highlights are excluded.
+
 **Layers → Floors** hides all apartment floors, including the slab, balcony, entrance gallery, thresholds and tile joints. Expand Floors to toggle Floor joints independently. Switching floors back on restores the chosen joint setting. Saved views include floor visibility. Floors start visible on reload.
 
 **Cutaway** controls how much of the apartment is exposed. Follow camera automatically cuts away near walls. Cut from sets a fixed direction. Layer gap separates the building elements vertically.
@@ -68,6 +70,7 @@ Most other [Blender scripts](blender/) record one-off edits. For example, [`hall
 | [`src/controls.js`](src/controls.js) | Handles navigation between control groups and distinguishes a slider drag from a vertical scroll on touchscreens. |
 | [`src/cameraFlight.js`](src/cameraFlight.js) | Captures camera positions and framing, then interpolates between views during a flight. |
 | [`src/photography.js`](src/photography.js) | Keeps verticals parallel in Walk, exports PNGs and handles the fade when furnishings change. |
+| [`src/squareRender.js`](src/squareRender.js) | Renders overlapping tiles and streams PNG strips for square exports. |
 | [`src/rooms.js`](src/rooms.js) | Defines room footprints, initial viewing directions and the clipping boundaries used by Isolate room. |
 | [`src/designDimensions.js`](src/designDimensions.js) | Draws dimension lines, end marks and labels for apartment spans, measurements and designs. Anchors follow the model as the camera moves or the view explodes. |
 

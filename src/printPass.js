@@ -15,7 +15,7 @@ const fragmentShader=`
 varying vec2 vUv;
 uniform sampler2D source,depths;
 uniform mat4 clipToWorld;
-uniform vec2 pixel;
+uniform vec2 pixel,paperOffset;
 uniform vec3 pigments[5];
 uniform vec3 paper,ink1,ink2,ink3,line;
 uniform bool thirdInk,riso;
@@ -103,7 +103,7 @@ void main(){
  float z=texture2D(depths,vUv).r;
  vec4 w=clipToWorld*vec4(vec3(vUv,z)*2.-1.,1.);
  vec3 world=w.xyz/w.w;
- vec2 p=z==1.?vUv/pixel:72.*vec2(world.x-.5*(world.y+world.z),.8660254*(world.z-world.y));
+ vec2 p=z==1.?vUv/pixel+paperOffset:72.*vec2(world.x-.5*(world.y+world.z),.8660254*(world.z-world.y));
  // Filter fine grain as it recedes to avoid sparkling during camera motion.
  float footprint=length(fwidth(p));
  float tooth=(noise(p*3.)-.5)*(1.-smoothstep(.35,1.5,footprint))
@@ -132,7 +132,9 @@ export function createPrintPass(renderer){
  uniforms.clipToWorld={value:new T.Matrix4()}
  target.texture.colorSpace=T.SRGBColorSpace
  uniforms.source.value=target.texture
- return (scene,camera,highlight)=>{
+ uniforms.paperOffset={value:new T.Vector2()}
+ return (scene,camera,highlight,origin)=>{
+  uniforms.paperOffset.value.set(origin?.x||0,origin?.y||0).divideScalar(renderer.getPixelRatio())
   renderer.getDrawingBufferSize(size)
   target.setSize(size.x,size.y)
   renderer.setRenderTarget(target)

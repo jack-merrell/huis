@@ -1,3 +1,4 @@
+import {squareRender} from './squareRender.js'
 import {thermalFields} from './thermal.js'
 import {createPrintPass} from './printPass.js'
 import {designs,nextView,includesDesign} from './viewState.js'
@@ -486,7 +487,8 @@ function resetLinework(){
  for(const id of ['paper','ink','stroke']) $(id).value=$(id).defaultValue
  applyStyle()
 }
-function draw(){
+let exporting=false
+function draw(tileOrigin){
  dirty=false
  camera.updateMatrixWorld()
  if(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14){
@@ -566,7 +568,7 @@ function draw(){
   sectionPlanes[0].constant+=.0001
  }
  const guideVisible=grid?.visible
- if(thermal&&grid)grid.visible=false
+ if((thermal||tileOrigin)&&grid)grid.visible=false
  renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
   const printed=['riso','water'].includes($('lightStyle').value)
@@ -579,10 +581,10 @@ function draw(){
    lights.thermal.render(scene,camera,cap,w/widthPx,h/heightPx)
    return
   }
-  if(printed)printPass(scene,camera,layerList.highlight)
+  if(printed)printPass(scene,camera,tileOrigin?()=>{}:layerList.highlight,tileOrigin)
   else if(xray)drawXray(renderer,scene,camera,cap,paperColor,$('ink').value)
   else renderer.render(scene,camera)
-  if(!printed)layerList.highlight(renderer,camera)
+  if(!printed&&!tileOrigin)layerList.highlight(renderer,camera)
   if(xray||printed)return
   if(!flight&&scope.mode!=='outside'&&$('lightStyle').value!=='flat'){
    const tonal=$('lightStyle').value==='tonal'
@@ -607,6 +609,7 @@ function updateLens(){
  }
 }
 function resize(){
+ if(exporting)return
  // Safari can report an empty layout while a tab is being restored.
  if(!stage.clientWidth||!stage.clientHeight)return
  endFlight()
@@ -1058,6 +1061,30 @@ $('showFixtures').oninput=e=>{
  $('lighting').checked=e.target.checked
  $('lighting').dispatchEvent(new Event('change',{bubbles:true}))
 }
+$('squareRender').onclick=async()=>{
+ if(exporting||loading)return
+ endFlight()
+ const dialog=$('renderProgress')
+ dialog.oncancel=e=>e.preventDefault()
+ dialog.showModal()
+ exporting=true
+ try{
+  const blob=await squareRender(renderer,camera,draw,(i,n)=>dialog.textContent='Rendering 8K · '+i+' / '+n)
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(blob)
+  link.download='huis-8k.png'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ }catch(error){
+  console.error(error)
+  alert('8K render failed. Please try again.')
+ }finally{
+  exporting=false
+  dialog.close()
+  refreshFrame()
+  draw()
+ }
+}
 $('capture').onclick=()=>{
  stop()
  if(measuring)toggleMeasure()
@@ -1236,6 +1263,7 @@ $('controls').addEventListener('change',e=>{
 })
 const moves=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift']
 addEventListener('keydown',e=>{
+ if(exporting)return
  if(loading)return
  const k=e.key.toLowerCase()
  if(k==='escape'){
@@ -1427,6 +1455,7 @@ async function start(){
 start().catch(failed)
 let last=performance.now()
 renderer.setAnimationLoop(now=>{
+ if(exporting)return
  if(loading||context.isContextLost()||!widthPx||!heightPx)return
  if(arrival)approach(T.MathUtils.clamp((now-arrival.start)/1350,0,1))
  animateDoors()
