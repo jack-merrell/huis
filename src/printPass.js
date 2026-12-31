@@ -13,7 +13,8 @@ const palettes={
 }
 const fragmentShader=`
 varying vec2 vUv;
-uniform sampler2D source;
+uniform sampler2D source,depths;
+uniform mat4 clipToWorld;
 uniform vec2 pixel;
 uniform vec3 pigments[5];
 uniform vec3 paper,ink1,ink2,ink3,line;
@@ -83,7 +84,7 @@ vec3 water(vec2 p,float tooth){
  paint=mix(paint,tint,licence*pigment*(1.-stroke)*.92);
  float pool=max(0.,value(spread)-value(base));
  float depth=wash*(.95+.27*(noise(p/18.)-.5)+.22*fibre.x+.55*pool);
- // Anchor the marks to paper coordinates so saved views reproduce them.
+
  if(mottle>0.)depth*=1.+mottle*(1.3*(noise(p/38.)-.5)+.6*(noise(p/9.)-.5));
  if(speckle>0.){
   vec2 cell=p/4.;
@@ -97,8 +98,17 @@ vec3 water(vec2 p,float tooth){
  return c*(1.-.19*edge*wash)+tooth*textureAmount*.16;
 }
 void main(){
- vec2 p=vUv/pixel;
- float tooth=hash(gl_FragCoord.xy)-.5+.65*(noise(p*1.3)-.5)+.32*(noise(p/4.)-.5);
+ // Reconstruct the visible surface from the existing print pass. Project all
+ // three axes at equal scale so vertical walls carry the same marks as floors.
+ float z=texture2D(depths,vUv).r;
+ vec4 w=clipToWorld*vec4(vec3(vUv,z)*2.-1.,1.);
+ vec3 world=w.xyz/w.w;
+ vec2 p=z==1.?vUv/pixel:72.*vec2(world.x-.5*(world.y+world.z),.8660254*(world.z-world.y));
+ // Filter fine grain as it recedes to avoid sparkling during camera motion.
+ float footprint=length(fwidth(p));
+ float tooth=(noise(p*3.)-.5)*(1.-smoothstep(.35,1.5,footprint))
+            +(noise(p*1.3)-.5)*(1.-smoothstep(1.,3.,footprint))
+            +.55*(noise(p/4.)-.5);
  gl_FragColor=vec4(riso?printInk(tooth):water(p,tooth),1.);
 }
 `
@@ -115,7 +125,11 @@ export function createPrintPass(renderer){
   uniforms,depthTest:false,depthWrite:false,fragmentShader,
   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
  }))
- const target=new T.WebGLRenderTarget(1,1,{stencilBuffer:true})
+ const depthTexture=new T.DepthTexture(1,1,T.UnsignedInt248Type)
+ depthTexture.format=T.DepthStencilFormat
+ const target=new T.WebGLRenderTarget(1,1,{stencilBuffer:true,depthTexture})
+ uniforms.depths={value:depthTexture}
+ uniforms.clipToWorld={value:new T.Matrix4()}
  target.texture.colorSpace=T.SRGBColorSpace
  uniforms.source.value=target.texture
  return (scene,camera,highlight)=>{
@@ -127,6 +141,7 @@ export function createPrintPass(renderer){
    highlight(renderer,camera)
   }finally{renderer.setRenderTarget(null)}
   renderer.clippingPlanes=[]
+  uniforms.clipToWorld.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   uniforms.pixel.value.set(renderer.getPixelRatio()/size.x,renderer.getPixelRatio()/size.y)
   for(const id of ['paper','line','ink1','ink2','ink3'])uniforms[id].value.set($(id==='line'?'ink':id).value).convertLinearToSRGB()
   uniforms.riso.value=$('lightStyle').value==='riso'
