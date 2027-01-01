@@ -1,3 +1,4 @@
+import {createRoomFields} from './roomFields.js'
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
@@ -13,12 +14,14 @@ const palettes={
 }
 const fragmentShader=`
 varying vec2 vUv;
-uniform sampler2D source,depths;
+vec2 coord;
+uniform float abstraction;
+uniform sampler2D fields,source,depths;
 uniform mat4 clipToWorld;
 uniform vec2 pixel,paperOffset;
 uniform vec3 pigments[5];
 uniform vec3 paper,ink1,ink2,ink3,line;
-uniform bool thirdInk,riso;
+uniform bool thirdInk;
 uniform float planWeight;
 uniform float grain,registerPx,wash,bleed,textureAmount,softness,licence,mottle,speckle,wobble;
 
@@ -33,7 +36,7 @@ float noise(vec2 p){
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
             mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }
-vec3 sampleAt(vec2 offset){return sRGBTransferOETF(texture2D(source,vUv+offset*pixel)).rgb;}
+vec3 sampleAt(vec2 offset){return sRGBTransferOETF(texture2D(source,coord+offset*pixel)).rgb;}
 float value(vec3 c){return dot(c,vec3(.213,.715,.072));}
 float density(vec3 c){return clamp(1.-value(c)/max(.1,value(paper)),0.,1.);}
 float plate(float d){return floor(clamp(d,0.,1.)*6.+.5)/6.;}
@@ -75,7 +78,7 @@ vec3 water(vec2 p,float tooth){
  vec2 fibre=vec2(noise(p/5.),noise(p/5.+37.))-.5;
  vec2 shift=vec2(0);
  if(wobble>0.)shift+=wobble*5.*(vec2(noise(p/12.+51.),noise(p/14.-13.))-.5);
- vec4 centreSample=texture2D(source,vUv+shift*pixel);
+ vec4 centreSample=texture2D(source,coord+shift*pixel);
  vec3 base=sRGBTransferOETF(centreSample).rgb;
  float mask=centreSample.a;
  vec3 run=vec3(0);
@@ -86,7 +89,7 @@ vec3 water(vec2 p,float tooth){
   float theta=float(i)*2.4+fibre.x*2.;
   vec2 dir=vec2(cos(theta),sin(theta));
   float radius=.22+float(i)*.12;
-  vec4 tap=texture2D(source,vUv+(shift+dir*reach*radius)*pixel);
+  vec4 tap=texture2D(source,coord+(shift+dir*reach*radius)*pixel);
   vec3 colour=sRGBTransferOETF(tap).rgb;
   spread+=colour;
   // Pale plaster can match the paper before the palette is applied.
@@ -125,7 +128,7 @@ vec3 water(vec2 p,float tooth){
  vec3 c=mix(paper,paint,clamp(depth+stroke*.2,0.,1.));
  return c*(1.-.09*edge*wash)+tooth*textureAmount*.16;
 }
-uniform bool crayon;
+
 uniform float scribble,waxWobble,waxBrightness,waxPaper,mess;
 
 // Pick a small box of wax colours, including for neutral plaster and linen.
@@ -140,7 +143,7 @@ vec3 waxColour(vec3 c,float mask){
 }
 
 float outline(vec2 offset){
- vec4 s=texture2D(source,vUv+offset*pixel);
+ vec4 s=texture2D(source,coord+offset*pixel);
  return smoothstep(.91,.99,s.a)*(1.-smoothstep(.001,.08,value(s.rgb)));
 }
 
@@ -150,7 +153,7 @@ vec3 waxDrawing(vec2 p,float tooth,float z){
  vec2 pen=waxWobble*loose*(4.4*drift+.4*tooth);
  // Stroke across the contour independently of the outline.
  vec2 slip=scribble*loose*(drift*8.+vec2(1.,-.6)*sin(p.y*.82+noise(p/8.)*4.));
- vec4 tap=texture2D(source,vUv+slip*pixel);
+ vec4 tap=texture2D(source,coord+slip*pixel);
  vec3 colour=sRGBTransferOETF(tap).rgb;
  float angle=floor(value(colour)*6.)*1.17+tap.a;
  vec2 dir=vec2(cos(angle),sin(angle));
@@ -176,7 +179,7 @@ vec3 waxDrawing(vec2 p,float tooth,float z){
  return mix(result,vec3(.11,.085,.23),clamp(stroke*(.84+.3*(pressure-.5)+tooth*.29),0.,1.));
 }
 
-uniform bool pencil,card;
+
 uniform float graphite,hatching,smudge,pencilWobble,pencilPaper;
 uniform float cardColour,foldInk,cardSoft;
 
@@ -217,14 +220,14 @@ vec3 sketch(vec2 p,float tooth){
 
 vec3 papercraft(vec2 p,float tooth){
  vec2 cut=.44*(vec2(noise(p/5.),noise(p/6.+7.))-.5)+.12*tooth;
- vec4 tap=texture2D(source,vUv+cut*pixel);
+ vec4 tap=texture2D(source,coord+cut*pixel);
  vec3 stock=sRGBTransferOETF(tap).rgb;
  float shade=0.,score=0.;
  vec3 surround=vec3(0);
  for(int i=0;i<8;i++){
   float a=float(i)*2.4;
   vec2 dir=vec2(cos(a),sin(a));
-  vec4 s=texture2D(source,vUv+pixel*(cut+dir*(.4+cardSoft*(.7+.67*float(i)))));
+  vec4 s=texture2D(source,coord+pixel*(cut+dir*(.4+cardSoft*(.7+.67*float(i)))));
   shade+=1.-smoothstep(.3,.71,s.a);
   vec3 neighbour=sampleAt(cut+dir*.82);
   surround+=neighbour;
@@ -237,11 +240,56 @@ vec3 papercraft(vec2 p,float tooth){
  float crease=clamp(lineMask+.085*score,0.,1.);
  return mix(c,vec3(.105,.085,.07),crease*foldInk)*(1.-.21*shadow-.014*score)+tooth*.026;
 }
+// Merge the drawing into the measured shell. Average pigment, not room IDs.
+vec3 field(vec2 uv){
+ vec3 cell=texture2D(fields,uv).rgb;
+ float coverage=cell.r;
+ int i=int(clamp(round(cell.g*5./max(.01,coverage)),0.,4.));
+ float tone=float(i)*.2;
+ vec3 c=i==0?pigments[0]:i==1?pigments[1]:i==2?pigments[2]:i==3?pigments[3]:pigments[4];
+ if(crayon)c=waxColour(vec3(.12+tone),.8);
+ if(card){
+  vec3 stock=vec3(.78,.68,.56)+.19*cos(vec3(0.,2.,4.)+tone*8.);
+  c=mix(vec3(value(stock)),stock,cardColour);
+ }
+ if(riso)c=mix(ink1,ink2,tone*1.25);
+ if(pencil)c=vec3(1.-graphite*(.74-tone*.65));
+ vec3 sheet=pencil?vec3(.975):paper;
+ c=mix(c,sheet,.24+cell.b*.33);
+ return mix(sheet,c,coverage);
+}
+vec3 masses(vec2 coord,float a,vec2 pos){
+ float grainValue=hash(floor(pos*1.7))-.5+.5*(noise(pos/4.)-.5);
+ vec2 radius=pixel*(.65+2.8*a);
+ vec3 c=field(coord)*.36;
+ c+=.16*(field(coord+radius)+field(coord-radius)+field(coord+vec2(radius.x,-radius.y))+field(coord+vec2(-radius.x,radius.y)));
+ // Retain broad marks in each medium without reintroducing object edges.
+ if(crayon)c+=scribble*.065*sin(pos.x*.65+pos.y*.95+noise(pos/14.)*5.)*(1.-value(c));
+ if(pencil)c-=.16*hatching*(1.-value(c))*sin(dot(pos,vec2(1.2,.92)));
+ if(riso)c.r=field(coord+pixel*registerPx).r;
+ float textureWeight=pencil?pencilPaper:crayon?waxPaper:riso?grain:card?.18:textureAmount;
+ return c+grainValue*.17*textureWeight;
+}
 void main(){
+ coord=vUv;
+ float a=abstraction;
+ vec2 sheetPos=vUv/pixel+paperOffset;
+ vec2 n=vec2(0.);
+ if(a>0.){
+  // Continuous paper coordinates keep the warp aligned across export tiles.
+  vec2 q=sheetPos/(14.+42.*a);
+  n=vec2(noise(q),noise(q+72.))-.5;
+  n+=.32*(vec2(noise(q*3.4),noise(q*3.4+19.))-.5);
+  coord+=pixel*n*a*(5.+22.*a);
+ }
+ if(a>=1.){
+  gl_FragColor=vec4(masses(coord,a,sheetPos),1.);
+  return;
+ }
  // Reconstruct the visible surface from the existing print pass. Project all
  // three axes at equal scale so vertical walls carry the same marks as floors.
- float z=texture2D(depths,vUv).r;
- vec4 w=clipToWorld*vec4(vec3(vUv,z)*2.-1.,1.);
+ float z=texture2D(depths,coord).r;
+ vec4 w=clipToWorld*vec4(vec3(coord,z)*2.-1.,1.);
  vec3 world=w.xyz/w.w;
  vec2 p=z==1.?vUv/pixel+paperOffset:72.*vec2(world.x-.5*(world.y+world.z),.8660254*(world.z-world.y));
  // Filter fine grain as it recedes to avoid sparkling during camera motion.
@@ -249,23 +297,38 @@ void main(){
  float tooth=(noise(p*3.)-.5)*(1.-smoothstep(.35,1.5,footprint))
             +(noise(p*1.3)-.5)*(1.-smoothstep(1.,3.,footprint))
             +.55*(noise(p/4.)-.5);
- gl_FragColor=vec4(crayon?waxDrawing(p,tooth,z):pencil?sketch(p,tooth):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth),1.);
+ vec3 result=crayon?waxDrawing(p,tooth,z):pencil?sketch(p,tooth):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth);
+ if(a>0.){
+  float steps=mix(26.,4.,sqrt(a));
+  result=mix(result,floor(result*steps+.5)/steps,a);
+  float dissolve=smoothstep(.03,1.,a+.32*n.x*a*(1.-a));
+  result=mix(result,masses(coord,a,sheetPos),dissolve);
+ }
+ gl_FragColor=vec4(result,1.);
 }
 `
 
 // Sample the finished flat drawing so clipping, stencils and linework stay intact.
 // Use an sRGB attachment to retain detail in dark inks.
 const drawingFields=['scribble','waxWobble','waxBrightness','waxPaper','graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
-export function createPrintPass(renderer){
+export function createPrintPass(renderer,parts){
+ let fields
  const pigments=Array.from({length:5},()=>new T.Color())
- const uniforms={pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}
+ const uniforms={fields:{value:null},abstraction:{value:0},pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}
  const size=new T.Vector2()
  for(const key of ['paper','line','ink1','ink2','ink3'])uniforms[key]={value:new T.Color()}
- for(const key of [...drawingFields,'crayon','mess','pencil','card','riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','mottle','speckle','wobble','licence'])uniforms[key]={value:0}
- const quad=new FullScreenQuad(new T.ShaderMaterial({
+ for(const key of [...drawingFields,'mess','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','mottle','speckle','wobble','licence'])uniforms[key]={value:0}
+ // Compile only the active medium's marks and reuse its program on return.
+ const materials=new Map()
+ const quad=new FullScreenQuad()
+ function material(style){
+  if(!materials.has(style))materials.set(style,new T.ShaderMaterial({
+  defines:Object.fromEntries(['crayon','card','pencil','riso'].map(key=>[key,String(key===style)])),
   uniforms,depthTest:false,depthWrite:false,fragmentShader,
   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
  }))
+  return materials.get(style)
+ }
  const depthTexture=new T.DepthTexture(1,1,T.UnsignedInt248Type)
  depthTexture.format=T.DepthStencilFormat
  const target=new T.WebGLRenderTarget(1,1,{stencilBuffer:true,depthTexture})
@@ -276,25 +339,31 @@ export function createPrintPass(renderer){
  uniforms.planWeight={value:0}
  uniforms.paperOffset={value:new T.Vector2()}
  return (scene,camera,highlight,origin)=>{
+  const style=$('lightStyle').value
+  quad.material=material(style)
+  uniforms.abstraction.value=+$(style+'Abstraction').value/100
   uniforms.paperOffset.value.set(origin?.x||0,origin?.y||0).divideScalar(renderer.getPixelRatio())
   renderer.getDrawingBufferSize(size)
-  target.setSize(size.x,size.y)
-  renderer.setRenderTarget(target)
   try{
-   renderer.render(scene,camera)
-   highlight(renderer,camera)
+   if(uniforms.abstraction.value<1){
+    target.setSize(size.x,size.y)
+    renderer.setRenderTarget(target)
+    renderer.render(scene,camera)
+    highlight(renderer,camera)
+   }else scene.updateMatrixWorld()
+   if(uniforms.abstraction.value>0){
+    fields??=createRoomFields(parts)
+    fields.render(renderer,camera,size)
+    uniforms.fields.value=fields.texture
+   }
   }finally{renderer.setRenderTarget(null)}
   renderer.clippingPlanes=[]
   uniforms.planWeight.value=T.MathUtils.smoothstep(camera.matrixWorld.elements[9],.82,.99)
   uniforms.clipToWorld.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   uniforms.pixel.value.set(renderer.getPixelRatio()/size.x,renderer.getPixelRatio()/size.y)
   for(const id of ['paper','line','ink1','ink2','ink3'])uniforms[id].value.set($(id==='line'?'ink':id).value).convertLinearToSRGB()
-  uniforms.crayon.value=$('lightStyle').value==='crayon'
   uniforms.mess.value=(12-+$('waxAge').value)/9
-  uniforms.card.value=$('lightStyle').value==='card'
-  uniforms.pencil.value=$('lightStyle').value==='pencil'
   for(const id of drawingFields)uniforms[id].value=+$(id).value/100
-  uniforms.riso.value=$('lightStyle').value==='riso'
   uniforms.thirdInk.value=$('thirdInk').checked
   uniforms.registerPx.value=+$('register').value
   const seed=+$('paletteSeed').value

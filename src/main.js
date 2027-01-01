@@ -39,7 +39,6 @@ const context=$('view').getContext('webgl2',{antialias:true,stencil:true,alpha:f
 const renderer=new T.WebGLRenderer({canvas:$('view'),context})
 const stillRatio=Math.min(3,Math.max(2,devicePixelRatio))
 renderer.setPixelRatio(stillRatio)
-const printPass=createPrintPass(renderer)
 const scene=new T.Scene()
 const axonometric=new T.OrthographicCamera(-10,10,10,-10,.01,150)
 const interior=new T.PerspectiveCamera(54,1,.04,150)
@@ -80,6 +79,7 @@ function spread(mesh,gap){
  mesh.position.y=mesh.userData.baseY+level*gap
 }
 const parts=[]
+const printPass=createPrintPass(renderer,parts)
 let floorJoints
 const ink=createLinework(plane)
 scene.add(ink.border)
@@ -965,7 +965,8 @@ $('randomPalette').onclick=()=>{
  dirty=true
  persist()
 }
-const artFields=[...thermalFields,'scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
+const abstractionFields=['water','pencil','crayon','riso','card'].map(style=>style+'Abstraction')
+const artFields=[...abstractionFields,...thermalFields,'scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
@@ -1384,6 +1385,7 @@ function showViews(){
    resetDesign()
    layerList.restore(v.hiddenItems)
    restore(overlays,initial)
+   restore(abstractionFields,initial)
    restore(fields,v.fields)
    // Applying a style interactively picks defaults for sunlight and stroke.
    // A complete bookmark already supplies both, including intentional zeros.
