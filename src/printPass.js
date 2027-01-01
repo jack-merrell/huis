@@ -125,6 +125,57 @@ vec3 water(vec2 p,float tooth){
  vec3 c=mix(paper,paint,clamp(depth+stroke*.2,0.,1.));
  return c*(1.-.09*edge*wash)+tooth*textureAmount*.16;
 }
+uniform bool crayon;
+uniform float scribble,waxWobble,waxBrightness,waxPaper,mess;
+
+// Pick a small box of wax colours, including for neutral plaster and linen.
+vec3 waxColour(vec3 c,float mask){
+ float light=value(c);
+ vec3 wax=light<.29?vec3(.22,.19,.64):light<.56?vec3(.04,.62,.48):
+          light<.79?vec3(.97,.24,.31):vec3(.18,.65,.95);
+ if(c.r-c.b>.11)wax=light>.61?vec3(1.,.72,.04):vec3(.99,.31,.05);
+ if(mask<.68)wax=mask<.3?vec3(.21,.76,.98):mask<.5?vec3(1.,.51,.64):vec3(1.,.81,.18);
+ vec3 bright=mix(vec3(light),c,1.7);
+ return clamp(mix(wax,bright,.24)*(.54+.63*waxBrightness),0.,1.);
+}
+
+float outline(vec2 offset){
+ vec4 s=texture2D(source,vUv+offset*pixel);
+ return smoothstep(.91,.99,s.a)*(1.-smoothstep(.001,.08,value(s.rgb)));
+}
+
+vec3 waxDrawing(vec2 p,float tooth,float z){
+ float loose=.22+.98*mess;
+ vec2 drift=vec2(noise(p/14.),noise(p/12.+41.))-.5;
+ vec2 pen=waxWobble*loose*(4.4*drift+.4*tooth);
+ // Stroke across the contour independently of the outline.
+ vec2 slip=scribble*loose*(drift*8.+vec2(1.,-.6)*sin(p.y*.82+noise(p/8.)*4.));
+ vec4 tap=texture2D(source,vUv+slip*pixel);
+ vec3 colour=sRGBTransferOETF(tap).rgb;
+ float angle=floor(value(colour)*6.)*1.17+tap.a;
+ vec2 dir=vec2(cos(angle),sin(angle));
+ vec2 q=vec2(dot(p,dir),dot(p,vec2(-dir.y,dir.x)));
+ float bend=sin(q.x*.094+noise(q/21.)*3.)*loose+drift.x*1.8;
+ float row=(q.y+(bend+loose*5.*(noise(q/28.)-.5))*scribble)/4.6;
+ float gap=smoothstep(.24,.49,abs(fract(row)-.5));
+ float pressure=noise(vec2(q.x/25.,row*3.));
+ float wax=.94-scribble*(.19+.57*loose)*gap+.34*(pressure-.5)+tooth*(.16+.42*waxPaper);
+ wax*=smoothstep(.02,.38,wax);
+ // Keep the unshifted grid visible on bare paper.
+ vec3 sheet=(z==1.?sampleAt(vec2(0)):paper)+tooth*waxPaper*.13;
+ vec3 fill=mix(sheet,waxColour(colour,tap.a),clamp(wax,0.,1.));
+ vec3 result=mix(fill,sheet,smoothstep(.87,.99,tap.a));
+ // Broken, heavy outlines with occasional overlapping second passes.
+ float stroke=outline(pen);
+ for(int i=0;i<5;i++){
+  float a=float(i)*1.25664;
+  stroke=max(stroke,.83*outline(pen+vec2(cos(a),sin(a))*(.36+.44*loose)));
+ }
+ float twice=smoothstep(.38,.74,noise(p/23.+13.))*loose;
+ stroke=max(stroke,twice*outline(-pen+vec2(1.7,.8)*loose));
+ return mix(result,vec3(.11,.085,.23),clamp(stroke*(.84+.3*(pressure-.5)+tooth*.29),0.,1.));
+}
+
 uniform bool pencil,card;
 uniform float graphite,hatching,smudge,pencilWobble,pencilPaper;
 uniform float cardColour,foldInk,cardSoft;
@@ -198,19 +249,19 @@ void main(){
  float tooth=(noise(p*3.)-.5)*(1.-smoothstep(.35,1.5,footprint))
             +(noise(p*1.3)-.5)*(1.-smoothstep(1.,3.,footprint))
             +.55*(noise(p/4.)-.5);
- gl_FragColor=vec4(pencil?sketch(p,tooth):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth),1.);
+ gl_FragColor=vec4(crayon?waxDrawing(p,tooth,z):pencil?sketch(p,tooth):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth),1.);
 }
 `
 
 // Sample the finished flat drawing so clipping, stencils and linework stay intact.
 // Use an sRGB attachment to retain detail in dark inks.
-const drawingFields=['graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
+const drawingFields=['scribble','waxWobble','waxBrightness','waxPaper','graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
 export function createPrintPass(renderer){
  const pigments=Array.from({length:5},()=>new T.Color())
  const uniforms={pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}
  const size=new T.Vector2()
  for(const key of ['paper','line','ink1','ink2','ink3'])uniforms[key]={value:new T.Color()}
- for(const key of [...drawingFields,'pencil','card','riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','mottle','speckle','wobble','licence'])uniforms[key]={value:0}
+ for(const key of [...drawingFields,'crayon','mess','pencil','card','riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','mottle','speckle','wobble','licence'])uniforms[key]={value:0}
  const quad=new FullScreenQuad(new T.ShaderMaterial({
   uniforms,depthTest:false,depthWrite:false,fragmentShader,
   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
@@ -238,6 +289,8 @@ export function createPrintPass(renderer){
   uniforms.clipToWorld.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   uniforms.pixel.value.set(renderer.getPixelRatio()/size.x,renderer.getPixelRatio()/size.y)
   for(const id of ['paper','line','ink1','ink2','ink3'])uniforms[id].value.set($(id==='line'?'ink':id).value).convertLinearToSRGB()
+  uniforms.crayon.value=$('lightStyle').value==='crayon'
+  uniforms.mess.value=(12-+$('waxAge').value)/9
   uniforms.card.value=$('lightStyle').value==='card'
   uniforms.pencil.value=$('lightStyle').value==='pencil'
   for(const id of drawingFields)uniforms[id].value=+$(id).value/100

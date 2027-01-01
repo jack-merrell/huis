@@ -136,6 +136,8 @@ Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlu
 
 This is an illustration, not a temperature measurement or a building energy model. Room offsets, conduction, panel output, air plumes and lamp heating are estimates. Switching heating off shows a compressed cooldown over four seconds. The small bedroom radiator follows the window width with an estimated 700 mm height and a single 22 mm deep ribbed panel to clear the storage door.
 
+**Crayon** uses surface-anchored wax strokes and overlapping outlines. Adjust Scribble amount, Wobble, Colour brightness and Paper texture. Age ranges from 3 to 12, with looser colouring at younger ages. Saved views retain all five settings.
+
 **Pencil** draws in graphite using material brightness and studio shadows. Adjust pencil darkness, hatch density, smudge amount, line wobble and paper texture.
 
 **Papercraft** gives surfaces a matte card finish. Adjust colour saturation, fold line darkness, facet amount and shadow softness. Both styles use the Flat Colour stroke width, save their settings with views and support square PNG export.

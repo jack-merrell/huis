@@ -292,10 +292,10 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  function now(){live=true;show(DateTime.now().setZone(zone))}
  $('now').onclick=now
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
- const unlit=()=>['flat','water','riso','pencil','card'].includes(style.value)||style.value==='tonal'||style.value==='xray'
+ const unlit=()=>['flat','water','riso','pencil','card','crayon'].includes(style.value)||style.value==='tonal'||style.value==='xray'
  let lastStyle=style.value==='shaded'?'shaded':'diagram'
  let resumeSun=true
- if(!['flat','tonal','riso','water','pencil','card','thermal'].includes(style.value))style.value='default'
+ if(!['flat','tonal','riso','water','pencil','card','crayon','thermal'].includes(style.value))style.value='default'
  function syncStyle(){
   if(unlit()||style.value==='thermal')return
   if(style.value!=='default')lastStyle=style.value
@@ -353,9 +353,9 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
-  const painting=['riso','water','pencil','card'].includes(style.value)
+  const painting=['riso','water','pencil','card','crayon'].includes(style.value)
   const solid=style.value==='flat'||painting
-  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{card:style.value==='card',facets:+$('facets').value/100,pencil:style.value==='pencil',water:style.value==='water',saturation:1,paperMix:0,contrast:1,artwork:true}:{
+  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{card:style.value==='card',facets:+$('facets').value/100,pencil:style.value==='pencil',water:style.value==='water'||style.value==='crayon',saturation:1,paperMix:0,contrast:1,artwork:true}:{
    saturation:+$('saturation').value/100,paperMix:+$('paperMix').value/100,
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })
