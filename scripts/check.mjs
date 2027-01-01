@@ -1,3 +1,4 @@
+import {createWallClock,isClockHand} from '../src/wallClock.js'
 import {precipitationZ} from '../src/atmosphere.js'
 import {minutesAt,simplification,durationLabel} from '../src/sketchTime.js'
 import {climate} from '../src/thermal.js'
@@ -319,6 +320,26 @@ assert.equal(wallMirror.boundingBox.min.z,wallMirror.boundingBox.max.z)
 assert(Math.abs(wallMirror.boundingBox.min.z+4.444)<.00001)
 assert(Math.abs(wallMirror.boundingBox.getCenter(new T.Vector3()).x-4.0245)<.00001)
 assert.equal(model.catalog['Morrison | case'].layer,'furniture')
+const wallClock=createWallClock()
+const hands=parts.filter(p=>p.ids.some(isClockHand)).map(({ids,data,item})=>{
+ assert.equal(ids.length,1)
+ assert.equal(item,'HAY Morrison clock')
+ const mesh=new T.Mesh()
+ mesh.userData.ids=ids
+ const axle=wallClock.attach(mesh)
+ const centre=new T.Box3().setFromArray(data.positions).getCenter(new T.Vector3())
+ return {mesh,centre,axle,id:ids[0]}
+})
+assert.equal(hands.length,3)
+for(const [time,angles] of [['00:00',[0,0,0]],['15:30:15',[105.125,181.5,90]],['23:59:59',[359.99167,359.9,354]]]){
+ assert(wallClock.update(time))
+ assert(!wallClock.update(time))
+ for(const {mesh,centre,axle,id} of hands){
+  const v=mesh.localToWorld(centre.clone()).sub(axle.position)
+  const angle=angles[['hour','minute','seconds'].indexOf(id.split(' | ')[1])]
+  assert(Math.cos(Math.atan2(v.x,v.y)-T.MathUtils.degToRad(angle))>.99999,id)
+ }
+}
 assert.equal(model.catalog['VÄRSNÄS | frame'].layer,'furniture')
 for(const [id,side,x,width,height] of [
  ['HOVET | mirror',-1,10.1355,.756,1.936],

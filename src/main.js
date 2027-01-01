@@ -1,3 +1,4 @@
+import {createWallClock} from './wallClock.js'
 import {designDrawing} from './designDrawing.js'
 import {weatherDetails} from './atmosphere.js'
 import {studyFields} from './sunStudy.js'
@@ -122,6 +123,7 @@ const center=vec(5.095,0,-4.68)
 const planeAxis=vec(0,0,1)
 
 let measuring=false,points=[],dirty=true
+const wallClock=createWallClock()
 const contours=[]
 let blocked=()=>true
 function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batch){
@@ -148,7 +150,7 @@ function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batc
   piece.userData.group='fixed'
   contours.push(addContour(piece))
   parts.push(piece)
-  scene.add(piece)
+  scene.add(wallClock.attach(piece))
  }
 }
 let transition=null
@@ -301,6 +303,7 @@ async function load(){
   parent.add(mesh)
   parts.push(mesh)
  }
+ tick()
  classify(parts)
  progress(94)
  await paint()
@@ -1454,7 +1457,9 @@ $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})
 function tick(){
  const forecast=get('weatherMode')==='forecast'&&get('lightStyle')!=='study'
- $('clock').textContent=forecast?$('sunTime').value+'  +'+get('weatherOffset')+' h':clock.format(new Date())
+ const time=forecast?$('sunTime').value:clock.format(new Date())
+ $('clock').textContent=forecast?time+'  +'+get('weatherOffset')+' h':time
+ if(wallClock.update(time))dirty=true
 }
 tick();setInterval(tick,1000)
 function instruments(){

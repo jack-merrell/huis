@@ -1,3 +1,4 @@
+import {isClockHand} from './wallClock.js'
 import {layerItem} from './layerItems.js'
 // The wall shell is a closed triangle mesh. Intersect it below the sills
 // so internal doorways remain open while windows block movement.
@@ -44,7 +45,7 @@ export function batches(model){
    // Split by exploded level before merging surfaces that share a material.
    const floorPart=key==='floor'||tileDetail||layer==='architecture'&&key.startsWith('fixed')&&
     /^(Structural slab|Kitchen \| Keuken|Bath \| Badkamer|Store \| Berging|WC & services \| floor|Balcony \| Balkon|D0. .*threshold|CV access .*threshold|Gallery )/.test(id)
-   const individual=separate||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile
+   const individual=separate||isClockHand(id)||model.catalog[id].hinge||model.catalog[id].wool||model.catalog[id].textile
    const corduroy=/^Bumbba \| (Base|Seat|Back cushion|Arm cushion)/.test(id)
    const upholstery=model.catalog[id].upholstery
    const label=id.startsWith('Gallery | post')?'gallery posts':upholstery||(corduroy?'corduroy':floorPart?(id==='WC & services | floor'?id:'floorPart '+layer):individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer)
