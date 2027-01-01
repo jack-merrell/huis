@@ -58,7 +58,8 @@ export function weatherFeed(redraw){
   }
   line.hidden=!sample
   if(sample){
-   line.textContent=Math.round(sample.temperature_2m)+'°C · '+condition(sample.weather_code)
+   document.getElementById('temperature').textContent=Math.round(sample.temperature_2m)+'°C'
+   document.getElementById('condition').textContent=condition(sample.weather_code)
    info.textContent=(error?'Cached · ':'')+time.toFormat('ccc dd LLL · HH:mm')+' · '+sample.cloud_cover+'% cloud'
   }else info.textContent=mode==='off'?'Manual daylight':error?'Weather unavailable · Retrying':'Loading weather…'
   return sample

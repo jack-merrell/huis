@@ -58,12 +58,19 @@ label output{margin-left:auto}
 .groupBody>button,#measure{width:100%;margin-top:4px}
 #list div{margin-top:4px}
 #list button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#instrument{top:14px;left:14px;position:absolute;gap:6px;color-scheme:only light;color:var(--compass,var(--ink))}
+#instrument{top:14px;left:14px;position:absolute;gap:4px;color-scheme:only light;color:var(--compass,var(--ink))}
 #instrument svg{font-size:10px;fill:var(--compass,var(--ink))}
 #instrument path[stroke]{stroke:var(--compass,var(--ink));stroke-width:1.3}
 .readout{font-size:10px;line-height:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .readout .code{font-size:8.5px;font-weight:600;letter-spacing:.1em;opacity:.82}
-#degrees{font-size:11.5px;font-weight:600}
+#instrument .readout{font-size:9.5px;line-height:11.5px}
+#instrument .code{font-size:8px;letter-spacing:.08em;opacity:.78}
+#heading{line-height:13px;margin-bottom:1px}
+#degrees{font-size:12px;font-weight:600;letter-spacing:-.025em}
+#instrument #direction{font-size:9px}
+#coords{font-size:9px;opacity:.88}
+#temperature{font-weight:600}
+#condition{opacity:.84}
 #longitude{margin-left:4px}
 .scale{color-scheme:only light;--ruler:var(--scale-ink,var(--ink));color:var(--ruler);position:absolute;bottom:20px;left:22px;gap:6px}
 #scale{height:7px;border:1px solid var(--ruler);border-top:0;background:linear-gradient(var(--ruler),var(--ruler)) center/1px 100% no-repeat}
@@ -244,7 +251,6 @@ summary svg,.step{display:none}
 .loading #northMark,.studying #northMark{opacity:0}
 #weatherControls small{display:block;line-height:1.5}
 #weatherControls a{font-size:10px;color:inherit}
-#conditions{font-variant-numeric:tabular-nums}
 @media(max-width:800px),(pointer:coarse){
  .open:not(.fps) #instrument .readout{background:color-mix(in srgb,var(--paper) 93%,transparent);color:var(--ink);padding:1px 3px}
 }

@@ -1,3 +1,4 @@
+import {precipitationZ} from '../src/atmosphere.js'
 import {minutesAt,simplification,durationLabel} from '../src/sketchTime.js'
 import {climate} from '../src/thermal.js'
 import {fixtureItem,itemHidden} from '../src/layerItems.js'
@@ -24,6 +25,14 @@ for(let stop=5;stop<=1000;stop+=5){
 }
 
 const model=JSON.parse(readFileSync('public/model.json'))
+// Check the closest possible drop against the complete roof, including the
+// return at the balcony. Every point along the streak lies between its ends.
+const roofZ=[...model.roof01,...model.roof07].filter((_,i)=>i%3===2)
+for(const length of [.145,.025]){
+ assert(precipitationZ(true,0,length)-length>Math.max(...roofZ))
+ assert(precipitationZ(false,0,length)+length<Math.min(...roofZ))
+}
+console.log('Wind-blown precipitation clears the balcony and gallery')
 const parts=batches(model)
 for(const [key,data] of Object.entries(model)){
  if(key==='catalog')continue

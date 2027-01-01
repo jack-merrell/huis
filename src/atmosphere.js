@@ -40,6 +40,13 @@ export function weatherDetails(mesh,batch,model){
  }
 }
 
+// World Z at the gallery soffit and the furthest point of the curved loggia.
+// Reserve a full streak length so even a headwind keeps both ends outside.
+export function precipitationZ(gallery,depth,length){
+ const distance=depth+length+.035
+ return gallery?1.70+distance:-10.19-distance
+}
+
 export function createAtmosphere(scene,bearing){
  const frost={value:0}
  function mist(mesh,mat){
@@ -167,12 +174,11 @@ export function createAtmosphere(scene,bearing){
   drops.material.opacity=flakes ? .9 : .52
   drops.geometry.setDrawRange(0,n*2)
   for(let i=0;i<n;i++){
-   const f=seeds[3*i],front=i%2===0
+   const f=seeds[3*i],gallery=i%2===0
    const h=(seeds[3*i+1]*4+t*(.85+.3*f))%4
    const x=-.6+((f*11.8+dx*h+12)%11.8)
-   const edge=front ? .41 : x>3&&x<6?-8.74+.15*(x-3):-9.7
-   const depth=.18+((seeds[3*i+2]*2+(front?dz:-dz)*h+4)%2)
-   const z=edge+(front?depth:-depth)
+   const depth=(seeds[3*i+2]*2+(gallery?dz:-dz)*h+4)%2
+   const z=precipitationZ(gallery,depth,len)
    vertices.setXYZ(2*i,x,4-h,z)
    vertices.setXYZ(2*i+1,x-dx*len,4-h+len,z-dz*len)
   }
