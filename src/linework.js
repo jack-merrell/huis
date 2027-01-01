@@ -1,3 +1,4 @@
+import {shellSide} from './dollhouse.js'
 import {hardClip} from './rooms.js'
 import * as T from 'three'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
@@ -65,12 +66,38 @@ export function createLinework(plane) {
   border.frustumCulled = false
   border.visible = false
 
+  // Only the two shell surfaces need new indices and ink when a side changes.
+  // Retain the exported vertex attributes for shading and picking.
+  function filterShell(mesh,line) {
+    const geo=mesh.geometry
+    const sides=Array.from({length:geo.attributes.position.count/3},(_,i)=>shellSide(geo.attributes.position,3*i))
+    let last=0
+    mesh.userData.filterShell=mask=>{
+      if(mask===last)return
+      last=mask
+      const indices=[]
+      sides.forEach((side,i)=>{
+        if(!(mask&side))indices.push(3*i,3*i+1,3*i+2)
+      })
+      geo.dispose()
+      geo.setIndex(mask?indices:null)
+      line.geometry.dispose()
+      line.geometry=outlineGeometry(geo)
+    }
+  }
+
+  function outlineGeometry(geo){
+    const edges=new T.EdgesGeometry(geo,30)
+    const geometry=new LineSegmentsGeometry().fromEdgesGeometry(edges)
+    edges.dispose()
+    return geometry
+  }
+
   function outline(mesh) {
     const isWall = mesh.userData.group==='wall'
-    const edges = new T.EdgesGeometry(mesh.geometry, 30)
-    const geometry = new LineSegmentsGeometry().fromEdgesGeometry(edges)
-    edges.dispose()
-    mesh.add(strokes(geometry,mesh.userData.handle ? hardware : isWall ? clipped : regular))
+    const line=strokes(outlineGeometry(mesh.geometry),mesh.userData.handle ? hardware : isWall ? clipped : regular)
+    mesh.add(line)
+    if(mesh.userData.ids?.includes('Walls | unified shell'))filterShell(mesh,line)
     if (isWall) walls.push(mesh)
   }
 

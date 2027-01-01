@@ -14,7 +14,7 @@ Use **View → Room** in Iso, Perspective, Plan or elevation views. Select **Who
 
 **Layers → Floors** hides all apartment floors, including the slab, balcony, entrance gallery, thresholds and tile joints. Expand Floors to toggle Floor joints independently. Switching floors back on restores the chosen joint setting. Saved views include floor visibility. Floors start visible on reload.
 
-**Cutaway** controls how much of the apartment is exposed. Follow camera automatically cuts away near walls. Cut from sets a fixed direction. Layer gap separates the building elements vertically.
+**Cutaway** controls how much of the apartment is exposed. With **Follow camera** on, **Section** cuts through the walls as you orbit. For the whole flat in Iso or Perspective, choose **Dollhouse** to remove the nearest exterior walls and their fittings while keeping internal partitions and furniture intact. Cut from sets a fixed direction. Layer gap separates the building elements vertically.
 
 **Layers → Walls** hides the apartment walls, door and window assemblies and section outlines together. Floors, furniture and the ceiling remain independently controlled. Walls start visible on reload. Saved views remember their visibility.
 

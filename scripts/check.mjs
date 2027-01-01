@@ -1,4 +1,5 @@
 import {createWallClock,isClockHand} from '../src/wallClock.js'
+import {nearFacades} from '../src/dollhouse.js'
 import {precipitationZ} from '../src/atmosphere.js'
 import {minutesAt,simplification,durationLabel} from '../src/sketchTime.js'
 import {climate} from '../src/thermal.js'
@@ -54,10 +55,22 @@ for(const [x,y,expected] of [[5.15,6,true],[3.3,4.36,false],[1,4.36,true],[8.185
  assert.equal(blocked(x,-y),expected,'Wall clearance at '+x+', '+y)
 }
 console.log('Layer batches and wall clearances passed')
-const bays=parts.find(p=>p.glazing&&!p.door&&p.layer==='architecture')
-assert.equal(bays.ids.filter(id=>id.startsWith('Loggia |')).length,4)
-assert.equal(bays.ids.filter(id=>/window/i.test(id)).length,13)
-assert.equal(bays.ids.length,17)
+const banks=parts.filter(p=>p.glazing&&!p.door&&p.layer==='architecture')
+const bayIds=banks.flatMap(p=>p.ids)
+assert.equal(banks.length,2)
+const entranceSide=nearFacades({x:0,z:-1}),balconySide=nearFacades({x:0,z:1})
+const pictureSide=nearFacades({x:-1,z:0})
+assert.equal(nearFacades({x:-.1,z:-.995}),entranceSide)
+assert.equal(nearFacades({x:-.1,z:-.995},pictureSide),entranceSide|pictureSide)
+assert.equal(nearFacades({x:-.05,z:-.999},pictureSide),entranceSide)
+for(const [id,side] of [['D01  Entrance | closed leaf',entranceSide],['D07  Balcony | door glass',balconySide],
+ ['Study window | glass 1',balconySide],['Bedroom window | glass 1',entranceSide],
+ ['Morrison | seconds',balconySide],['VÄRSNÄS | glass',0],['Picture | Upper left',pictureSide],['D02  Study | open leaf',0],['HAY | Story Blue pouf',0]]){
+ assert.equal(parts.find(p=>p.ids.includes(id)).facadeSide,side,id)
+}
+assert.equal(bayIds.filter(id=>id.startsWith('Loggia |')).length,4)
+assert.equal(bayIds.filter(id=>/window/i.test(id)).length,13)
+assert.equal(bayIds.length,17)
 // The shower travels with the basin. Only the tile finish follows wall cuts.
 const shower=parts.filter(p=>p.ids.some(id=>model.catalog[id].source==='Shower | fittings'))
 assert(shower.length>0)
@@ -72,7 +85,7 @@ for(const id of ['B03  Shower head','B03  Hose','B03  Mixer','B03  Towel bar']){
 }
 assert(parts.some(p=>p.key.startsWith('wall')&&p.ids.includes('B03  Charcoal wall')))
 assert(parts.some(p=>p.key==='wall12'&&p.door==='D07'&&p.glazing&&p.ids.length===1&&p.ids[0]==='D07  Balcony | door glass'))
-assert.equal(bays.key,'wall12')
+assert(banks.every(p=>p.key==='wall12'))
 for(const id of ['Living window A | glass 1','Loggia | bay 1 upper glass']){
  const [[key,start,count]]=model.catalog[id].ranges
  const plane=glassPlane(new T.Float32BufferAttribute(model[key].slice(3*start,3*(start+count)),3))
@@ -660,6 +673,24 @@ assert.equal(wcFloor.ids.filter(id=>id.startsWith('WC & services | floor tile'))
 assert.deepEqual(boundsOf('WC & services | floor tile',1),[.001,.003])
 
 const pens=createLinework(new T.Plane())
+// Orbit from the gallery to the balcony, then restore the uncut shell and ink.
+for(const batch of parts.filter(p=>p.ids.includes('Walls | unified shell'))){
+ const geo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(batch.data,3))
+ const mesh=new T.Mesh(geo)
+ mesh.userData={ids:batch.ids,group:'wall'}
+ pens.outline(mesh)
+ const edgeCount=()=>mesh.children[0].geometry.attributes.instanceStart.count
+ const original=edgeCount()
+ const visibleZ=()=>Array.from(geo.index.array,i=>geo.attributes.position.getZ(i))
+ mesh.userData.filterShell(entranceSide)
+ assert(Math.max(...visibleZ())<=.0001&&Math.min(...visibleZ())<-9.5)
+ mesh.userData.filterShell(balconySide)
+ assert(Math.min(...visibleZ())>=-9.361&&Math.max(...visibleZ())>.24)
+ assert(visibleZ().some(z=>Math.abs(z+4.31)<.001))
+ mesh.userData.filterShell(0)
+ assert.equal(geo.index,null)
+ assert.equal(edgeCount(),original)
+}
 for(const width of [0,.05]){
  pens.setStyle('#111111',width,'#ffffff')
  pens.showInk(true)

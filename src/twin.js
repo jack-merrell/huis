@@ -1,4 +1,5 @@
 import {isClockHand} from './wallClock.js'
+import {attachment} from './dollhouse.js'
 import {layerItem} from './layerItems.js'
 // The wall shell is a closed triangle mesh. Intersect it below the sills
 // so internal doorways remain open while windows block movement.
@@ -34,6 +35,7 @@ export function batches(model){
    /^K11 |^Recess side |^(Vanity|Berging) \| /.test(id)
   const tileDetail=/^(Bath \| Badkamer \| Floor joint|WC & services \| floor tile)/.test(id)
   const layer=id.startsWith('K03  ')?'breakfastBar':id.startsWith('Wine |')?'barWine':tileDetail?'joints':fitted?'equipment':sourceLayer
+  const facadeSide=attachment(id,source)
   const item=layerItem(layer,source,id)
   const portable=layer==='lighting'&&portableLamp(id)
   for(const [key,start,count] of ranges){
@@ -51,7 +53,7 @@ export function batches(model){
    const label=id.startsWith('Gallery | post')?'gallery posts':upholstery||(corduroy?'corduroy':floorPart?(id==='WC & services | floor'?id:'floorPart '+layer):individual?id:portable?'portableLamp':handle?(door||layer)+' hardware':door||layer)
    // Window frames share paint with interior trim but conduct outside heat.
    const frame=key==='wall08'&&(/window/i.test(source)||source==='Balcony | four bay facade')
-   const group=groups[JSON.stringify([label,item,frame])]??={key,layer,item,frame,upholstery,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
+   const group=groups[JSON.stringify([label,item,frame,facadeSide])]??={key,facadeSide,layer,item,frame,upholstery,door,handle,glazing,floorPart,portable,corduroy,ids:[],runs:[]}
    group.ids.push(id)
    group.runs.push([start,count])
   }

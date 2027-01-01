@@ -1,4 +1,5 @@
 import {createWallClock} from './wallClock.js'
+import {nearFacades} from './dollhouse.js'
 import {designDrawing} from './designDrawing.js'
 import {weatherDetails} from './atmosphere.js'
 import {studyFields} from './sunStudy.js'
@@ -141,6 +142,7 @@ function addFurniture(model,{positions,indices,centers,seams,cornerUV,mask},batc
   const piece=new T.Mesh(renderGeometry,material)
   if(mask)piece.userData.perforations=mask
   piece.position.fromArray(center)
+  piece.userData.facadeSide=batch.facadeSide
   piece.userData.item=batch.item
   piece.userData.layer=batch.layer
   piece.userData.upholstery=batch.upholstery
@@ -246,7 +248,7 @@ async function load(){
   if(layer==='deskDrawers')drawerMeshes.push(mesh)
   const hinge=model.catalog[ids[0]].hinge
   const parent=hinge?cupboardPivot(hinge):swings.find(s=>s.id===batch.door)?.contents||scene
-  mesh.userData={ids,layer,item:batch.item,portable:batch.portable,frame:batch.frame,glazing:batch.glazing,floorPart:batch.floorPart,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
+  mesh.userData={ids,layer,facadeSide:batch.facadeSide,item:batch.item,portable:batch.portable,frame:batch.frame,glazing:batch.glazing,floorPart:batch.floorPart,handle:batch.handle,door:batch.door,textile:model.catalog[ids[0]].textile,wool:model.catalog[ids[0]].wool}
   if(mesh.userData.textile){
    const tones=model.catalog[ids[0]].ink
    geo.setAttribute('color',new T.Float32BufferAttribute(tones.flatMap(t=>Array(9).fill(1-t)),3))
@@ -333,6 +335,7 @@ function showStreet(active){
 }
 const presets={outside:2430,iso:2430,plan:1180,fps:2430}
 function resetSection(spacing=0){
+ $('autoCut').value='section'
  $('follow').checked=isOrbit(scope.mode)
  $('slice').value=''
  $('depth').value=50
@@ -353,6 +356,15 @@ function cutDirection(){
  if(Math.hypot(dx,dz)>1e-7)viewNormal.set(dx,0,dz).normalize()
  return viewNormal
 }
+let hiddenFacades=0
+function dollhouseActive(){
+ return followView()&&!scope.room&&!scope.only&&$('autoCut').value==='dollhouse'
+}
+function cutChanged(){
+ if(flight||!followView())return false
+ const direction=cutDirection()
+ return dollhouseActive()?nearFacades(direction,hiddenFacades)!==hiddenFacades:plane.normal.distanceToSquared(direction)>1e-14
+}
 let lastGap=0
 let openStudy=false,detailLevel=0
 let furnished=true
@@ -364,11 +376,13 @@ function updateLayers(){
  const bearing=T.MathUtils.degToRad(Number($('bearing').value))
  const roof=$('roof').checked
  openStudy=$('lightStyle').value==='study'&&!roof
- const auto=followView()
+ const doll=dollhouseActive()
+ hiddenFacades=doll?nearFacades(cutDirection(),hiddenFacades):0
+ const auto=followView()&&!doll
  const slice=$('slice').value
  const gap=separation()
  lastGap=gap
- const full=!slice&&!auto && (roof||(height===2430&&!tilt))
+ const full=!slice&&!auto && (doll||roof||(height===2430&&!tilt))
  const room=selectedRoom()
  const x=room?(room.x0+room.x1)/2:5.095
  const z=room?-(room.d0+room.d1)/2:-4.68
@@ -417,7 +431,9 @@ function updateLayers(){
   // Gallery supports belong to the soffit in the open Sun Study drawing.
   // The worker still includes their full height as wall geometry.
   const support=openStudy&&mesh.userData.ids[0].startsWith('Gallery | post')
-  if(support||only&&!allowed.includes(layer)||!only&&detailLevel>=mesh.userData.detailLimit){
+  mesh.userData.filterShell?.(hiddenFacades)
+  const removed=hiddenFacades&mesh.userData.facadeSide
+  if(removed||support||only&&!allowed.includes(layer)||!only&&detailLevel>=mesh.userData.detailLimit){
    mesh.visible=false
    for(const mask of mesh.userData.cutMasks??[])mask.visible=false
   }
@@ -449,7 +465,7 @@ $('section').oninput=e=>{
   updateLayers()
   return
  }
- if(e.target===$('follow')){
+ if(e.target===$('follow')||e.target===$('autoCut')){
   $('slice').value=''
   if($('follow').checked){
    $('height').value=2430
@@ -590,7 +606,7 @@ function draw(tileOrigin){
   return
  }
  camera.updateMatrixWorld()
- if(openStudy!==($('lightStyle').value==='study'&&!$('roof').checked)||detailLevel!==abstractionLevel()||(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14)){
+ if(openStudy!==($('lightStyle').value==='study'&&!$('roof').checked)||detailLevel!==abstractionLevel()||cutChanged()){
   updateLayers()
   dirty=false
  }
@@ -1087,10 +1103,11 @@ function sync(){
  const covered=$('roof').checked
  $('section').hidden=scope.mode==='outside'||inside()||(covered&&scope.mode==='plan')
  $('cutRow').hidden=covered||!isOrbit(scope.mode)
- $('slice').parentElement.hidden=covered
+ $('autoRow').hidden=!followView()||!!scope.room||!!scope.only
+ $('slice').parentElement.hidden=covered||dollhouseActive()
  $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=scope.mode==='plan'
- for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
+ for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||dollhouseActive()||!!$('slice').value
  $('ao').parentElement.hidden=scope.mode==='outside'||flat||wire||tonal||thermal||study
  if($('section').hidden&&$('section').open)closeGroup()
 }
@@ -1568,7 +1585,7 @@ for(const view of bookmarks){
   view.fields.eye=view.fields.tripod??Math.round(view.position[1]*1000)
  }else if(view.mode==='fps')view.fields.verticals??=false
 }
-const fields=[...prefs,'weatherMode','weatherOffset',...designFields,...overlays,'slice','depth','explode','height','tilt','bearing','follow','roof','spin','sunlight','lamps','power']
+const fields=[...prefs,'weatherMode','weatherOffset',...designFields,...overlays,'slice','depth','explode','height','tilt','bearing','follow','autoCut','roof','spin','sunlight','lamps','power']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
@@ -1583,6 +1600,7 @@ function showViews(){
    restore([...abstractionFields,'studyRange'],initial)
    $('weatherMode').value='off'
    $('weatherOffset').value=0
+   $('autoCut').value='section'
    restore(fields,v.fields)
    // Applying a style interactively picks defaults for sunlight and stroke.
    // A complete bookmark already supplies both, including intentional zeros.
