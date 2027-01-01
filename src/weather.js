@@ -23,9 +23,9 @@ export function forecast(hourly,millis){
 }
 
 export function weatherFeed(redraw){
- let cache=read('meteo.v1',null),busy=false,error=false
+ let cache=read('meteo.v1',null),busy=false,error=false,enabled=false
  async function refresh(){
-  if(busy||document.hidden)return
+  if(!enabled||busy||document.hidden)return
   const age=Date.now()-cache?.stamp
   if(age>=0&&age<lifetime)return
   busy=true
@@ -40,10 +40,11 @@ export function weatherFeed(redraw){
   }catch{error=true}
   finally{busy=false;redraw()}
  }
- refresh()
  setInterval(refresh,60000)
  document.addEventListener('visibilitychange',refresh)
  return (mode,time)=>{
+  if(!enabled&&mode!=='off'){enabled=true;refresh()}
+  enabled=mode!=='off'
   const info=document.getElementById('weatherInfo'),line=document.getElementById('conditions')
   const sample=mode==='off'?null:forecast(cache?.hourly,time.toMillis())
   const current=cache?.current

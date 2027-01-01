@@ -1039,7 +1039,7 @@ $('randomPalette').onclick=()=>{
  persist()
 }
 const abstractionFields=['riso','card'].map(style=>style+'Abstraction')
-const artFields=[...studyFields,...abstractionFields,...thermalFields,'waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
+const artFields=[...studyFields,...abstractionFields,...thermalFields,'waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']

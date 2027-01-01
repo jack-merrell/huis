@@ -128,7 +128,7 @@ vec3 water(vec2 p,float tooth){
  return c*(1.-.09*edge*wash)+tooth*textureAmount*.16;
 }
 
-uniform float waxFill,waxLines,scribble,waxWobble,waxBrightness,waxPaper,mess;
+uniform float waxWidth,waxFill,waxLines,scribble,waxWobble,waxBrightness,waxPaper,mess;
 
 // Pick a small box of wax colours, including for neutral plaster and linen.
 vec3 waxColour(vec3 c,float mask){
@@ -158,10 +158,13 @@ vec3 waxDrawing(vec2 p,float tooth,float z){
  vec2 dir=vec2(cos(angle),sin(angle));
  vec2 q=vec2(dot(p,dir),dot(p,vec2(-dir.y,dir.x)));
  float bend=sin(q.x*.094+noise(q/21.)*3.)*loose+drift.x*1.8;
- float row=(q.y+(bend+loose*5.*(noise(q/28.)-.5))*scribble)/4.6;
- float gap=smoothstep(.24,.49,abs(fract(row)-.5));
+ // Uneven passes of a broad wax tip, varying pressure along each mark.
+ float grain=noise(q/32.);
+ float row=(q.y+(bend+loose*12.*(grain-.5)+2.*tooth)*scribble)/mix(3.,13.,waxWidth);
+ row+=scribble*.32*(noise(vec2(q.x/14.,row*.75))-.5);
+ float gap=smoothstep(.13+.21*grain,.495,abs(fract(row)-.5));
  float pressure=noise(vec2(q.x/25.,row*3.));
- float wax=.94-scribble*(.19+.57*loose)*gap+.34*(pressure-.5)+tooth*(.16+.42*waxPaper);
+ float wax=1.05-scribble*(.24+.64*loose)*gap+.59*(pressure-.5)+tooth*(.16+.42*waxPaper);
  wax*=smoothstep(.02,.38,wax);
  // Keep the unshifted grid visible on bare paper.
  vec3 sheet=(z==1.?sampleAt(vec2(0)):paper)+tooth*waxPaper*.065;
@@ -176,9 +179,10 @@ vec3 waxDrawing(vec2 p,float tooth,float z){
  vec3 result=mix(fill,sheet,smoothstep(.87,.99,tap.a));
  // Broken, heavy outlines with occasional overlapping second passes.
  float stroke=outline(pen);
- for(int i=0;i<5;i++){
-  float a=float(i)*1.25664;
-  stroke=max(stroke,.83*outline(pen+vec2(cos(a),sin(a))*(.36+.44*loose)));
+ float tip=(.22+1.65*waxWidth)*(.57+.86*noise(p/9.))*(.8+.32*loose);
+ for(int i=0;i<8;i++){
+  float a=float(i)*.785398;
+  stroke=max(stroke,.96*outline(pen+vec2(cos(a),sin(a))*tip*(i%2==0?1.:.65)));
  }
  float twice=smoothstep(.38,.74,noise(p/23.+13.))*loose;
  stroke=max(stroke,twice*outline(-pen+vec2(1.7,.8)*loose));
@@ -191,7 +195,7 @@ vec3 waxDrawing(vec2 p,float tooth,float z){
 }
 
 
-uniform float graphite,hatching,smudge,pencilWobble,pencilPaper;
+uniform float penWeight,inkDepth,warmth,graphite,hatching,smudge,pencilWobble,pencilPaper;
 uniform float cardColour,foldInk,cardSoft;
 
 // Fade fine strokes into a tone when they fall below pixel resolution.
@@ -200,7 +204,7 @@ float hatch(float t){
  float stroke=1.-smoothstep(.025,.13+.3*width,abs(fract(t)-.5));
  return mix(stroke,.16,smoothstep(.18,.75,width));
 }
-vec3 sketch(vec2 p,float tooth){
+vec3 sketch(vec2 p,float tooth,vec3 world){
  vec2 drift=vec2(noise(p/12.),noise(p/9.+17.))-.5;
  vec2 shift=(1.-abstraction)*pencilWobble*(2.4*drift+.38*tooth);
  float base=value(sampleAt(shift));
@@ -209,7 +213,7 @@ vec3 sketch(vec2 p,float tooth){
  for(int i=0;i<8;i++){
   float a=float(i)*2.4;
   vec2 dir=vec2(cos(a),sin(a));
-  float v=value(sampleAt(shift+dir*(.28+.65*pressure)));
+  float v=value(sampleAt(shift+dir*(.18+penWeight*(.65+1.1*pressure))));
   nearInk+=1.-smoothstep(.02,.32,v);
   contrast=max(contrast,abs(v-base));
   rub+=1.-value(sampleAt(shift+dir*vec2(1.35,.72)*smudge*(1.+float(i)*.55)));
@@ -218,15 +222,23 @@ vec3 sketch(vec2 p,float tooth){
  rub*=.125;
  float tone=1.-base;
  float lineWeight=1.-smoothstep(.04,.34,base);
- float contact=nearInk*(.46+pressure)+contrast*.15;
- float freq=.095+.29*hatching;
- vec2 q=p+drift*2.+tooth*.35;
- float marks=hatch(dot(q,vec2(.79,.61))*freq)*smoothstep(.06,.45,tone)
-            +hatch(dot(q,vec2(-.55,.84))*freq*.88)*smoothstep(.35,.68,tone);
- float lead=.37*tone+.52*lineWeight+contact+.62*marks*sqrt(hatching);
- lead+=smudge*(rub*.46-tone*.18);
- lead*=.86+.28*pressure+tooth*.23;
- return vec3(.975+tooth*pencilPaper*.16-clamp(lead*graphite*1.38,0.,.95));
+ float contact=nearInk*(.28+penWeight*1.4+.52*pressure)+contrast*.08;
+ // Follow wall courses and floor boards in model space. Dark returns
+ // take vertical ruling and the deepest shadows become solid ink.
+ vec3 plane=abs(cross(dFdx(world),dFdy(world)));
+ float along=plane.x>plane.z?world.z:world.x;
+ float course=plane.y>max(plane.x,plane.z)?world.z:world.y;
+ float freq=4.+13.*hatching;
+ float jitter=(drift.x*.23+tooth*.08)*pencilWobble;
+ float marks=hatch((tone>.34?along:course)*freq+jitter);
+ float shade=smoothstep(.10,.32,tone);
+ float black=smoothstep(.64-.34*inkDepth,.73-.34*inkDepth,tone)*min(1.,inkDepth*2.);
+ float rule=marks*shade*sqrt(hatching)*(.62+.48*pressure);
+ float lead=max(black,max(rule,lineWeight+contact));
+ lead+=smudge*(rub*.48+tone*.14);
+ float grain=tooth*.10+(noise(p/5.)-.5)*.026;
+ vec3 stock=vec3(.986)-warmth*vec3(.025,.055,.116)+grain*pencilPaper;
+ return mix(stock,vec3(.025,.024,.028),clamp(lead*graphite*(1.19+.14*pressure+tooth*.17),0.,1.));
 }
 
 vec3 papercraft(vec2 p,float tooth){
@@ -263,7 +275,7 @@ void main(){
  float tooth=(noise(p*3.)-.5)*(1.-smoothstep(.35,1.5,footprint))
             +(noise(p*1.3)-.5)*(1.-smoothstep(1.,3.,footprint))
             +.55*(noise(p/4.)-.5);
- vec3 result=crayon?waxDrawing(p,tooth,z):pencil?sketch(p,tooth):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth);
+ vec3 result=crayon?waxDrawing(p,tooth,z):pencil?sketch(p,tooth,world):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth);
  // A few long silhouette strokes establish the footprint before detail arrives.
  if(!card&&!riso&&abstraction>.75&&z<1.){
   float edge=max(texture2D(depths,vUv+pixel*vec2(1.5,0.)).r,
@@ -277,7 +289,7 @@ void main(){
 
 // Sample the finished flat drawing so clipping, stencils and linework stay intact.
 // Use an sRGB attachment to retain detail in dark inks.
-const drawingFields=['waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
+const drawingFields=['waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
 export function createPrintPass(renderer){
  const pigments=Array.from({length:5},()=>new T.Color())
  const uniforms={abstraction:{value:0},pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}

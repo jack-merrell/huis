@@ -132,7 +132,7 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlusion, glass and strokes overlay the fills. Set stroke and occlusion to zero for a cleaner silhouette. Tonal starts at 55% depth, 100% contrast, 35% shadow strength, 20% occlusion and a 0.4 px stroke. Artwork turns the monochrome prints on or off.
 
-**Weather** uses [Open-Meteo](https://open-meteo.com/) at 52.36° N, 4.93° E. Live weather refreshes every 30 minutes. Forecast scrub selects an hour up to 48 hours ahead, moving the Amsterdam sun and weather together. Saved views keep the mode and relative offset. Choose Off or edit a daylight input for manual lighting.
+**Weather** starts off. Enabling Live weather or Forecast scrub uses [Open-Meteo](https://open-meteo.com/) at 52.36° N, 4.93° E. Live weather refreshes every 30 minutes. Forecast scrub selects an hour up to 48 hours ahead, moving the Amsterdam sun and weather together. Saved views keep the mode and relative offset. Choose Off or edit a daylight input for manual lighting.
 
 Cloud cover softens direct shadows in daylight styles. Walk and Outside show a stylised sun when in view. Rain, snow cover, fog, window mist and storm light are visual approximations. Reduced motion disables falling motion and lightning. Slow devices can show static streaks while idle. Weather is separate from clear-sky Sun Study calculations.
 
@@ -148,9 +148,9 @@ This is an illustration, not a temperature measurement or a building energy mode
 
 **Abstraction** remains available for Risograph and Papercraft. At 0 the original drawing is unchanged. Small objects and joints disappear first. Furniture loses its outlines, then only the largest pieces remain. At the top of the range the floor finishes merge by room and the open 3D view cuts the partitions down to the plan. This leaves the layer switches unchanged.
 
-**Crayon** uses surface-anchored wax strokes and overlapping outlines. Filled areas ranges from outlines alone to full coverage. Coloured lines shifts the contours from dark ink to local wax colours. Expand Crayon texture for Scribble amount, Wobble, Brightness and Paper texture. Age ranges from 3 to 12, with looser colouring at younger ages. Saved views retain all seven Crayon settings.
+**Crayon** uses surface-anchored wax strokes and overlapping outlines. Filled areas ranges from outlines alone to full coverage. Coloured lines shifts the contours from dark ink to local wax colours. Expand Crayon texture for Scribble amount, Wobble, Brightness and Paper texture. Age ranges from 3 to 12, with looser colouring at younger ages. Crayon thickness changes both the width of the wax marks and their outlines. Saved views retain all eight Crayon settings.
 
-**Pencil** draws in graphite using material brightness and studio shadows. Adjust pencil darkness, hatch density, smudge amount, line wobble and paper texture.
+**Pencil** draws in graphite using material brightness and studio shadows. Hatching follows the planes of the model. Adjust Line weight for the contours, Black shadows for solid fills and Paper warmth for the base tone. Pencil darkness, hatch density, smudge amount, line wobble and paper texture refine the drawing.
 
 **Papercraft** gives surfaces a matte card finish. Adjust colour saturation, fold line darkness, facet amount and shadow softness. Both styles use the Flat Colour stroke width, save their settings with views and support square PNG export.
 

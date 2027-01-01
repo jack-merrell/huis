@@ -518,7 +518,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
  }
  return {animate:atmosphere.animate,prepare,update,thermal,tintSection,snapshot,restore,reset(){
   style.value='default'
-  source.value='live'
+  source.value='off'
   offset.value=0
   lastStyle='diagram'
   resumeSun=true
