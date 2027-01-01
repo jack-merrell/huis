@@ -28,16 +28,16 @@
 <path d="M0 -22L6 5 0 2 -6 5Z"/><path d="M0 21L5 6 0 4 -5 6Z" stroke="currentColor" fill="none"/></g>
 <g id="loadingDial">
 <circle id="loadArc" r="35" pathLength="100" transform="rotate(-90)" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="100" stroke-dashoffset="100"/>
-<g id="searchNeedle"><path d="M0 -29L6 5 0 2 -6 5Z"/><path d="M0 27L5 6 0 4 -5 6Z" stroke="currentColor" fill="none"/></g>
 <circle r="16" fill="var(--paper)"/>
 <text id="loadPercent" role="status" text-anchor="middle" y="3.5">0%</text>
 </g>
-<path d="M-2 -40h4l-2 4z"/></svg>
+<path id="northMark" d="M-2 -40h4l-2 4z"/></svg>
 <button id="retry" hidden>Retry ↻</button>
 <div class="readout">
  <div id="heading"><strong id="degrees"></strong> <span class="code" id="direction"></span></div>
  <div id="coords"><span id="latitude"></span> <span class="code">N</span> <span id="longitude"></span> <span class="code">E</span></div>
  <div><span class="code">AMS</span> <time id="clock"></time></div>
+<div id="conditions" hidden></div>
 </div>
 </div>
 <div id="studyScale" hidden><i></i><span id="studyLow">0 h</span><span id="studyMid"></span><span id="studyHigh">…</span></div>
@@ -243,8 +243,16 @@
 <div class="subhead">Sun Study · Amsterdam</div>
 <label>Mode<select id="studyMode"><option value="total">Sun hours</option><option value="instant">Instant</option></select></label>
 <label>Season<select id="studySeason"><option value="">Custom date</option><option value="03-20">Spring</option><option value="06-21">Summer</option><option value="09-22">Autumn</option><option value="12-21">Winter</option></select></label>
+<label>Scale<select id="studyRange"><option value="fixed">0–8 h</option><option value="auto">Auto-fit</option></select></label>
 <label>Window<select id="studyWindow"><option value="day">Whole day</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option><option value="custom">Custom</option></select></label>
 <div id="studyCustom" hidden><label>From<input type="time" id="studyFrom" value="09:00"></label><label>To<input type="time" id="studyTo" value="17:00"></label></div>
+</div>
+<div id="weatherControls">
+<div class="subhead">Weather · Amsterdam</div>
+<label>Source<select id="weatherMode"><option value="live">Live weather</option><option value="forecast">Forecast scrub</option><option value="off">Off</option></select></label>
+<div id="weatherForecast" hidden><div data-range="weatherOffset Ahead 0 48 1 0 h"></div></div>
+<small id="weatherInfo"></small>
+<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo ↗</a>
 </div>
 <div id="dayControls">
 <div class="subhead">Daylight</div>
@@ -258,7 +266,7 @@
 <div class="subhead">Floor exposure · selected window</div>
 <small id="studyStatus" role="status"></small>
 <table><thead><tr><th>Room</th><th>Max h</th><th>≥ 3 h</th></tr></thead><tbody id="studyTable"></tbody></table>
-<small>Estimated direct sun every 15 min. Clear sky, transparent glass. Cutaways keep the ceiling and walls in the calculation.</small>
+<small>Floor only. The balcony parapet can shade the deck even in direct façade sun. Estimated every 15 min. Clear sky, transparent glass. Cutaways keep the ceiling and walls in the calculation.</small>
 </div>
 <div id="interiorControls">
 <div class="subhead">Indoor lighting</div>

@@ -83,12 +83,16 @@ globalThis.postMessage=msg=>{if(msg.pixels)result=msg}
 await import('../src/sunWorker.js')
 const direction=[.6,.8,0],other=[-.6,.8,0]
 const centre=area/2+side/2
-const run=data=>self.onmessage({data:{start:0,end:30,...data}})
+const run=data=>self.onmessage({data:{start:0,end:30,auto:true,...data}})
 run({geometry:new Float32Array([0,0,-1, 2,0,-1, 2,0,1, 0,0,-1, 2,0,1, 0,0,1]),
  floor:new Uint8Array(area),directions:[[0,direction],[15,other]]})
 assert.equal(result.minutes,30)
 assert.equal(result.pixels[centre],128)
 assert.equal(result.pixels[centre-60],255)
+run({auto:false})
+assert.equal(result.pixels[centre],8)
+run({auto:false,end:15})
+assert.equal(result.pixels[centre-60],8)
 run({start:5,end:15})
 assert.equal(result.minutes,10)
 assert.equal(result.pixels[centre],0)
@@ -97,3 +101,18 @@ assert.equal(result.pixels[centre],255)
 run({instant:[]})
 assert.equal(result.pixels[centre],0)
 console.log('Sun Study occlusion, intervals, cached windows and instant sun passed')
+
+import {condition,forecast,endpoint} from '../src/weather.js'
+const query=new URL(endpoint).searchParams
+assert.equal(query.get('latitude'),'52.36')
+assert.equal(query.get('longitude'),'4.93')
+assert.equal(condition(61),'Rain')
+assert.equal(condition(86),'Snow')
+assert.equal(condition(95),'Thunderstorm')
+// Amsterdam has two 02:00 hours on the last Sunday in October.
+const first=Date.parse('2027-10-31T02:00:00+02:00')
+const hours={time:[first/1000,first/1000+3600],temperature_2m:[0,1],weather_code:[45,3]}
+assert.equal(forecast(hours,first+3599999).temperature_2m,0)
+assert.equal(forecast(hours,first+3600000).temperature_2m,1)
+assert.equal(forecast(hours,first+7200000),null)
+console.log('Rounded weather coordinates, codes and forecast clock passed')

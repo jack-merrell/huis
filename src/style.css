@@ -199,11 +199,9 @@ summary svg,.step{display:none}
 .loading #instrument .readout{transform:translateX(-12px)}
 .loading #view,.loading #openPanel{pointer-events:none}
 #retry{pointer-events:auto;font:inherit;color:inherit;background:var(--paper);border:1px solid currentColor;padding:8px 12px}
-.loadFailed #searchNeedle,.loadFailed #loadArc{display:none}
+.loadFailed #loadArc{display:none}
 #loadPercent{font-weight:600;font-variant-numeric:tabular-nums}
-@keyframes seek{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:no-preference){
- .loading #searchNeedle{animation:seek 1.65s linear infinite}
  #loadingDial,#rose>*,#instrument .readout,.scale,#openPanel{transition:opacity .34s ease,transform .34s ease}
  #view,#labels{transition:opacity .38s ease-out}
 }
@@ -237,9 +235,16 @@ summary svg,.step{display:none}
 .studying #loadingDial{opacity:1}
 .studying #rose>:not(#ticks){opacity:0}
 .studying #ticks{opacity:.42}
-@media(prefers-reduced-motion:no-preference){.studying #searchNeedle{animation:seek 1.65s linear infinite!important}}
 @media(max-width:800px),(pointer:coarse){
  #studyScale{left:10px;bottom:64px}
  @media(orientation:portrait){.open #studyScale{left:auto;right:10px;bottom:calc(var(--sheet) + var(--edge) + 8px)}}
  #studyResults th,#studyResults td{padding:6px 0}
+}
+
+.loading #northMark,.studying #northMark{opacity:0}
+#weatherControls small{display:block;line-height:1.5}
+#weatherControls a{font-size:10px;color:inherit}
+#conditions{font-variant-numeric:tabular-nums}
+@media(max-width:800px),(pointer:coarse){
+ .open:not(.fps) #instrument .readout{background:color-mix(in srgb,var(--paper) 93%,transparent);color:var(--ink);padding:1px 3px}
 }

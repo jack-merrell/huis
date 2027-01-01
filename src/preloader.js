@@ -2,7 +2,6 @@
 // Weight the remaining stages by work, never by a timer.
 const status=document.getElementById('loadPercent')
 const arc=document.getElementById('loadArc')
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 export const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
 export function progress(percent){
  const n=Math.floor(percent)
@@ -39,12 +38,6 @@ export function failed(error){
 
 export async function reveal(){
  progress(100)
- const needle=document.getElementById('searchNeedle')
- if(!reduced.matches){
-  const angle=getComputedStyle(needle).transform
-  needle.style.animation='none'
-  await needle.animate([{transform:angle},{transform:'rotate(0deg)'}],
-   {duration:380,easing:'ease-out'}).finished
- }
+ await paint()
  document.body.classList.remove('loading')
 }

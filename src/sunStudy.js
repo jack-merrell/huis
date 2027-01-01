@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {side,levels,area,step,windows} from './sunGrid.js'
+import {front,side,levels,area,step,windows} from './sunGrid.js'
 
 const $=id=>document.getElementById(id)
-export const studyFields=['studyMode','studyWindow','studyFrom','studyTo']
+export const studyFields=['studyMode','studyRange','studyWindow','studyFrom','studyTo']
 const colours=['#172c85','#087ec6','#16b783','#e3dd42','#ff9226','#cf2529']
 const ramp=colours.map(c=>new T.Color(c))
 const minutes=id=>{
@@ -17,7 +17,7 @@ function studyWindow(){
 // structural slab, wall footprints and openings outside the apartment.
 function markFloor(floor,a,b,c){
  if(Math.abs(a.y)>.004||Math.abs(b.y)>.004||Math.abs(c.y)>.004)return
- const x=p=>(p.x+1)/step-.5,z=p=>(1-p.z)/step-.5
+ const x=p=>(p.x+1)/step-.5,z=p=>(front-p.z)/step-.5
  const X=x(a),Z=z(a),u=x(b)-X,v=z(b)-Z,s=x(c)-X,t=z(c)-Z
  const det=u*t-s*v
  if(!det)return
@@ -50,7 +50,7 @@ function collect(meshes){
     p.y-=dy
     geometry[offset++]=p.x-5
     geometry[offset++]=p.y-1.25
-    geometry[offset++]=p.z+5
+    geometry[offset++]=p.z+6-front
    }
    if(mesh.userData.floorPart)markFloor(floor,...points)
   }
@@ -79,7 +79,7 @@ export function createSunStudy(redraw,progress){
     vec3 p=sitePoint+normalSun*.044;
     // Use the same floor slice as the room statistics.
     if(abs(sitePoint.y)<.004&&normalSun.y>.9)p.y=.006;
-    vec3 grid=vec3((p.x+1.)/12.,(1.-p.z)/12.,((p.y-.006)/${step}+.5)/${levels}.);
+    vec3 grid=vec3((p.x+1.)/12.,(${front}-p.z)/12.,((p.y-.006)/${step}+.5)/${levels}.);
     float t=texture(exposureMap,grid).r*5.;
     int lo=min(4,int(t));
     outgoingLight=mix(ramp[lo],ramp[lo+1],t-float(lo));
@@ -124,20 +124,20 @@ export function createSunStudy(redraw,progress){
     if(data.id!==serial){send();return}
     volume.image.data=data.pixels
     volume.needsUpdate=true
-    const hours=data.minutes/60
+    const hours=data.scale/60
     const instant=data.instant
-    $('studyHigh').textContent=instant?'Sun':hours.toFixed(2)+' h'
+    $('studyHigh').textContent=instant?'Sun':(data.auto?hours.toFixed(2)+' h':'8 h+')
     $('studyLow').textContent=instant?'Shade':'0 h'
-    $('studyMid').textContent=instant?'':(hours/2).toFixed(2)+' h'
+    $('studyMid').textContent=instant?'':(data.auto?(hours/2).toFixed(2)+' h':'4 h')
     $('studyTable').innerHTML=data.stats.map(([name,max,pct])=>
      '<tr><th>'+name+'</th><td>'+max.toFixed(2)+'</td><td>'+pct.toFixed(1)+'%</td></tr>').join('')
-    status.textContent=hours?hours.toFixed(2)+' daylight hours in window':'No daylight in window'
+    status.textContent=data.minutes?(data.minutes/60).toFixed(2)+' daylight hours in window':'No daylight in window'
     working(false)
     redraw()
    }
   }
   const {id,start,end,instant}=job
-  const message={id,start,end,instant}
+  const message={id,start,end,instant,auto:job.auto}
   const transfers=[]
   if(modelKey!==job.model){
    Object.assign(message,collect(job.meshes))
@@ -159,7 +159,9 @@ export function createSunStudy(redraw,progress){
   worker.postMessage(message,transfers)
  }
  function update(parts,time,solar,position){
-  const [start,end]=studyWindow()
+  const instant=$('studyMode').value==='instant'
+  const auto=$('studyRange').value==='auto'
+  const [start,end]=instant?[0,1440]:studyWindow()
   if(!(start<end)){
    if(lastKey==='invalid')return
    clear()
@@ -172,7 +174,6 @@ export function createSunStudy(redraw,progress){
    $('studyTable').replaceChildren()
    return
   }
-  const instant=$('studyMode').value==='instant'
   const date=time.toISODate()
   const meshes=[],keys=[]
   for(const mesh of parts){
@@ -186,7 +187,7 @@ export function createSunStudy(redraw,progress){
    }
   }
   const model=keys.join('|')
-  const key=[model,date,start,end,instant?time.toFormat('HH:mm'):'total'].join('/')
+  const key=[model,date,auto,start,end,instant?time.toFormat('HH:mm'):'total'].join('/')
   if(key===lastKey)return
   lastKey=key
   clearTimeout(timer)
@@ -200,7 +201,7 @@ export function createSunStudy(redraw,progress){
    working(true)
    status.textContent='Sampling direct sun…'
   }
-  pending={id:++serial,model,date,meshes,start,end,time,position,instant:instant?(solar.altitude>0?solar.direction.toArray():[]):null}
+  pending={id:++serial,auto,model,date,meshes,start,end,time,position,instant:instant?(solar.altitude>0?solar.direction.toArray():[]):null}
   timer=setTimeout(send,newDay?120:15)
  }
  return {material,update,clear}

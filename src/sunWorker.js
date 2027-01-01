@@ -1,6 +1,6 @@
 import {Vector3} from 'three'
 import {footprints} from './rooms.js'
-import {side,levels,area,step,interval,statistics} from './sunGrid.js'
+import {front,side,levels,area,step,interval,statistics} from './sunGrid.js'
 
 // Cast a parallel grid of rays towards the sun. In ray coordinates, triangle
 // intersections are linear across each scanline. Keep only the sunniest hit
@@ -64,7 +64,7 @@ function roomSamples(floor){
  const p=new Vector3()
  for(let i=0;i<area;i++){
   if(!floor[i])continue
-  p.set((i%side+.5)*step-1,0,1-(Math.floor(i/side)+.5)*step)
+  p.set((i%side+.5)*step-1,0,front-(Math.floor(i/side)+.5)*step)
   groups.find(g=>g.room.contains(p))?.indices.push(i)
  }
  return groups
@@ -81,7 +81,7 @@ self.onmessage=({data})=>{
  }
  const active=day.filter(slot=>interval(start,end,slot.minute))
  const minutes=active.reduce((n,s)=>n+interval(start,end,s.minute),0)
- if(range!==start+'-'+end){
+ if(!instant&&range!==start+'-'+end){
   totals.fill(0)
   for(const [i,slot] of active.entries()){
    slot.bits??=exposure(slot.dir)
@@ -90,7 +90,8 @@ self.onmessage=({data})=>{
   }
   range=start+'-'+end
  }
- const stats=rooms.map(({name,indices})=>[name,...statistics(totals,indices)])
+ const scale=data.auto?minutes:480
+ const stats=instant?[]:rooms.map(({name,indices})=>[name,...statistics(totals,indices)])
  const pixels=new Uint8Array(count)
  if(instant){
   if(instant.length){
@@ -98,7 +99,7 @@ self.onmessage=({data})=>{
    for(let i=0;i<count;i++)pixels[i]=(bits[i>>5]>>>(i&31)&1)*255
   }
  }else if(minutes){
-  for(let i=0;i<count;i++)pixels[i]=Math.round(255*totals[i]/minutes)
+  for(let i=0;i<count;i++)pixels[i]=Math.min(255,Math.round(255*totals[i]/scale))
  }
- postMessage({id,minutes,stats,pixels,instant:!!instant},[pixels.buffer])
+ postMessage({id,minutes,scale,auto:data.auto,stats,pixels,instant:!!instant},[pixels.buffer])
 }

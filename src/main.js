@@ -1,3 +1,4 @@
+import {weatherDetails} from './atmosphere.js'
 import {studyFields} from './sunStudy.js'
 import {abstractionLevel,timedStyle,minutesAt,durationLabel} from './sketchTime.js'
 import {annotationImage} from './exportAnnotations.js'
@@ -286,6 +287,7 @@ async function load(){
    for(let i=0;i<plain.count;i++)plain.setXYZ(i,r,g,b)
    mesh.userData.wcFinish={plain,grout:geo.attributes.color}
   }
+  weatherDetails(mesh,batch,model)
   parent.add(mesh)
   parts.push(mesh)
  }
@@ -339,7 +341,7 @@ function cutDirection(){
  return viewNormal
 }
 let lastGap=0
-let detailLevel=0
+let openStudy=false,detailLevel=0
 let furnished=true
 function updateLayers(){
  furnished=$('furniture').checked
@@ -348,6 +350,7 @@ function updateLayers(){
  const tilt=T.MathUtils.degToRad(Number($('tilt').value))
  const bearing=T.MathUtils.degToRad(Number($('bearing').value))
  const roof=$('roof').checked
+ openStudy=$('lightStyle').value==='study'&&!roof
  const auto=followView()
  const slice=$('slice').value
  const gap=separation()
@@ -395,7 +398,10 @@ function updateLayers(){
   }else if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
   if(mesh.userData.floorPart)mesh.visible=floors&&(layer!=='joints'||$('joints').checked)
   if(mesh.userData.item&&itemHidden(layerList.hidden,mesh.userData.item))mesh.visible=false
-  if(detailLevel>=mesh.userData.detailLimit){
+  // Gallery supports belong to the soffit in the open Sun Study drawing.
+  // The worker still includes their full height as wall geometry.
+  const support=openStudy&&mesh.userData.ids[0].startsWith('Gallery | post')
+  if(support||detailLevel>=mesh.userData.detailLimit){
    mesh.visible=false
    for(const mask of mesh.userData.cutMasks??[])mask.visible=false
   }
@@ -493,7 +499,7 @@ function applyStyle(){
    Rail:.63,Aqua:.22,Road:.19,Iron:.64,Paving:.08,Tile:.18,Zinc:.15}[id]??0
   mesh.userData.paperColor.set(paper).lerp(new T.Color(color),tone)
  }
- if(!timedStyle(get('lightStyle'))&&!$(get('lightStyle')+'Abstraction'))ink.setStyle(color,+$('stroke').value,paper)
+ if(!timedStyle(get('lightStyle'))&&!$(get('lightStyle')+'Abstraction'))ink.setStyle(color,+$('stroke').value,get('lightStyle')==='study'?'#405384':paper)
  dirty=true
 }
 $('appearance').oninput=applyStyle
@@ -560,7 +566,7 @@ let exporting=false
 function draw(tileOrigin){
  dirty=false
  camera.updateMatrixWorld()
- if(detailLevel!==abstractionLevel()||(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14)){
+ if(openStudy!==($('lightStyle').value==='study'&&!$('roof').checked)||detailLevel!==abstractionLevel()||(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14)){
   updateLayers()
   dirty=false
  }
@@ -583,7 +589,7 @@ function draw(tileOrigin){
  }
  const thermal=get('lightStyle')==='thermal'
  ink.showInk(!thermal)
- lights.update(paperColor,separation(),furnished)
+ lights.update(paperColor,separation(),furnished,camera,scope.mode)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  const slicing=!!$('slice').value
  const xray=$('lightStyle').value==='xray'
@@ -909,9 +915,13 @@ let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
  const study=style==='study'
- $('studyControls').hidden=$('studyScale').hidden=$('studyResults').hidden=!study
- $('studyCustom').hidden=get('studyWindow')!=='custom'
+ $('studyControls').hidden=$('studyScale').hidden=!study
  const cumulative=study&&get('studyMode')==='total'
+ $('studyResults').hidden=$('studyRange').parentElement.hidden=$('studyWindow').parentElement.hidden=!cumulative
+ $('studyCustom').hidden=!cumulative||get('studyWindow')!=='custom'
+ tick()
+ $('weatherControls').hidden=study
+ $('weatherForecast').hidden=get('weatherMode')!=='forecast'
  $('sunTime').parentElement.hidden=$('minutes').parentElement.hidden=$('solar').hidden=cumulative
  const thermal=style==='thermal'
  $('heatControls').hidden=$('heatHUD').hidden=!thermal
@@ -960,7 +970,7 @@ function sync(){
   stroke.value=style==='shaded'?0:stroke.defaultValue
  }
  const abstraction=abstractionLevel()
- if(flat||tonal||style!==previousStyle)ink.setStyle(pencil||card||crayon?'#000000':$('ink').value,+stroke.value*Math.max(0,1-abstraction/94),pencil?'#ffffff':$('paper').value)
+ if(flat||tonal||style!==previousStyle)ink.setStyle(pencil||card||crayon?'#000000':$('ink').value,+stroke.value*Math.max(0,1-abstraction/94),pencil?'#ffffff':study?'#405384':$('paper').value)
  previousStyle=style
  $('labels').style.setProperty('--type',$('labelSize').value+'px')
  $('gridDetails').hidden=!+$('grid').value
@@ -1299,7 +1309,10 @@ $('resetLighting').onclick=()=>{$('sketchTime').value=$('sketchTime').defaultVal
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})
-function tick(){$('clock').textContent=clock.format(new Date())}
+function tick(){
+ const forecast=get('weatherMode')==='forecast'&&get('lightStyle')!=='study'
+ $('clock').textContent=forecast?$('sunTime').value+'  +'+get('weatherOffset')+' h':clock.format(new Date())
+}
 tick();setInterval(tick,1000)
 function instruments(){
  const v=camera.getWorldDirection(vec())
@@ -1407,7 +1420,7 @@ for(const view of bookmarks){
   view.fields.eye=view.fields.tripod??Math.round(view.position[1]*1000)
  }else if(view.mode==='fps')view.fields.verticals??=false
 }
-const fields=[...prefs,...designFields,...overlays,'slice','depth','explode','height','tilt','bearing','follow','roof','spin','sunlight','lamps','power']
+const fields=[...prefs,'weatherMode','weatherOffset',...designFields,...overlays,'slice','depth','explode','height','tilt','bearing','follow','roof','spin','sunlight','lamps','power']
 function showViews(){
  $('list').replaceChildren()
  bookmarks.forEach((v,i)=>{
@@ -1418,7 +1431,9 @@ function showViews(){
    resetDesign()
    layerList.restore(v.hiddenItems)
    restore(overlays,initial)
-   restore(abstractionFields,initial)
+   restore([...abstractionFields,'studyRange'],initial)
+   $('weatherMode').value='off'
+   $('weatherOffset').value=0
    restore(fields,v.fields)
    // Applying a style interactively picks defaults for sunlight and stroke.
    // A complete bookmark already supplies both, including intentional zeros.
@@ -1534,5 +1549,11 @@ renderer.setAnimationLoop(now=>{
   controls.update(dt)
   controls.autoRotate=false
  }
+ const movingWeather=lights.animate(now)
  if(dirty)draw()
+ else if(movingWeather){
+  // Falling drops neither cast shadows nor move the building.
+  renderer.shadowMap.autoUpdate=false
+  try{draw()}finally{renderer.shadowMap.autoUpdate=true}
+ }
 })

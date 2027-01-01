@@ -1,3 +1,5 @@
+import {createAtmosphere} from './atmosphere.js'
+import {weatherFeed} from './weather.js'
 import {createSunStudy} from './sunStudy.js'
 import {abstractionLevel} from './sketchTime.js'
 import {createThermal} from './thermal.js'
@@ -103,6 +105,7 @@ function flatweave(geometry, tint){
 
 export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress){
  const thermal=createThermal(renderer,redraw)
+ const atmosphere=createAtmosphere(scene,bearing)
  const study=createSunStudy(redraw,progress)
  let studyParts,studying=false
  const sky=new T.HemisphereLight(0xfff9ef,0xbdb8b2,0)
@@ -158,7 +161,9 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
     pane.color.set(0xcadce0)
     pane.opacity=.32
     mesh.userData.paperColor=flat.color
-    glass.push({mesh,flat,pane,wash:pane.clone()})
+    const wash=pane.clone()
+    for(const material of [flat,pane,wash])atmosphere.mist(mesh,material)
+    glass.push({mesh,flat,pane,wash})
     continue
    }
    mesh.geometry.computeVertexNormals()
@@ -282,6 +287,15 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   previous=null
   redraw()
  }
+ let weather
+ const source=$('weatherMode'),offset=$('weatherOffset')
+ const weatherMode=()=>$('lightStyle').value==='study'?'off':source.value
+ const feed=weatherFeed(refreshWeather)
+ function refreshWeather(){
+  weather=feed(weatherMode(),time)
+  previous=null
+  redraw()
+ }
  function show(t){
   time=t
   solar=solarPosition(t,bearing)
@@ -294,15 +308,28 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   $('minutes').style.setProperty('--fill',100*$('minutes').value/1439+'%')
   $('now').setAttribute('aria-pressed',String(live))
   $('solar').textContent=solar.altitude>0?'AZ '+Math.round(solar.heading)+'°  ALT '+Math.round(solar.altitude)+'°':'Below horizon'
-  previous=null
-  redraw()
+  refreshWeather()
  }
- function now(){live=true;show(DateTime.now().setZone(zone))}
- $('now').onclick=now
+ function now(){
+  live=true
+  const t=DateTime.now().setZone(zone)
+  clockMinute=t.startOf('minute').toMillis()
+  show(weatherMode()==='forecast'?t.startOf('hour').plus({hours:+offset.value}):t)
+ }
+ source.oninput=offset.oninput=()=>{
+  if(weatherMode()==='off'){live=false;show(time)}
+  else now()
+ }
+ $('now').onclick=()=>{
+  if(weatherMode()==='forecast'){
+   source.value='live'
+   source.dispatchEvent(new Event('input',{bubbles:true}))
+  }else now()
+ }
  $('studySeason').oninput=()=>{
   const preset=$('studySeason').value
   if(!preset){$('sunDate').focus();return}
-  $('sunDate').value=time.year+'-'+preset
+  $('sunDate').value=DateTime.now().setZone(zone).year+'-'+preset
   $('sunDate').dispatchEvent(new Event('input',{bubbles:true}))
  }
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
@@ -317,6 +344,8 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   style.value=sunSwitch.checked||lampSwitch.checked?lastStyle:'default'
  }
  style.oninput=()=>{
+  if(weatherMode()!=='off')now()
+  else refreshWeather()
   if(style.value==='thermal'){
    sunSwitch.checked=resumeSun??sunSwitch.checked
    resumeSun=null
@@ -345,6 +374,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
    const t=DateTime.fromISO($('sunDate').value+'T'+hhmm,{zone})
    if(!t.isValid||t.year<1900||t.year>2200)return
    live=false
+   if(style.value!=='study')source.value='off'
    if(!unlit()&&style.value!=='thermal')$('sunlight').checked=true
    syncStyle()
    show(t)
@@ -360,10 +390,13 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
  lampSwitch.onchange=()=>{if(lampSwitch.checked)showFixtures()}
  $('lampList').oninput=()=>{previous=null;redraw()}
  $('lighting').addEventListener('change',()=>{if(!$('lighting').checked&&lampSwitch.checked){lampSwitch.checked=false;syncStyle()}})
+ let clockMinute
  now()
- setInterval(()=>{if(live&&Date.now()-time.startOf('minute').toMillis()>=60000)now()},10000)
+ setInterval(()=>{if(live&&Date.now()-clockMinute>=60000)now()},10000)
  const renderSky=createSkyTexture()
- function update(paperColor,gap,furnished){
+ function update(paperColor,gap,furnished,camera,mode){
+  atmosphere.update(weather,solar,camera,mode,style.value,studyParts)
+  const cloud=(weather?.cloud_cover??0)/100
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
@@ -398,11 +431,16 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   const power=+$('power').value/100
   for(const b of bulbs)b.lamp.position.y=b.y+gap
   const equipment=$('equipment').checked
-  const key=[...hiddenItems,studio,daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
+  const key=[...hiddenItems,atmosphere.flash,studio,daylight,lamps,power,furnished,equipment,style.value,$('wallTint').checked].join()
   if(key===previous)return
   previous=key
   const active=!tonal&&!solid&&(daylight||lamps)
   const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
+  if(backdrop&&cloud){
+   const grey=new T.Color(backdrop.stops[1]).multiplyScalar(.72)
+   backdrop.stops=backdrop.stops.map(c=>'#'+new T.Color(c).lerp(grey,cloud*.76).getHexString())
+   backdrop.glow*=1-cloud
+  }
   scene.background=style.value==='pencil'?white:backdrop?renderSky(backdrop):paperColor
   $('instrument').style.setProperty('--compass',backdrop?.compass??'')
   $('stage').querySelector('.scale').style.setProperty('--scale-ink',backdrop?.scale??'')
@@ -412,6 +450,12 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   sky.intensity=active ? .29+high*1.55 : 0
   sun.intensity=4*T.MathUtils.smoothstep(elevation,0,14)
   sun.color.set(0xff9c54).lerp(new T.Color(0xfff6e5),high)
+  if(daylight&&!studio){
+   sun.intensity*=1-.96*cloud
+   sun.shadow.radius=1+cloud*6
+   sky.intensity*=1-.23*cloud
+   if(atmosphere.flash)sky.intensity+=1.6
+  }else sun.shadow.radius=1
   renderer.shadowMap.enabled=sun.visible=sun.intensity>0
   for(const b of bulbs)b.lamp.intensity=!itemHidden(hiddenItems,b.item)&&lamps&&b.control.checked&&(furnished||!b.portable)&&(equipment||!b.equipment)?b.power*power:0
   for(const cover of covers)cover.visible=!solid&&!tonal
@@ -450,6 +494,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
  // A cut exposes solid wall. Match the Lambert ambient term on nearby
  // plaster without projecting direct sunlight onto the artificial face.
  function tintSection(color,paper,normal){
+  if(style.value==='study'){color.set(0x334973);return}
   color.copy(paper)
   if(!sky.intensity||uniforms.diagramMode.value)return
   // The exposed face points opposite the clipping plane normal.
@@ -468,10 +513,13 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   lastStyle=saved.lastStyle
   resumeSun=saved.resumeSun
   for(const [id,input] of switches)input.checked=saved.switches[id]??true
-  show(DateTime.fromMillis(saved.instant,{zone}))
+  if(weatherMode()==='off')show(DateTime.fromMillis(saved.instant,{zone}))
+  else now()
  }
- return {prepare,update,thermal,tintSection,snapshot,restore,reset(){
+ return {animate:atmosphere.animate,prepare,update,thermal,tintSection,snapshot,restore,reset(){
   style.value='default'
+  source.value='live'
+  offset.value=0
   lastStyle='diagram'
   resumeSun=true
   $('sunlight').checked=false

@@ -1,4 +1,6 @@
 // Volume axes: east on plan (+X), depth (-Z), height (+Y).
+// Include both the front gallery (+1.70) and the loggia (-10.18).
+export const front=1.76
 export const side=192,levels=42,step=12/side,area=side*side
 export const windows={day:[0,1440],morning:[0,720],afternoon:[720,1080],evening:[1080,1440]}
 export function interval(start,end,minute){
