@@ -313,6 +313,13 @@ for(const id of pictures){
 
 // Mirror overlays follow the front faces, including the curved WC outline.
 const {paneGeometry}=await import('../src/mirrors.js')
+const wallMirror=paneGeometry(model,'VÄRSNÄS | glass',-1,2)
+assert.equal(wallMirror.attributes.position.count,6)
+assert.equal(wallMirror.boundingBox.min.z,wallMirror.boundingBox.max.z)
+assert(Math.abs(wallMirror.boundingBox.min.z+4.444)<.00001)
+assert(Math.abs(wallMirror.boundingBox.getCenter(new T.Vector3()).x-4.0245)<.00001)
+assert.equal(model.catalog['Morrison | case'].layer,'furniture')
+assert.equal(model.catalog['VÄRSNÄS | frame'].layer,'furniture')
 for(const [id,side,x,width,height] of [
  ['HOVET | mirror',-1,10.1355,.756,1.936],
  ['Vanity | mirror',1,2.888,.678,.902],

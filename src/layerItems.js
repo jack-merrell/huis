@@ -1,6 +1,8 @@
 // Use assembly names across material batches, so a single switch hides all
 // the surfaces, seams and hardware belonging to an object.
 const names={
+ 'Balcony bedroom | VÄRSNÄS':'IKEA VÄRSNÄS mirror',
+ 'Lounge | Morrison clock':'HAY Morrison clock',
  'Balcony bedroom | PAX':'PAX wardrobe',
  'Balcony bedroom | IKEA PS 2026':'IKEA PS bedside table',
  'Balcony bedroom | PS pine shelving':'PS pine shelves',

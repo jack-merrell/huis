@@ -1,18 +1,21 @@
 import {windowBanks,faceWindow} from './windows.js'
 import * as T from 'three'
 
-// The reflective surfaces are vertical, parallel to the YZ plane. Preserve the exact
+// Keep the exact
 // exported front triangles, including the asymmetric outline of the WC glass.
-export function paneGeometry(model,id,side){
+export function paneGeometry(model,id,side,axis=0){
  const [key,start,count]=model.catalog[id].ranges[0]
  const {indices,positions}=model[key]
  const pane=indices.slice(start,start+count)
- const front=side*Math.max(...pane.map(i=>side*positions[3*i]))
+ const front=side*Math.max(...pane.map(i=>side*positions[3*i+axis]))
  const points=[]
  for(let i=0;i<pane.length;i+=3){
   const tri=pane.slice(i,i+3)
-  if(tri.every(j=>positions[3*j]===front)){
-   for(const j of tri)points.push(front+side*.0005,positions[3*j+1],positions[3*j+2])
+  if(tri.every(j=>positions[3*j+axis]===front)){
+   for(const j of tri){
+    points.push(positions[3*j],positions[3*j+1],positions[3*j+2])
+    points[points.length-3+axis]+=side*.0005
+   }
   }
  }
  const geometry=new T.BufferGeometry()
@@ -27,8 +30,8 @@ export function setupMirrors(scene,model,parts,cut){
  // Bound memory and extra scene renders on mobile.
  const targets=[0,1].map(()=>new T.WebGLRenderTarget(128,128))
  const walls=parts.filter(p=>p.userData.ids.includes('Walls | unified shell'))
- for(const [id,side] of [['HOVET | mirror',-1],['Vanity | mirror',1],['PS mirror',1],['K12  Stainless splashback',-1]]){
-  const geometry=paneGeometry(model,id,side)
+ for(const [id,side,axis=0] of [['VÄRSNÄS | glass',-1,2],['HOVET | mirror',-1],['Vanity | mirror',1],['PS mirror',1],['K12  Stainless splashback',-1]]){
+  const geometry=paneGeometry(model,id,side,axis)
   const center=geometry.boundingBox.getCenter(new T.Vector3())
   const brushed=id==='K12  Stainless splashback'
   const material=new T.ShaderMaterial({
@@ -61,7 +64,7 @@ export function setupMirrors(scene,model,parts,cut){
   mesh.name=id+' reflection'
   mesh.visible=false
   scene.add(mesh)
-  const normal=new T.Vector3(side,0,0)
+  const normal=new T.Vector3().setComponent(axis,side)
   const target=new T.WebGLRenderTarget(128,128,{samples:2,stencilBuffer:true})
   if(brushed){
    material.transparent=true
