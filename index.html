@@ -29,7 +29,6 @@
 <main id="stage">
 <canvas id="view" tabindex="0" aria-label="Apartment model"></canvas><div id="labels"></div>
 <svg id="drawingMarks" hidden aria-label="Measured design drawings"></svg>
-<button id="leaveDesign" hidden title="Return to apartment"></button>
 <div id="instrument">
 <svg viewBox="-40 -40 80 80" width="76" height="76">
 <g id="rose"><g id="ticks"></g><text y="-28" text-anchor="middle">N</text>
@@ -59,7 +58,7 @@
 </main>
 <button id="openPanel" aria-controls="controls" aria-expanded="false">Controls ＋</button>
 <aside id="controls" aria-label="Viewer controls">
-<header><span>Controls</span><button id="hidePanel" title="Collapse controls" aria-label="Collapse controls">−</button></header>
+<header><span>Controls</span><button id="leaveDesign" hidden title="Return to apartment"></button><button id="hidePanel" title="Collapse controls" aria-label="Collapse controls">−</button></header>
 <div id="groups">
 <details open id="camera"><summary>View<button class="localReset" type="button" id="fit" title="Reset view" aria-label="Reset view">↺</button></summary>
 <div class="groupBody">
@@ -190,11 +189,16 @@
 </div>
 <div id="crayonControls" hidden>
 <div class="subhead">Crayon</div>
+<div data-range="waxFill Filled_areas 0 100 1 34 %"></div>
+<div data-range="waxLines Coloured_lines 0 100 1 86 %"></div>
+<div class="layerHead"><button class="branch" aria-controls="waxTexture" aria-expanded="false">Crayon texture</button></div>
+<div id="waxTexture" hidden>
 <div data-range="scribble Scribble_amount 0 100 1 72 %"></div>
 <div data-range="waxWobble Wobble 0 100 1 55 %"></div>
-<div data-range="waxBrightness Colour_brightness 0 100 1 78 %"></div>
+<div data-range="waxBrightness Brightness 0 100 1 78 %"></div>
 <div data-range="waxPaper Paper_texture 0 100 1 65 %"></div>
 <div data-range="waxAge Age 3 12 1 6 yr"></div>
+</div>
 </div>
 <div id="cardControls" hidden>
 <div class="subhead">Papercraft</div>
@@ -222,19 +226,23 @@
 <label>Palette<select id="washPalette"><option value="auto">Mixed pigments</option><option value="coast">North Sea</option><option value="orchard">Orchard</option><option value="clay">Terracotta</option><option value="dusk">Dusk</option><option value="garden">Wildflower</option><option value="lagoon">Lagoon</option></select></label>
 <input type="hidden" id="paletteSeed" value="0.56">
 <button type="button" id="randomPalette">Randomise colours</button>
-<div class="subhead">Imperfections</div>
+<div class="layerHead"><button class="branch" aria-controls="imperfections" aria-expanded="false">Imperfections</button></div>
+<div id="imperfections" hidden>
 <div data-range="mottle Uneven_wash 0 100 1 0 %"></div>
 <div data-range="speckle Speckles 0 100 1 0 %"></div>
 <div data-range="wobble Edge_wobble 0 100 1 0 %"></div>
 </div>
+</div>
 <section id="appearance">
-<div class="subhead">Linework<button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></div>
+<div class="layerHead"><button class="branch" aria-controls="lineOptions" aria-expanded="false">Linework</button><button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></div>
+<div id="lineOptions" hidden>
 <label>Paper colour<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>
 <label>Tint interior walls<input type="checkbox" id="wallTint" autocomplete="off"></label>
 <label>Line colour<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#252943"></span></label>
 <div data-range="toneStroke Stroke 0 2 0.05 0.40 px"></div>
 <div data-range="flatStroke Stroke 0 2 0.05 0.70 px"></div>
 <div data-range="stroke Stroke 0 2 0.05 0.50 px"></div>
+</div>
 </section>
 <div id="toneControls" hidden>
 <div class="subhead">Tonal</div>
@@ -264,11 +272,13 @@
 <div id="studyCustom" hidden><label>From<input type="time" id="studyFrom" value="09:00"></label><label>To<input type="time" id="studyTo" value="17:00"></label></div>
 </div>
 <div id="weatherControls">
-<div class="subhead">Weather · Amsterdam</div>
+<div class="layerHead"><button class="branch" aria-controls="weatherOptions" aria-expanded="false">Weather · Amsterdam</button></div>
+<div id="weatherOptions" hidden>
 <label>Source<select id="weatherMode"><option value="live">Live weather</option><option value="forecast">Forecast scrub</option><option value="off">Off</option></select></label>
 <div id="weatherForecast" hidden><div data-range="weatherOffset Ahead 0 48 1 0 h"></div></div>
 <small id="weatherInfo"></small>
 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo ↗</a>
+</div>
 </div>
 <div id="dayControls">
 <div class="subhead">Daylight</div>
@@ -285,12 +295,14 @@
 <small>Floor only. The balcony parapet can shade the deck even in direct façade sun. Estimated every 15 min. Clear sky, transparent glass. Cutaways keep the ceiling and walls in the calculation.</small>
 </div>
 <div id="interiorControls">
-<div class="subhead">Indoor lighting</div>
+<div class="layerHead"><button class="branch" aria-controls="lampOptions" aria-expanded="false">Indoor lighting</button></div>
+<div id="lampOptions" hidden>
 <label>Show light fixtures<input type="checkbox" id="showFixtures" checked autocomplete="off"></label>
 <label id="toneLampRow" hidden>Turn on lamps<input type="checkbox" id="toneLamps" autocomplete="off"></label>
 <label>Turn on lamps<input type="checkbox" id="lamps" checked autocomplete="off"></label>
 <div data-range="power Brightness 0 200 5 100 %"></div>
 <div id="lampList" hidden></div>
+</div>
 </div>
 </div>
 </details>

@@ -38,7 +38,7 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:'+';float:right}
 details[open] summary:after{content:'−'}
 label,.row,#anglesRead{min-height:27px;justify-content:space-between}
-.row label{width:71px}
+.row label{width:109px;flex:none;overflow-wrap:anywhere;line-height:1.2}
 input[type=checkbox]{appearance:none;width:14px;height:14px;border:1px solid #979797;margin:0}
 input:checked{background:var(--fg);box-shadow:inset 0 0 0 2px var(--bg)}
 input[type=range]{appearance:none;padding:0;flex:1;height:24px;margin:0;background:linear-gradient(to right,var(--fg) var(--fill),#c4c4c4 var(--fill)) center/100% 3px no-repeat}
@@ -136,7 +136,7 @@ summary svg,.step{display:none}
  #anglesRead{min-height:36px}
  .row:is([data-range],[data-time]),.timeTrack{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0 8px;padding-block:4px 8px}
  .row:is([data-range],[data-time]){grid-template-rows:44px 48px;border-bottom:1px solid var(--rule)}
- .row:is([data-range],[data-time]) label{grid-area:1/1/2/4;width:auto;min-height:44px;justify-self:start}
+ .row:is([data-range],[data-time]) label{grid-area:1/1/2/4;width:auto;max-width:calc(100% - 104px);min-height:44px;justify-self:start}
  .row:is([data-range],[data-time]) span{grid-area:1/1/2/4;justify-self:end;width:98px;padding-right:8px;font-size:12px}
  input[type=number]{width:72px;height:44px;padding-right:5px}
  .step{display:block;font-size:20px}
@@ -257,15 +257,15 @@ summary svg,.step{display:none}
 
 .designModes{gap:2px;margin-bottom:4px}
 .designModes button{letter-spacing:.03em}
-#leaveDesign{position:absolute;top:92px;left:18px;white-space:pre;background:var(--paper);color:var(--ink);border:1px solid currentColor;text-transform:uppercase;letter-spacing:.06em;font-size:10px;padding:0 9px}
 .clean #leaveDesign,.drawingSheet :is(#labels,#instrument,.scale,#studyScale,#heatHUD,#stick,#prompt,#squareRender){display:none}
-.drawingSheet #leaveDesign{top:14px}
 .drawingSheet #view{cursor:default}
 #drawingMarks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--ink);fill:currentColor;font-size:10px;letter-spacing:.04em}
 #drawingMarks>text{font-size:10px}
 #drawingMarks>path{stroke:currentColor;stroke-width:.55;opacity:.45}
 @media(max-width:800px),(pointer:coarse){
- #leaveDesign{left:10px;top:70px;height:34px}
- .drawingSheet #leaveDesign{top:10px}
  #drawingMarks>text{font-size:9px}
 }
+header:has(#leaveDesign:not([hidden]))>span{display:none}
+header #leaveDesign{width:auto;flex:1;text-align:left;font-size:11px;letter-spacing:.02em;text-transform:uppercase;padding:0;height:100%}
+#illumination .layerHead{margin-top:4px;border-top:1px solid var(--rule)}
+#illumination .branch{text-align:left;background:transparent;padding-left:0}

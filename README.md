@@ -148,7 +148,7 @@ This is an illustration, not a temperature measurement or a building energy mode
 
 **Abstraction** remains available for Risograph and Papercraft. At 0 the original drawing is unchanged. Small objects and joints disappear first. Furniture loses its outlines, then only the largest pieces remain. At the top of the range the floor finishes merge by room and the open 3D view cuts the partitions down to the plan. This leaves the layer switches unchanged.
 
-**Crayon** uses surface-anchored wax strokes and overlapping outlines. Adjust Scribble amount, Wobble, Colour brightness and Paper texture. Age ranges from 3 to 12, with looser colouring at younger ages. Saved views retain all five settings.
+**Crayon** uses surface-anchored wax strokes and overlapping outlines. Filled areas ranges from outlines alone to full coverage. Coloured lines shifts the contours from dark ink to local wax colours. Expand Crayon texture for Scribble amount, Wobble, Brightness and Paper texture. Age ranges from 3 to 12, with looser colouring at younger ages. Saved views retain all seven Crayon settings.
 
 **Pencil** draws in graphite using material brightness and studio shadows. Adjust pencil darkness, hatch density, smudge amount, line wobble and paper texture.
 
@@ -179,7 +179,7 @@ Open `blender/apartment.blend` and choose **06 Photorealistic | Cycles** from th
 
 ## Designs
 
-**Layers → Designs** lists the five designs first. Designs only hides the apartment around the enabled designs. Select a design name for three toggles. Focus frames it in place, Isolate shows it with its enabled accessories, and Plan lays out front and side elevations, a top view and an axonometric drawing. The sheet shows closed joinery without accessories. Press the active button again, × or Escape to return to the flat.
+**Layers → Designs** lists the five designs first. Designs only hides the apartment around the enabled designs. Select a design name for three toggles. Focus frames it in place, Isolate shows it with its enabled accessories, and Plan lays out front and side elevations, a top view and an axonometric drawing. The sheet shows closed joinery without accessories. To return to the apartment, use ← Flat in the Controls header, press the active button again or press Escape.
 
 **00 · Breakfast bar** includes the plywood top, edge and supporting wall. The wine rack and bottles have a separate accessory switch. Stools remain under Furniture.
 

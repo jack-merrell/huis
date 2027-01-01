@@ -128,7 +128,7 @@ vec3 water(vec2 p,float tooth){
  return c*(1.-.09*edge*wash)+tooth*textureAmount*.16;
 }
 
-uniform float scribble,waxWobble,waxBrightness,waxPaper,mess;
+uniform float waxFill,waxLines,scribble,waxWobble,waxBrightness,waxPaper,mess;
 
 // Pick a small box of wax colours, including for neutral plaster and linen.
 vec3 waxColour(vec3 c,float mask){
@@ -164,8 +164,15 @@ vec3 waxDrawing(vec2 p,float tooth,float z){
  float wax=.94-scribble*(.19+.57*loose)*gap+.34*(pressure-.5)+tooth*(.16+.42*waxPaper);
  wax*=smoothstep(.02,.38,wax);
  // Keep the unshifted grid visible on bare paper.
- vec3 sheet=(z==1.?sampleAt(vec2(0)):paper)+tooth*waxPaper*.13;
- vec3 fill=mix(sheet,waxColour(colour,tap.a),clamp(wax,0.,1.));
+ vec3 sheet=(z==1.?sampleAt(vec2(0)):paper)+tooth*waxPaper*.065;
+ // Rank whole materials, keeping broad architectural surfaces open
+ // longer than the smaller, colourful accents. The mask travels with geometry.
+ vec3 pigment=waxColour(colour,tap.a);
+ float chroma=max(max(colour.r,colour.g),colour.b)-min(min(colour.r,colour.g),colour.b);
+ float rank=tap.a<.68?.6+tap.a*.47:tap.a<.76?.12+.4*value(colour):.27+.5*value(colour);
+ rank=clamp(rank-.48*chroma,.04,.96);
+ float painted=smoothstep(rank-.04,rank+.04,waxFill);
+ vec3 fill=mix(sheet,pigment,painted*clamp(wax,0.,1.));
  vec3 result=mix(fill,sheet,smoothstep(.87,.99,tap.a));
  // Broken, heavy outlines with occasional overlapping second passes.
  float stroke=outline(pen);
@@ -175,7 +182,12 @@ vec3 waxDrawing(vec2 p,float tooth,float z){
  }
  float twice=smoothstep(.38,.74,noise(p/23.+13.))*loose;
  stroke=max(stroke,twice*outline(-pen+vec2(1.7,.8)*loose));
- return mix(result,vec3(.11,.085,.23),clamp(stroke*(.84+.3*(pressure-.5)+tooth*.29),0.,1.));
+ // Borrow a nearby surface colour for the contour, skipping black line pixels.
+ vec4 edge=texture2D(source,vUv+(pen+vec2(1.6,.8))*pixel);
+ if(edge.a>.87)edge=texture2D(source,vUv+(pen-vec2(1.6,.8))*pixel);
+ vec3 chalk=edge.a>.87?vec3(.44,.17,.09):waxColour(sRGBTransferOETF(edge).rgb,edge.a)*.68;
+ vec3 contour=mix(vec3(.11,.085,.23),chalk,waxLines);
+ return mix(result,contour,clamp(stroke*(.9+.38*(pressure-.5)+tooth*.44),0.,1.));
 }
 
 
@@ -265,7 +277,7 @@ void main(){
 
 // Sample the finished flat drawing so clipping, stencils and linework stay intact.
 // Use an sRGB attachment to retain detail in dark inks.
-const drawingFields=['scribble','waxWobble','waxBrightness','waxPaper','graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
+const drawingFields=['waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
 export function createPrintPass(renderer){
  const pigments=Array.from({length:5},()=>new T.Color())
  const uniforms={abstraction:{value:0},pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}

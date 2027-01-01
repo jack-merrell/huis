@@ -8,6 +8,13 @@ const icons={camera:Camera,section:Slice,illumination:Sun,settings:Layers,
 // Keep native details on desktop. On phones, the same summaries form an
 // index, and the open summary doubles as the way back to the index.
 export function setupGroups(narrow){
+ for(const button of $('illumination').querySelectorAll('.branch')){
+  const body=$(button.getAttribute('aria-controls'))
+  button.onclick=()=>{
+   body.hidden=!body.hidden
+   button.setAttribute('aria-expanded',String(!body.hidden))
+  }
+ }
  const groups=$('groups')
  const panels=[...groups.children]
  let indexScroll=0
