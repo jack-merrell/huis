@@ -1,13 +1,17 @@
+import {roomMap} from './abstraction.js'
 import * as T from 'three'
 
 // Keep the geometry, clipping planes and shadow coordinates from the lit pass.
 // No light response, normal maps, or surface grain enter the colour calculation.
 export function createFlatColour(){
  const palette={
+  simplify:{value:0},rooms:{value:null},
   card:{value:false},facets:{value:0},pencil:{value:false},water:{value:false},sheet:{value:new T.Color()},lineInk:{value:new T.Color()},
   saturation:{value:.75},paperMix:{value:.15},contrast:{value:.9},artwork:{value:true}
  }
  function update(paper,ink,settings){
+  palette.simplify.value=settings.simplify??0
+  if(palette.simplify.value)palette.rooms.value??=roomMap()
   palette.card.value=!!settings.card
   palette.facets.value=settings.facets??0
   palette.pencil.value=!!settings.pencil
@@ -30,7 +34,8 @@ export function createFlatColour(){
     uniform vec3 sheet,lineInk;
     uniform float saturation,paperMix,contrast;
     uniform bool artwork,water,pencil,card;
-    uniform float facets;
+    uniform float facets,simplify;
+    uniform sampler2D rooms;
    `)
    .replace('#include <map_fragment>',`
     #ifdef PRINT
@@ -66,6 +71,18 @@ export function createFlatColour(){
      float plane=floor(light*bands+.5)/bands;
      rgb=mix(rgb,vec3(.99,.975,.94),.24)*(.96+(.12+.32*facets)*(plane-.72));
     }else rgb=mix(rgb,sqrt(lineInk),.13*shadow);
+    if(simplify>0.){
+     // Consolidate finishes before applying the selected drawing medium.
+     float steps=ceil(3.+18.*pow(1.-simplify,3.));
+     rgb=mix(rgb,floor(rgb*steps+.5)/steps,simplify);
+     #ifdef FLOOR_FIELD
+      vec3 world=cameraPosition-(vViewPosition*mat3(viewMatrix));
+      float zone=texture2D(rooms,(world.xz*vec2(1.,-1.)+1.)/12.).r;
+      vec3 stock=zone<.1?vec3(.69,.73,.68):zone<.3?vec3(.93,.73,.57):
+                 zone<.5?vec3(.88,.81,.65):zone<.7?vec3(.52,.67,.76):vec3(.75,.53,.42);
+      rgb=mix(rgb,stock,smoothstep(.15,.83,simplify));
+     #endif
+    }
     vec3 outgoingLight=rgb*rgb;
     #include <opaque_fragment>
     // Print-buffer alpha distinguishes painted geometry from bare paper (1).
@@ -95,6 +112,7 @@ export function createFlatColour(){
   if(mesh.userData.facade)mat.defines={WALL_WASH:1}
   if(mesh.userData.layer==='furniture')mat.defines={FURNITURE_WASH:1}
   if(print)mat.defines={PRINT:1}
+  if(mesh.userData.floorPart)mat.defines={...mat.defines,FLOOR_FIELD:1}
   if(mesh.geometry.hasAttribute('ply'))mat.defines={...mat.defines,FLAT_PLY:1}
   if(wool)mat.color.fromArray(wool)
   mat.onBeforeCompile=compile

@@ -136,7 +136,7 @@ Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlu
 
 This is an illustration, not a temperature measurement or a building energy model. Room offsets, conduction, panel output, air plumes and lamp heating are estimates. Switching heating off shows a compressed cooldown over four seconds. The small bedroom radiator follows the window width with an estimated 700 mm height and a single 22 mm deep ribbed panel to clear the storage door.
 
-**Abstraction** is saved separately for Watercolour, Pencil, Crayon, Risograph and Papercraft. At 0 the original drawing is unchanged. Raise it to loosen outlines and merge colours. At 100 only room shapes and the architectural shell remain. This leaves the layer switches unchanged.
+**Abstraction** is saved separately for Watercolour, Pencil, Crayon, Risograph and Papercraft. At 0 the original drawing is unchanged. Small objects and joints disappear first. Furniture loses its outlines, then only the largest pieces remain. At the top of the range the floor finishes merge by room and the open 3D view cuts the partitions down to the plan. This leaves the layer switches unchanged.
 
 **Crayon** uses surface-anchored wax strokes and overlapping outlines. Adjust Scribble amount, Wobble, Colour brightness and Paper texture. Age ranges from 3 to 12, with looser colouring at younger ages. Saved views retain all five settings.
 

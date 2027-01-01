@@ -1,6 +1,7 @@
 import {annotationImage} from './exportAnnotations.js'
 import {squareRender} from './squareRender.js'
 import {thermalFields} from './thermal.js'
+import {classify} from './abstraction.js'
 import {createPrintPass} from './printPass.js'
 import {designs,nextView,includesDesign} from './viewState.js'
 import {itemHidden} from './layerItems.js'
@@ -79,7 +80,7 @@ function spread(mesh,gap){
  mesh.position.y=mesh.userData.baseY+level*gap
 }
 const parts=[]
-const printPass=createPrintPass(renderer,parts)
+const printPass=createPrintPass(renderer)
 let floorJoints
 const ink=createLinework(plane)
 scene.add(ink.border)
@@ -251,9 +252,11 @@ async function load(){
   const isWall=mesh.userData.group==='wall'
   if(isWall){
    material.clippingPlanes=clipping
+   mesh.userData.cutMasks=[]
    for(const pass of stencilMaterials){
     const mask=new T.Mesh(geo,pass)
     mask.renderOrder=-2
+    mesh.userData.cutMasks.push(mask)
     stencilMeshes.push(mask)
     parent.add(mask)
    }
@@ -284,6 +287,7 @@ async function load(){
   parent.add(mesh)
   parts.push(mesh)
  }
+ classify(parts)
  progress(94)
  await paint()
  layerList.populate(parts)
@@ -333,9 +337,12 @@ function cutDirection(){
  return viewNormal
 }
 let lastGap=0
+const abstractionLevel=()=>Number($($('lightStyle').value+'Abstraction')?.value??0)
+let detailLevel=0
 let furnished=true
 function updateLayers(){
  furnished=$('furniture').checked
+ detailLevel=abstractionLevel()
  const height=Number($('height').value)
  const tilt=T.MathUtils.degToRad(Number($('tilt').value))
  const bearing=T.MathUtils.degToRad(Number($('bearing').value))
@@ -373,6 +380,7 @@ function updateLayers(){
  for(const mesh of stencilMeshes)mesh.visible=cap.visible
  for(const mesh of parts){
   spread(mesh,gap)
+  if(mesh.userData.layer==='architecture')mesh.visible=true
   if(mesh.userData.group==='roof')mesh.visible=roof
   if(mesh.userData.group==='wall')mesh.visible=walls&&(full||cap.visible)
  }
@@ -386,6 +394,13 @@ function updateLayers(){
   }else if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
   if(mesh.userData.floorPart)mesh.visible=floors&&(layer!=='joints'||$('joints').checked)
   if(mesh.userData.item&&itemHidden(layerList.hidden,mesh.userData.item))mesh.visible=false
+  if(detailLevel>=mesh.userData.detailLimit){
+   mesh.visible=false
+   for(const mask of mesh.userData.cutMasks??[])mask.visible=false
+  }
+  for(const child of mesh.children){
+   if(child.isLineSegments2)child.visible=detailLevel<mesh.userData.lineLimit&&(child!==floorJoints||$('joints').checked)
+  }
  }
  sync()
  ink.trace(cap.visible)
@@ -477,7 +492,7 @@ function applyStyle(){
    Rail:.63,Aqua:.22,Road:.19,Iron:.64,Paving:.08,Tile:.18,Zinc:.15}[id]??0
   mesh.userData.paperColor.set(paper).lerp(new T.Color(color),tone)
  }
- ink.setStyle(color,+$('stroke').value,paper)
+ if(!$(get('lightStyle')+'Abstraction'))ink.setStyle(color,+$('stroke').value,paper)
  dirty=true
 }
 $('appearance').oninput=applyStyle
@@ -544,7 +559,7 @@ let exporting=false
 function draw(tileOrigin){
  dirty=false
  camera.updateMatrixWorld()
- if(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14){
+ if(detailLevel!==abstractionLevel()||(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14)){
   updateLayers()
   dirty=false
  }
@@ -578,9 +593,13 @@ function draw(tileOrigin){
   sectionPlanes[0].copy(plane)
   sectionPlanes[0].constant+=.0001
  }
+ // Lower the remaining partitions after furniture has gone. Preserve any
+ // camera cut and keep this extra plane out of the saved section controls.
+ const reduceWalls=detailLevel>83&&scope.mode==='iso'&&!room&&!slicing&&!$('roof').checked
+ if(reduceWalls)sectionPlanes[0].set(vec(0,-1,0),2.43-2.29*T.MathUtils.smoothstep(detailLevel,83,100))
  const guideVisible=grid?.visible
  if(thermal&&grid)grid.visible=false
- renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
+ renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):(slicing||reduceWalls)?sectionPlanes:[]
  try{
   const printed=['riso','water','pencil','card','crayon'].includes($('lightStyle').value)
   if(thermal){
@@ -928,7 +947,8 @@ function sync(){
  }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||['flat','riso','water','pencil','card','crayon'].includes(previousStyle)||previousStyle==='tonal'||style==='default')){
   stroke.value=style==='shaded'?0:stroke.defaultValue
  }
- if(flat||tonal||style!==previousStyle)ink.setStyle(pencil||card||crayon?'#000000':$('ink').value,+stroke.value,pencil?'#ffffff':$('paper').value)
+ const abstraction=abstractionLevel()
+ if(flat||tonal||style!==previousStyle)ink.setStyle(pencil||card||crayon?'#000000':$('ink').value,+stroke.value*Math.max(0,1-abstraction/94),pencil?'#ffffff':$('paper').value)
  previousStyle=style
  $('labels').style.setProperty('--type',$('labelSize').value+'px')
  $('gridDetails').hidden=!+$('grid').value

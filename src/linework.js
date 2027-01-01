@@ -90,6 +90,7 @@ export function createLinework(plane) {
     }
     let offset = 0
     for (const mesh of walls) {
+      if(!mesh.visible)continue
       const positions=mesh.geometry.attributes.position
       if(mesh.userData.door)mesh.updateWorldMatrix(true,false)
       for (let i=0; i<positions.count; i+=3) {
