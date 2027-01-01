@@ -132,7 +132,7 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlusion, glass and strokes overlay the fills. Set stroke and occlusion to zero for a cleaner silhouette. Tonal starts at 55% depth, 100% contrast, 35% shadow strength, 20% occlusion and a 0.4 px stroke. Artwork turns the monochrome prints on or off.
 
-**Weather** starts off. Enabling Live weather or Forecast scrub uses [Open-Meteo](https://open-meteo.com/) at 52.36° N, 4.93° E. Live weather refreshes every 30 minutes. Forecast scrub selects an hour up to 48 hours ahead, moving the Amsterdam sun and weather together. Saved views keep the mode and relative offset. Choose Off or edit a daylight input for manual lighting.
+**Weather** effects start off. The compass still shows current Amsterdam conditions, independently of manual daylight. Forecast scrub moves the readout to the chosen hour. The viewer uses [Open-Meteo](https://open-meteo.com/) at 52.36° N, 4.93° E. Live weather refreshes every 30 minutes. Forecast scrub selects an hour up to 48 hours ahead, moving the Amsterdam sun and weather together. Saved views keep the mode and relative offset. Choose Off or edit a daylight input for manual lighting.
 
 Cloud cover softens direct shadows in daylight styles. Walk and Outside show a stylised sun when in view. Rain, snow cover, fog, window mist and storm light are visual approximations. Reduced motion disables falling motion and lightning. Slow devices can show static streaks while idle. Weather is separate from clear-sky Sun Study calculations.
 

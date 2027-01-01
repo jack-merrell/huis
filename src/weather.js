@@ -23,9 +23,9 @@ export function forecast(hourly,millis){
 }
 
 export function weatherFeed(redraw){
- let cache=read('meteo.v1',null),busy=false,error=false,enabled=false
+ let cache=read('meteo.v1',null),busy=false,error=false
  async function refresh(){
-  if(!enabled||busy||document.hidden)return
+  if(busy||document.hidden)return
   const age=Date.now()-cache?.stamp
   if(age>=0&&age<lifetime)return
   busy=true
@@ -40,15 +40,16 @@ export function weatherFeed(redraw){
   }catch{error=true}
   finally{busy=false;redraw()}
  }
+ refresh()
  setInterval(refresh,60000)
  document.addEventListener('visibilitychange',refresh)
  return (mode,time)=>{
-  if(!enabled&&mode!=='off'){enabled=true;refresh()}
-  enabled=mode!=='off'
   const info=document.getElementById('weatherInfo'),line=document.getElementById('conditions')
-  const sample=mode==='off'?null:forecast(cache?.hourly,time.toMillis())
+  // The compass stays live when the scene uses manual daylight.
+  const millis=mode==='off'?Date.now():time.toMillis()
+  const sample=forecast(cache?.hourly,millis)
   const current=cache?.current
-  if(sample&&mode==='live'&&current&&Math.abs(time.toSeconds()-current.time)<2700){
+  if(sample&&mode!=='forecast'&&current&&Math.abs(millis/1000-current.time)<2700){
    for(const name of fields.split(',')){
     if(Number.isFinite(current[name]))sample[name]=current[name]
    }
@@ -61,8 +62,14 @@ export function weatherFeed(redraw){
   if(sample){
    document.getElementById('temperature').textContent=Math.round(sample.temperature_2m)+'°C'
    document.getElementById('condition').textContent=condition(sample.weather_code)
+  }
+  if(mode==='off'){
+   info.textContent='Manual daylight'
+   return null
+  }
+  if(sample){
    info.textContent=(error?'Cached · ':'')+time.toFormat('ccc dd LLL · HH:mm')+' · '+sample.cloud_cover+'% cloud'
-  }else info.textContent=mode==='off'?'Manual daylight':error?'Weather unavailable · Retrying':'Loading weather…'
+  }else info.textContent=error?'Weather unavailable · Retrying':'Loading weather…'
   return sample
  }
 }
