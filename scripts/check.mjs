@@ -795,3 +795,27 @@ assert(Math.abs(centreZ('HAY | Story Blue pouf')-centreZ('Forti | 180 × 200 mat
  assert.equal(clippedGeometry(mesh,null,[new T.Plane(cut.normal,-3)]),null)
  assert.equal(mesh.geometry.index.count,6)
 }
+
+// Disabled effects must skip the framebuffer copy. Tile coordinates stay
+// relative to the entire print, including the overlap on either side.
+{
+ const {cinematicPass}=await import('../src/cinematic.js')
+ const settings={}
+ let copies=0,uniforms
+ const pass=cinematicPass({
+  getDrawingBufferSize:size=>size.set(2304,2304),
+  copyFramebufferToTexture(){copies++},
+  render(mesh){uniforms=mesh.material.uniforms}
+ },id=>settings[id]??0)
+ pass()
+ assert.equal(copies,0)
+ settings.filmWarmth=-40
+ pass(new T.Vector2(1920,-128))
+ assert.equal(uniforms.filmWarmth.value,-.4)
+ assert.deepEqual(uniforms.origin.value.toArray(),[1920,-128])
+ assert.deepEqual(uniforms.extent.value.toArray(),[8192,8192])
+ pass()
+ assert.deepEqual(uniforms.origin.value.toArray(),[0,0])
+ assert.deepEqual(uniforms.extent.value.toArray(),[2304,2304])
+ assert.equal(copies,2)
+}

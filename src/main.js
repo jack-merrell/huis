@@ -1,3 +1,4 @@
+import {cinematicPass,cinematicFields} from './cinematic.js'
 import {createWallClock} from './wallClock.js'
 import {nearFacades,facadeFade} from './dollhouse.js'
 import {designDrawing} from './designDrawing.js'
@@ -602,6 +603,7 @@ function exportAnnotations(width,height){
  layoutAnnotations(width,height,labels)
  return annotationImage(width,height,labels,+$('labelSize').value)
 }
+const finishFrame=cinematicPass(renderer,id=>get(id))
 let exporting=false
 let tracer,traceModule,traceLoading=false,traceAt=0,traceStarted=false,traceFailed=false
 function previewPath(){
@@ -635,7 +637,7 @@ function refinePath(now){
    import('./pathTrace.js').then(m=>{traceModule=m}).catch(fail).finally(()=>{traceLoading=false})
    return
   }
-  tracer??=traceModule.createTracer(renderer)
+  tracer??=traceModule.createTracer(renderer,finishFrame,()=>+get('pathDenoise')/100)
   if(!traceStarted){
    status.textContent='Preparing light paths…'
    tracer.start(scene,camera,selectedRoom(),$('slice').value?sectionPlanes:[],plane,+get('pathBounces'))
@@ -689,6 +691,10 @@ function draw(tileOrigin){
  renderScene(room,tileOrigin)
 }
 function renderScene(room,tileOrigin){
+ renderBase(room,tileOrigin)
+ finishFrame(tileOrigin)
+}
+function renderBase(room,tileOrigin){
  const thermal=get('lightStyle')==='thermal'
  ink.showInk(!thermal)
  lights.update(paperColor,separation(),furnished,camera,designsAlone()?'design':scope.mode)
@@ -1186,7 +1192,7 @@ $('randomPalette').onclick=()=>{
  persist()
 }
 const abstractionFields=['riso','card'].map(style=>style+'Abstraction')
-const artFields=['pathSamples','pathBounces',...studyFields,...abstractionFields,...thermalFields,'waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
+const artFields=[...cinematicFields,'pathSamples','pathBounces','pathDenoise',...studyFields,...abstractionFields,...thermalFields,'waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
@@ -1289,7 +1295,18 @@ function updateGrid(){
  grid.visible=step>0&&!elevations[scope.mode]&&!inside()&&scope.mode!=='outside'
  dirty=true
 }
+function refreshEffects(){
+ sync()
+ if(traceStarted&&!dirty&&!$('savePath').disabled)tracer.present()
+ else if(!traceStarted)dirty=true
+}
+$('resetCinema').onclick=()=>{
+ restore(cinematicFields,initial)
+ refreshEffects()
+ persist()
+}
 $('controls').oninput=e=>{
+ if(e.target.id==='pathDenoise'||cinematicFields.includes(e.target.id))return refreshEffects()
  endFlight()
  if(e.target.type==='number')return
  sync()
@@ -1663,7 +1680,7 @@ function showViews(){
    resetDesign()
    layerList.restore(v.hiddenItems)
    restore(overlays,initial)
-   restore([...abstractionFields,'studyRange'],initial)
+   restore([...cinematicFields,'pathDenoise',...abstractionFields,'studyRange'],initial)
    $('weatherMode').value='off'
    $('weatherOffset').value=0
    $('autoCut').value='section'

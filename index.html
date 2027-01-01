@@ -173,6 +173,7 @@
 <div id="pathControls" hidden>
 <div data-range="pathSamples Samples 4 256 4 32 spp"></div>
 <div data-range="pathBounces Bounces 1 6 1 3 rays"></div>
+<div data-range="pathDenoise Denoise 0 100 1 100 %"></div>
 <div class="subhead" id="pathStatus">Shaded preview</div>
 <div class="pair"><button type="button" id="savePath" disabled>Save traced frame · PNG</button></div>
 </div>
@@ -289,6 +290,14 @@
 <label>Scale<select id="studyRange"><option value="fixed">0–8 h</option><option value="auto">Auto-fit</option></select></label>
 <label>Window<select id="studyWindow"><option value="day">Whole day</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option><option value="custom">Custom</option></select></label>
 <div id="studyCustom" hidden><label>From<input type="time" id="studyFrom" value="09:00"></label><label>To<input type="time" id="studyTo" value="17:00"></label></div>
+</div>
+<div class="layerHead"><button class="branch" aria-controls="cinematic" aria-expanded="false">Cinematic effects</button><button class="localReset" type="button" id="resetCinema" title="Reset effects" aria-label="Reset cinematic effects">↺</button></div>
+<div id="cinematic" hidden>
+<div data-range="rgbShift RGB_shift 0 100 1 0 %"></div>
+<div data-range="lensGlow Glow 0 100 1 0 %"></div>
+<div data-range="vignette Vignette 0 100 1 0 %"></div>
+<div data-range="filmWarmth Warmth -100 100 1 0 %"></div>
+<div data-range="filmGrain Film_grain 0 100 1 0 %"></div>
 </div>
 <div id="weatherControls">
 <div class="layerHead"><button class="branch" aria-controls="weatherOptions" aria-expanded="false">Weather · Amsterdam</button></div>
