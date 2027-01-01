@@ -35,7 +35,7 @@ for(const [width,height] of [[390,844],[1440,900]]){
  }
 }
 views.push(photo)
-for(const lens of [24,38,70]){
+for(const lens of [16,24,38,70,120]){
  const orbit=new T.PerspectiveCamera()
  orbit.userData.orbit=true
  orbit.setViewOffset(1440,900,110,60,1440,900)

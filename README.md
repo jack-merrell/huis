@@ -2,7 +2,7 @@
 
 An interactive Three.js apartment model with orthographic, perspective, plan and first-person views, adjustable sections and measurement tools.
 
-**View → Iso** is the default. **Perspective** orbits the same target with a 38 mm lens. Adjust Focal length from 24 mm for stronger perspective to 70 mm for a flatter view. The camera moves along the orbit radius to keep the subject framed. Drag to orbit and scroll or pinch to zoom. Saved views include the projection and lens.
+**View → Iso** is the default. **Perspective** orbits the same target with a 38 mm lens. Adjust Focal length from 16 mm for stronger perspective to 120 mm for a flatter view. The camera moves along the orbit radius to keep the subject framed. Drag to orbit and scroll or pinch to zoom. Saved views include the projection and lens.
 
 Use **View → Room** in Iso, Perspective, Plan or elevation views. Select **Whole flat** or reset View to leave isolation. Walk and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
 

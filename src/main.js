@@ -688,6 +688,7 @@ function resize(){
 let orbitDistance=0
 function frameViewport(){
  if(!widthPx||camera===interior)return
+ if(stage.clientWidth!==widthPx||stage.clientHeight!==heightPx)return resize()
  const panel=(narrow.matches||scope.focus||scope.only)&&$('controls').getBoundingClientRect()
  const portrait=narrow.matches&&heightPx>=widthPx
  const w=panel?.width&&!portrait?panel.left:widthPx
@@ -712,7 +713,8 @@ function frameViewport(){
  dollhouse.setFocalLength(lens)
  // Match the width on the orbit plane. Leave headroom for the near corners.
  const flat=!scope.focus&&!selectedRoom()
- const padding=flat?1.05+3.6/lens:1.12
+ const wide=Math.max(0,24/lens-1)
+ const padding=(flat?1.05+3.6/lens:1.12)+.38*wide
  orbitDistance=.5*width*dollhouse.projectionMatrix.elements[0]*padding
  // Near floor corners extend further down the page than the far walls
  // extend up. Centre the whole model without moving the orbit pivot.
