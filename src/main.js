@@ -685,7 +685,7 @@ function resize(){
 }
 // Match both projections to the visible viewport. The target stays put
 // when the mobile panel opens or a different focal length is selected.
-let orbitDistance=0
+let orbitDistance=0,orbitRise=0
 function frameViewport(){
  if(!widthPx||camera===interior)return
  if(stage.clientWidth!==widthPx||stage.clientHeight!==heightPx)return resize()
@@ -718,13 +718,19 @@ function frameViewport(){
  orbitDistance=.5*width*dollhouse.projectionMatrix.elements[0]*padding
  // Near floor corners extend further down the page than the far walls
  // extend up. Centre the whole model without moving the orbit pivot.
- if(flat){
-  const rise=Math.min(w,h)*.06*Math.min(1.6,Math.pow(25/orbitDistance,1.25))
-  dollhouse.projectionMatrix.elements[9]-=2*rise/heightPx
-  dollhouse.projectionMatrixInverse.copy(dollhouse.projectionMatrix).invert()
- }
+ orbitRise=flat?2*Math.min(w,h)*.06*Math.min(1.6,Math.pow(25/orbitDistance,1.25))/heightPx:0
+ centreOrbit()
  if(camera===dollhouse&&previous)moveOrbit(camera.position.distanceTo(controls.target)*orbitDistance/previous)
  dirty=true
+}
+function centreOrbit(){
+ // A level or overhead view needs no diagonal framing correction.
+ const view=dollhouse.view
+ if(!view)return
+ const shift=-2*view.offsetY/view.fullHeight-orbitRise*Math.sin(2*controls.getPolarAngle())
+ if(dollhouse.projectionMatrix.elements[9]===shift)return
+ dollhouse.projectionMatrix.elements[9]=shift
+ dollhouse.projectionMatrixInverse.copy(dollhouse.projectionMatrix).invert()
 }
 function moveOrbit(distance){
  camera.position.sub(controls.target).setLength(T.MathUtils.clamp(distance,controls.minDistance,controls.maxDistance)).add(controls.target)
@@ -1352,9 +1358,9 @@ $('resetSettings').onclick=()=>{
 }
 $('resetDraft').onclick=()=>{ $('title').value='' }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
- if(narrow.matches||b.dataset.view==='outside')panel(false)
+ if(narrow.matches&&b.dataset.view!=='perspective'||b.dataset.view==='outside')panel(false)
  flyTo(b.dataset.view)
- canvas.focus()
+ if(b.dataset.view!=='perspective')canvas.focus()
 })
 function stop(){
  if(arrival)approach(1)
@@ -1372,11 +1378,44 @@ function spin(next){
  $('rotationOptions').hidden=!next
 }
 $('spin').onchange=()=>spin(get('spin'))
-$('snap').onclick=()=>{
- if(!isOrbit(scope.mode))return
+const alignToggle=$('camera').querySelector('.branch')
+alignToggle.onclick=()=>{
+ $('alignment').hidden=!$('alignment').hidden
+ alignToggle.setAttribute('aria-expanded',String(!$('alignment').hidden))
+}
+function alignCamera(action,height=controls.target.y){
+ if(!isOrbit(scope.mode)||onSheet())return
  stop()
  const a=controls.getAzimuthalAngle(),p=controls.getPolarAngle(),q=Math.PI/4
- snap={a,p,delta:(Math.round((a-q)/(2*q))*2+1)*q-a,start:performance.now(),radius:camera.position.distanceTo(controls.target)}
+ const square=Math.round(a/(2*q))*2*q
+ const diagonal=(Math.round((a-q)/(2*q))*2+1)*q
+ let az=a,polar=p
+ switch(action){
+  case 'top':az=0;polar=1e-6;break
+  case 'level':az=square;polar=2*q;break
+  case 'square':az=square;break
+  case 'diagonal':az=diagonal;break
+  case 'snap':az=diagonal;polar=q;break
+  case 'left':az+=2*q;break
+  case 'right':az-=2*q;break
+  case 'height':break
+  default:polar=T.MathUtils.degToRad(90-Number(action))
+ }
+ const delta=Math.atan2(Math.sin(az-a),Math.cos(az-a))
+ snap={a,p,delta,polar,height,y:controls.target.y,start:performance.now(),radius:camera.position.distanceTo(controls.target)}
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)applySnap(1)
+}
+function applySnap(t){
+ controls.target.y=T.MathUtils.lerp(snap.y,snap.height,t)
+ camera.position.setFromSphericalCoords(snap.radius,T.MathUtils.lerp(snap.p,snap.polar,t),snap.a+snap.delta*t).add(controls.target)
+ controls.update()
+ if(t===1)snap=null
+}
+$('snap').onclick=()=>alignCamera('snap')
+for(const button of document.querySelectorAll('[data-align]'))button.onclick=()=>alignCamera(button.dataset.align)
+$('aimHeight').onchange=e=>{
+ if(e.target.value!=='')alignCamera('height',Number(e.target.value))
+ e.target.value=''
 }
 for(const [key,factor] of [['plus',1.24],['minus',1/1.24]])$(key).onclick=()=>{
  stop()
@@ -1386,7 +1425,10 @@ for(const [key,factor] of [['plus',1.24],['minus',1/1.24]])$(key).onclick=()=>{
  dirty=true
 }
 controls.addEventListener('start',stop)
-controls.addEventListener('change',()=>dirty=true)
+controls.addEventListener('change',()=>{
+ if(camera===dollhouse)centreOrbit()
+ dirty=true
+})
 addEventListener('resize',resize)
 new ResizeObserver(()=>{
  if(stage.clientWidth!==widthPx||stage.clientHeight!==heightPx)resize()
@@ -1417,7 +1459,7 @@ function tick(){
 tick();setInterval(tick,1000)
 function instruments(){
  const v=camera.getWorldDirection(vec())
- const angle=scope.mode==='plan'?0:T.MathUtils.radToDeg(Math.atan2(v.x,-v.z))
+ const angle=scope.mode==='plan'?0:T.MathUtils.radToDeg(isOrbit(scope.mode)&&!flight?-controls.getAzimuthalAngle():Math.atan2(v.x,-v.z))
  const bearing=(angle+balconyBearing+360)%360
  const deg=n=>String(Math.round(n+360)%360).padStart(3,'0')+'°'
  $('degrees').textContent=deg(bearing)
@@ -1646,9 +1688,7 @@ renderer.setAnimationLoop(now=>{
  else if(snap){
   let t=T.MathUtils.clamp((performance.now()-snap.start)/300,0,1)
   t=t*t*(3-2*t)
-  camera.position.setFromSphericalCoords(snap.radius,T.MathUtils.lerp(snap.p,Math.PI/4,t),snap.a+snap.delta*t).add(controls.target)
-  controls.update()
-  if(t===1)snap=null
+  applySnap(t)
  }else if(isOrbit(scope.mode)&&!measuring&&get('spin')){
   controls.autoRotate=true
   controls.autoRotateSpeed=get('speed')*(get('reverse')?-1:1)

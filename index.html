@@ -63,12 +63,20 @@
 <details open id="camera"><summary>View<button class="localReset" type="button" id="fit" title="Reset view" aria-label="Reset view">↺</button></summary>
 <div class="groupBody">
 <nav aria-label="Camera views"><button data-view="iso">Iso</button><button data-view="perspective">Perspective</button><button data-view="plan">Plan</button><button data-view="fps">Walk</button><button data-view="outside">Outside</button></nav>
-<div hidden data-range="orbitLens Focal_length 16 120 1 38 mm"></div>
+<div hidden data-range="orbitLens Focal_length 8 120 1 38 mm"></div>
 <div class="pair"><button id="minus" aria-label="Zoom out">Zoom −</button><button id="plus" aria-label="Zoom in">Zoom +</button><button id="snap" title="Snap to diagonal (S)">Snap 45°</button></div>
 <label>Room<select id="isolate" autocomplete="off"><option value="">Whole flat</option></select></label>
 <label>Elevation<select id="elevation"><option value="iso">Off</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option></select></label>
 <div data-range="elevationCut Cut_depth 0 100 0.1 0 %"></div>
 <div id="orbit">
+<div class="layerHead"><button class="branch" aria-controls="alignment" aria-expanded="false">Align camera</button></div>
+<div id="alignment" hidden>
+<div class="pair"><button data-align="top">Top down</button><button data-align="level">Side on</button></div>
+<div class="pair"><button data-align="square">Square up</button><button data-align="diagonal">Diagonal</button></div>
+<div class="pair"><button data-align="left">−90°</button><button data-align="right">+90°</button></div>
+<div class="pair"><button data-align="15">15°</button><button data-align="30">30°</button><button data-align="45">45°</button><button data-align="60">60°</button></div>
+<label>Aim height<select id="aimHeight"><option value="">Current</option><option value="0">Floor</option><option value=".9">900 mm</option><option value="1.22">1,220 mm</option><option value="1.65">1,650 mm</option></select></label>
+</div>
 <label>Auto-rotate<input id="spin" type="checkbox" autocomplete="off"></label>
 <div id="rotationOptions" hidden>
 <label>Reverse rotation<input type="checkbox" id="reverse" autocomplete="off"></label>

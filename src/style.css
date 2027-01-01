@@ -270,3 +270,5 @@ header:has(#leaveDesign:not([hidden]))>span{display:none}
 header #leaveDesign{width:auto;flex:1;text-align:left;font-size:11px;letter-spacing:.02em;text-transform:uppercase;padding:0;height:100%}
 #illumination .layerHead{margin-top:4px;border-top:1px solid var(--rule)}
 #illumination .branch{text-align:left;background:transparent;padding-left:0}
+
+#alignment .pair{margin:4px 0}
