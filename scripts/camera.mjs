@@ -35,6 +35,23 @@ for(const [width,height] of [[390,844],[1440,900]]){
  }
 }
 views.push(photo)
+for(const lens of [24,38,70]){
+ const orbit=new T.PerspectiveCamera()
+ orbit.userData.orbit=true
+ orbit.setViewOffset(1440,900,110,60,1440,900)
+ orbit.setFocalLength(lens)
+ orbit.position.copy(focus).add(new T.Vector3(-1,1,-1).setLength(lens*.6))
+ orbit.lookAt(focus)
+ orbit.updateMatrixWorld()
+ assert(Math.abs(orbit.getFocalLength()-lens)<1e-8)
+ const p=pose(orbit,focus)
+ assert(p.focus.distanceTo(focus)<1e-7)
+ assert(!p.fps)
+ const halfway=flightPose(p,{...p,perspective:0},.5)
+ assert.equal(halfway.pitch,p.pitch)
+ assert.equal(halfway.perspective,.5)
+ views.push(orbit)
+}
 const moving=new T.PerspectiveCamera()
 for(const from of views)for(const to of views){
  if(from===to)continue
@@ -77,6 +94,9 @@ assert.equal(only.only,true)
 assert.deepEqual(nextView(only,'iso'),flat)
 for(const [focus,design] of Object.entries(designs)){
  for(const presentation of ['focus','isolate','sheet']){
+  const orbit=nextView(only,'perspective',{focus,presentation})
+  assert.deepEqual(orbit,{mode:'perspective',room:design.room,focus,presentation})
+  assert.deepEqual(nextView(flat,'perspective',orbit),orbit)
   const state=nextView(only,'iso',{focus,presentation})
   assert.deepEqual(state,{mode:'iso',room:design.room,focus,presentation})
   assert.deepEqual(nextView(flat,'iso',state),state)

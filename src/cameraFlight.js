@@ -2,20 +2,16 @@ import * as T from 'three'
 
 const {lerp,degToRad}=T.MathUtils
 export function pose(camera,target){
- const fps=camera.isPerspectiveCamera
+ const perspective=!!camera.isPerspectiveCamera
+ const fps=perspective&&!camera.userData.orbit
  const radius=fps?1.6:camera.position.distanceTo(target)
  const back=new T.Vector3(0,0,1).applyQuaternion(camera.quaternion)
  const focus=camera.position.clone().addScaledVector(back,-radius)
- // For an offset orthographic view the screen centre differs from the orbit target.
- if(!fps&&camera.view?.enabled){
-  const v=camera.view
-  const shift=new T.Vector3(v.offsetX*(camera.right-camera.left)/v.fullWidth,
-   -v.offsetY*(camera.top-camera.bottom)/v.fullHeight,0)
-  focus.add(shift.divideScalar(camera.zoom).applyQuaternion(camera.quaternion))
- }
- const height=fps?2*radius*Math.tan(degToRad(camera.fov)/2):camera.top-camera.bottom
- return {focus,radius,shift:fps?camera.projectionMatrix.elements[9]:0,yaw:Math.atan2(back.x,back.z),pitch:Math.asin(T.MathUtils.clamp(back.y,-1,1)),
-  height:height/camera.zoom,perspective:fps?1:0}
+ // Shift the projection rather than the pivot when a panel covers the view.
+ const m=camera.projectionMatrix.elements
+ const height=perspective?2*radius*Math.tan(degToRad(camera.fov)/2):camera.top-camera.bottom
+ return {focus,radius,fps,shiftX:perspective?m[8]:-m[12],shift:perspective?m[9]:-m[13],yaw:Math.atan2(back.x,back.z),pitch:Math.asin(T.MathUtils.clamp(back.y,-1,1)),
+  height:height/camera.zoom,perspective:perspective?1:0}
 }
 
 export function flightPose(a,b,t){
@@ -24,9 +20,11 @@ export function flightPose(a,b,t){
  const turn=Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw))
  const perspective=lerp(a.perspective,b.perspective,u)
  // Rise over the walls on the way to and from eye height.
- const lift=4*u*(1-u)*Math.abs(b.perspective-a.perspective)
+ const lift=4*u*(1-u)*Math.abs(Number(b.fps)-Number(a.fps))
  const pitch=lerp(a.pitch,b.pitch,u)
  return {
+  fps:u<.5?a.fps:b.fps,
+  shiftX:lerp(a.shiftX,b.shiftX,u),
   shift:lerp(a.shift,b.shift,u),
   focus:a.focus.clone().lerp(b.focus,u),
   radius:lerp(a.radius,b.radius,u),
@@ -44,10 +42,10 @@ export function frameCamera(camera,p,aspect){
  // Blend the two projections at the focus plane. At depth d the
  // homogeneous divisor is (1-perspective) + perspective*d/radius.
  const a=1-perspective,b=perspective/radius
- const near=.04,far=150
+ const near=.04,far=250
  const slope=(2*a+b*(far+near))/(far-near)
  camera.projectionMatrix.set(
-  2/(height*aspect),0,0,0,
+  2/(height*aspect),0,p.shiftX*b,-p.shiftX*a,
   0,2/height,p.shift*b,-p.shift*a,
   0,0,-slope,-a-near*(slope+b),
   0,0,-b,a)

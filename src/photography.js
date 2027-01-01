@@ -26,11 +26,11 @@ export async function downloadPhoto(source,annotations){
 
 // Fade a snapshot so occlusion, outlines, glazing and shadows all change
 // together, without forcing normally opaque materials into the alpha pass.
-export function fadeFurnishings(canvas,draw,change){
+export function fadeLayer(canvas,draw,change){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){change();return}
- const previous=canvas.parentElement.querySelector('.beforeFurniture')
+ const previous=canvas.parentElement.querySelector('.beforeLayer')
  const before=document.createElement('canvas')
- before.className='beforeFurniture'
+ before.className='beforeLayer'
  before.width=canvas.width
  before.height=canvas.height
  const ctx=before.getContext('2d')
@@ -44,6 +44,6 @@ export function fadeFurnishings(canvas,draw,change){
  change()
  draw()
  canvas.after(before)
- const animation=before.animate([{opacity:1},{opacity:0}],{duration:720,easing:'ease-in-out',fill:'forwards'})
+ const animation=before.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-out',fill:'forwards'})
  animation.onfinish=()=>before.remove()
 }

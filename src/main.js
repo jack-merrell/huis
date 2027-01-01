@@ -7,13 +7,13 @@ import {squareRender} from './squareRender.js'
 import {thermalFields} from './thermal.js'
 import {classify} from './abstraction.js'
 import {createPrintPass} from './printPass.js'
-import {designs,nextView,includesDesign,designLayers} from './viewState.js'
+import {isOrbit,designs,nextView,includesDesign,designLayers} from './viewState.js'
 import {itemHidden} from './layerItems.js'
 import {setupLayerList} from './layerList.js'
 import {createXray} from './xray.js'
 import {mapFinishes} from './finishes.js'
 import {hinges,doorRotation,doorAssembly} from './doors.js'
-import {photoProjection,downloadPhoto,fadeFurnishings} from './photography.js'
+import {photoProjection,downloadPhoto,fadeLayer} from './photography.js'
 import {mapPlywood} from './plywood.js'
 import {footprints,installRoomClipping} from './rooms.js'
 import {dimension,dimensionText,sceneDimensions,drawDesign,drawDesk,drawBooks,drawWorktop,drawBar} from './designDimensions.js'
@@ -46,11 +46,16 @@ const stillRatio=Math.min(3,Math.max(2,devicePixelRatio))
 renderer.setPixelRatio(stillRatio)
 const scene=new T.Scene()
 const axonometric=new T.OrthographicCamera(-10,10,10,-10,.01,150)
+const dollhouse=new T.PerspectiveCamera(45,1,.04,250)
+dollhouse.userData.orbit=true
+const orbitMode=()=>scope.mode==='perspective'?'perspective':'iso'
 const interior=new T.PerspectiveCamera(54,1,.04,150)
 const inside=()=>scope.mode==='fps'
 let camera=axonometric
 const controls=new OrbitControls(camera,renderer.domElement)
 controls.maxPolarAngle=Math.PI/2
+controls.minDistance=.35
+controls.maxDistance=180
 controls.minZoom=.35
 controls.maxZoom=15
 controls.zoomToCursor=true
@@ -325,7 +330,7 @@ function showStreet(active){
 }
 const presets={outside:2430,iso:2430,plan:1180,fps:2430}
 function resetSection(spacing=0){
- $('follow').checked=scope.mode==='iso'
+ $('follow').checked=isOrbit(scope.mode)
  $('slice').value=''
  $('depth').value=50
  $('explode').value=spacing
@@ -338,7 +343,7 @@ function resetSection(spacing=0){
 // Project the view direction onto the floor so orbit elevation never tilts the cut.
 const viewNormal=vec(0,0,-1)
 function followView(){
- return !$('slice').value && scope.mode==='iso' && $('follow').checked && !$('roof').checked
+ return !$('slice').value && isOrbit(scope.mode) && $('follow').checked && !$('roof').checked
 }
 function cutDirection(){
  const dx=controls.target.x-camera.position.x,dz=controls.target.z-camera.position.z
@@ -530,7 +535,7 @@ function layoutAnnotations(width,height,labels){
  let drawing=''
  if(!designsAlone()&&!scope.room&&!flight&&!elevations[scope.mode]&&!separation()&&$('dims').checked&&!inside()&&scope.mode!=='outside'){
   for(const d of dimensions){
-   const lift=scope.mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
+   const lift=isOrbit(scope.mode)?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
    const a=anchorAt(d.a.clone().setY(lift)),b=anchorAt(d.b.clone().setY(lift))
    const halfWidth=dimensionText(d.mm,true).length*size*.32+3
    if(a.distanceTo(b)<halfWidth*2+9)continue
@@ -610,7 +615,7 @@ function draw(tileOrigin){
  const slicing=!!$('slice').value
  const xray=$('lightStyle').value==='xray'
  const shaded=!xray&&$('lightStyle').value==='shaded'
- reflect?.(renderer,camera,shaded&&!designsAlone()&&!room&&!slicing&&!separation()&&!flight&&['iso','fps'].includes(scope.mode),shaded)
+ reflect?.(renderer,camera,shaded&&!designsAlone()&&!room&&!slicing&&!separation()&&!flight&&(isOrbit(scope.mode)||inside()),shaded)
  // Leave the stencil cap and its traced border just inside the retained half.
  if(slicing){
   sectionPlanes[0].copy(plane)
@@ -618,7 +623,7 @@ function draw(tileOrigin){
  }
  // Lower the remaining partitions after furniture has gone. Preserve any
  // camera cut and keep this extra plane out of the saved section controls.
- const reduceWalls=!designsAlone()&&detailLevel>83&&scope.mode==='iso'&&!room&&!slicing&&!$('roof').checked
+ const reduceWalls=!designsAlone()&&detailLevel>83&&isOrbit(scope.mode)&&!room&&!slicing&&!$('roof').checked
  if(reduceWalls)sectionPlanes[0].set(vec(0,-1,0),2.43-2.29*T.MathUtils.smoothstep(detailLevel,83,100))
  const guideVisible=grid?.visible
  if(thermal&&grid)grid.visible=false
@@ -671,17 +676,18 @@ function resize(){
   heightPx=stage.clientHeight
   renderer.setSize(widthPx,heightPx)
  }
- if(camera.isPerspectiveCamera){
+ if(camera===interior){
   updateLens()
   dirty=true
   return
  }
  frameViewport()
 }
-// Keep drawing under the controls. Shift the orthographic projection so
-// opening the sheet never changes the orbit target or the saved zoom.
+// Match both projections to the visible viewport. The target stays put
+// when the mobile panel opens or a different focal length is selected.
+let orbitDistance=0
 function frameViewport(){
- if(!widthPx||!camera.isOrthographicCamera)return
+ if(!widthPx||camera===interior)return
  const panel=(narrow.matches||scope.focus||scope.only)&&$('controls').getBoundingClientRect()
  const portrait=narrow.matches&&heightPx>=widthPx
  const w=panel?.width&&!portrait?panel.left:widthPx
@@ -694,12 +700,45 @@ function frameViewport(){
  if(scope.mode==='outside')width=Math.max(38,21*ratio)
  if(scope.mode==='plan')width=Math.max(13.6,15.5*ratio)
  width*=widthPx/w
- camera.left=-width/2
- camera.right=width/2
- camera.top=width*heightPx/widthPx/2
- camera.bottom=-camera.top
- camera.setViewOffset(widthPx,heightPx,(widthPx-w)/2,(heightPx-h)/2,widthPx,heightPx)
+ const previous=orbitDistance
+ const x=(widthPx-w)/2,y=(heightPx-h)/2
+ axonometric.left=-width/2
+ axonometric.right=width/2
+ axonometric.top=width*heightPx/widthPx/2
+ axonometric.bottom=-axonometric.top
+ axonometric.setViewOffset(widthPx,heightPx,x,y,widthPx,heightPx)
+ dollhouse.setViewOffset(widthPx,heightPx,x,y,widthPx,heightPx)
+ const lens=+$('orbitLens').value
+ dollhouse.setFocalLength(lens)
+ // Match the width on the orbit plane. Leave headroom for the near corners.
+ const flat=!scope.focus&&!selectedRoom()
+ const padding=flat?1.05+3.6/lens:1.12
+ orbitDistance=.5*width*dollhouse.projectionMatrix.elements[0]*padding
+ // Near floor corners extend further down the page than the far walls
+ // extend up. Centre the whole model without moving the orbit pivot.
+ if(flat){
+  const rise=Math.min(w,h)*.06*Math.min(1.6,Math.pow(25/orbitDistance,1.25))
+  dollhouse.projectionMatrix.elements[9]-=2*rise/heightPx
+  dollhouse.projectionMatrixInverse.copy(dollhouse.projectionMatrix).invert()
+ }
+ if(camera===dollhouse&&previous)moveOrbit(camera.position.distanceTo(controls.target)*orbitDistance/previous)
  dirty=true
+}
+function moveOrbit(distance){
+ camera.position.sub(controls.target).setLength(T.MathUtils.clamp(distance,controls.minDistance,controls.maxDistance)).add(controls.target)
+ controls.update()
+ dirty=true
+}
+function switchProjection(next){
+ const toPerspective=next==='perspective'
+ const distance=camera.position.distanceTo(controls.target)
+ const zoom=toPerspective?camera.zoom:orbitDistance/distance
+ const direction=camera.position.clone().sub(controls.target)
+ camera=controls.object=toPerspective?dollhouse:axonometric
+ camera.zoom=toPerspective?1:T.MathUtils.clamp(zoom,controls.minZoom,controls.maxZoom)
+ camera.position.copy(controls.target).add(direction.setLength(toPerspective?orbitDistance/zoom:24))
+ if(!toPerspective)camera.updateProjectionMatrix()
+ controls.update()
 }
 let flight=null
 const movingCamera=new T.PerspectiveCamera()
@@ -715,15 +754,22 @@ function flyTo(next){
  const hadStreet=street.visible,wasOutside=scope.mode==='outside'
  const oldPlane=plane.clone(), cut=cap.visible
  const animate=!onSheet()&&scope.mode!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches
- setView(next)
+ const projectionOnly=isOrbit(next)&&isOrbit(scope.mode)&&next!==scope.mode&&!onSheet()
+ if(projectionOnly){
+  stop()
+  scope={...scope,mode:next}
+  switchProjection(next)
+  syncCamera()
+  dirty=true
+ }else setView(next)
  if(!animate)return
- flight={start,current:start,end:pose(camera,controls.target),oldPlane,cut,hadStreet,wasOutside,
+ flight={projectionOnly,start,current:start,end:pose(camera,controls.target),oldPlane,cut,hadStreet,wasOutside,
   newPlane:plane.clone(),newCut:cap.visible,time:performance.now()}
 }
 
 function animateView(now){
  const f=flight
- const t=T.MathUtils.clamp((now-f.time)/1550,0,1)
+ const t=T.MathUtils.clamp((now-f.time)/(f.projectionOnly?650:1550),0,1)
  if(t===1){endFlight();return}
  const p=f.current=flightPose(f.start,f.end,t)
  const destination=camera
@@ -731,24 +777,26 @@ function animateView(now){
  camera=movingCamera
  frameCamera(camera,p,widthPx/heightPx)
  controls.target.copy(p.focus)
- // Withdraw the old section before bringing in the destination section.
- const entering=t>=.5
- const section=entering?f.newPlane:f.oldPlane
- const amount=T.MathUtils.smoothstep(entering?1-t:t,0,.48)
- plane.copy(section)
- plane.constant+=amount*16
- cap.visible=$('walls').checked&&(entering?f.newCut:f.cut)&&amount<1
- if(cap.visible){
-  plane.projectPoint(center,cap.position)
-  cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
+ if(!f.projectionOnly){
+  // Withdraw the old section before bringing in the destination section.
+  const entering=t>=.5
+  const section=entering?f.newPlane:f.oldPlane
+  const amount=T.MathUtils.smoothstep(entering?1-t:t,0,.48)
+  plane.copy(section)
+  plane.constant+=amount*16
+  cap.visible=$('walls').checked&&(entering?f.newCut:f.cut)&&amount<1
+  if(cap.visible){
+   plane.projectPoint(center,cap.position)
+   cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
+  }
+  for(const mesh of stencilMeshes)mesh.visible=cap.visible
+  ink.trace(cap.visible)
+  street.visible=entering?streetView():f.hadStreet
+  for(const mesh of parts)if(mesh.userData.group==='roof'){
+   mesh.visible=(entering?scope.mode==='outside':f.wasOutside)||p.fps&&p.radius<2
+  }
+  if(grid)grid.visible=false
  }
- for(const mesh of stencilMeshes)mesh.visible=cap.visible
- ink.trace(cap.visible)
- street.visible=entering?streetView():f.hadStreet
- for(const mesh of parts)if(mesh.userData.group==='roof'){
-  mesh.visible=(entering?scope.mode==='outside':f.wasOutside)||p.perspective>.985
- }
- if(grid)grid.visible=false
  dirty=true
  try{draw()}finally{
   camera=destination
@@ -759,7 +807,7 @@ function animateView(now){
 function frameRoom({view,x0,x1,d0,d1}){
  const gap=separation()
  const direction=camera.position.clone().sub(controls.target)
- if(scope.mode==='iso'&&view)direction.fromArray(view)
+ if(isOrbit(scope.mode)&&view)direction.fromArray(view)
  controls.target.set((x0+x1)/2,1.15-gap/2,-(d0+d1)/2)
  camera.position.copy(controls.target).add(direction)
  controls.update()
@@ -780,7 +828,7 @@ function setView(next,options){
  const changed=scope.mode!==next
  const leavingFocus=!!scope.focus||scope.only
  scope=nextView(scope,next,options)
- const fps=inside(),iso=scope.mode==='iso',outside=scope.mode==='outside'
+ const fps=inside(),iso=isOrbit(scope.mode),outside=scope.mode==='outside'
  const design=designs[scope.focus]
  isolate.value=scope.room
  const sheet=onSheet()
@@ -849,8 +897,13 @@ function setView(next,options){
   frameDesign({...design,target:design.isolateTarget??design.target})
  }else if(design)frameDesign(design)
  else if(selectedRoom())frameRoom(selectedRoom())
+ if(scope.mode==='perspective')switchProjection(scope.mode)
  updateLayers()
  updateGrid()
+ syncCamera()
+}
+function syncCamera(){
+ $('orbitLens').parentElement.hidden=scope.mode!=='perspective'
  document.querySelectorAll('[data-view]').forEach(b=>{
   b.classList.toggle('active',b.dataset.view===scope.mode)
   b.setAttribute('aria-pressed',b.dataset.view===scope.mode)
@@ -1022,7 +1075,7 @@ function sync(){
  }
  const covered=$('roof').checked
  $('section').hidden=scope.mode==='outside'||inside()||(covered&&scope.mode==='plan')
- $('cutRow').hidden=covered||scope.mode!=='iso'
+ $('cutRow').hidden=covered||!isOrbit(scope.mode)
  $('slice').parentElement.hidden=covered
  $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=scope.mode==='plan'
@@ -1043,7 +1096,7 @@ const artFields=[...studyFields,...abstractionFields,...thermalFields,'waxWidth'
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
-const prefs=[...artFields,...guideFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','joints','lighting','equipment','furniture']
+const prefs=['orbitLens',...artFields,...guideFields,'lens','verticals','shift','wallTint','ao','lightStyle','eye','pace','fov','speed','reverse','stroke','paper','ink','joints','lighting','equipment','furniture']
 const get=id=>$(id).type==='checkbox'?$(id).checked:$(id).value
 const snapshot=ids=>Object.fromEntries(ids.map(id=>[id,get(id)]))
 function restore(ids,state){
@@ -1187,16 +1240,18 @@ $('capture').onclick=()=>{
 }
 $('settings').onchange=e=>{
  if(e.target.id==='findItem')return
- if(e.target.id==='designsOnly')return setView('iso',{room:'',only:e.target.checked})
- if(scope.focus&&e.target.id===designs[scope.focus].layer&&!e.target.checked)exitFocus()
- if(e.target.id==='furniture'){
-  endFlight()
-  clearMeasure()
-  fadeFurnishings(canvas,draw,updateLayers)
-  return
+ const id=e.target.id
+ function change(){
+  if(id==='designsOnly')return setView(orbitMode(),{room:'',only:e.target.checked})
+  if(scope.focus&&id===designs[scope.focus].layer&&!e.target.checked)return exitFocus()
+  if(id==='roof'&&get('roof'))$('slice').value=''
+  updateLayers()
  }
- if(e.target.id==='roof'&&get('roof'))$('slice').value=''
- clearMeasure();updateLayers()
+ endFlight()
+ clearMeasure()
+ if(e.target.type==='checkbox'&&!onSheet()&&!id.endsWith('Dims')&&!['lowerDoors','upperDoors','deskOpen'].includes(id)){
+  fadeLayer(canvas,draw,change)
+ }else change()
 }
 const guideToggle=$('guides').querySelector('.branch')
 guideToggle.onclick=()=>{
@@ -1215,7 +1270,7 @@ function resetDesign(){
  updateLayers()
 }
 function exitFocus(){
- if(scope.focus||scope.only)setView('iso',{room:''})
+ if(scope.focus||scope.only)setView(orbitMode(),{room:''})
 }
 $('resetDesign').onclick=()=>{exitFocus();resetDesign()}
 $('leaveDesign').onclick=exitFocus
@@ -1227,7 +1282,7 @@ for(const group of document.querySelectorAll('.designModes')){
    const presentation=button.dataset.mode
    if(scope.focus===focus&&scope.presentation===presentation)return exitFocus()
    if(presentation==='sheet'&&narrow.matches)panel(false)
-   setView('iso',{focus,presentation})
+   setView(orbitMode(),{focus,presentation})
   }
  }
 }
@@ -1262,9 +1317,10 @@ $('elevationCut').oninput=e=>{
  $('tilt').value=0
  editPlane()
 }
+$('orbitLens').oninput=()=>{stop();frameViewport()}
 $('elevation').onchange=()=>flyTo($('elevation').value)
 $('fit').onclick=()=>{
- restore(['speed','eye','pace','fov','reverse','lens','verticals','shift'],initial)
+ restore(['orbitLens','speed','eye','pace','fov','reverse','lens','verticals','shift'],initial)
  setView(scope.mode,{room:''})
  persist()
 }
@@ -1307,7 +1363,7 @@ function stop(){
  releaseStick()
 }
 function spin(next){
- if(scope.mode!=='iso')return
+ if(!isOrbit(scope.mode))return
  if(measuring)toggleMeasure()
  stop()
  $('spin').checked=next
@@ -1315,13 +1371,14 @@ function spin(next){
 }
 $('spin').onchange=()=>spin(get('spin'))
 $('snap').onclick=()=>{
- if(scope.mode!=='iso')return
+ if(!isOrbit(scope.mode))return
  stop()
  const a=controls.getAzimuthalAngle(),p=controls.getPolarAngle(),q=Math.PI/4
  snap={a,p,delta:(Math.round((a-q)/(2*q))*2+1)*q-a,start:performance.now(),radius:camera.position.distanceTo(controls.target)}
 }
 for(const [key,factor] of [['plus',1.24],['minus',1/1.24]])$(key).onclick=()=>{
  stop()
+ if(camera===dollhouse)return moveOrbit(camera.position.distanceTo(controls.target)/factor)
  camera.zoom=T.MathUtils.clamp(camera.zoom*factor,controls.minZoom,controls.maxZoom)
  camera.updateProjectionMatrix()
  dirty=true
@@ -1469,6 +1526,7 @@ function showViews(){
   const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button')
   go.textContent=v.name
   go.onclick=()=>{
+   $('orbitLens').value=v.fields.orbitLens??38
    setView(v.mode,{room:v.fields.isolate??'',focus:v.focus,presentation:v.presentation,only:v.only});setDoors(v.doors??(v.closed?'closed':'open'))
    resetDesign()
    layerList.restore(v.hiddenItems)
@@ -1490,7 +1548,9 @@ function showViews(){
    camera.zoom=v.zoom
    if(inside())camera.quaternion.fromArray(v.orientation)
    else{controls.target.fromArray(v.target);controls.update()}
-   resize();updateLayers();updateGrid()
+   resize()
+   if(camera===dollhouse&&v.orbitZoom)moveOrbit(orbitDistance/v.orbitZoom)
+   updateLayers();updateGrid()
    if(narrow.matches)panel(false)
    canvas.focus()
   }
@@ -1506,6 +1566,7 @@ $('save').onsubmit=e=>{
  bookmarks.push({
   name:$('title').value.trim()||'View '+(bookmarks.length+1),
   mode:scope.mode,focus:scope.focus,presentation:scope.presentation,only:scope.only,position:camera.position.toArray(),
+  orbitZoom:camera===dollhouse?orbitDistance/camera.position.distanceTo(controls.target):undefined,
   target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,
   light:lights.snapshot(),hiddenItems:[...layerList.hidden],doors:get('doors'),
   measuring,points:points.map(p=>p.toArray()),fields:{...snapshot(fields),isolate:scope.room}
@@ -1586,7 +1647,7 @@ renderer.setAnimationLoop(now=>{
   camera.position.setFromSphericalCoords(snap.radius,T.MathUtils.lerp(snap.p,Math.PI/4,t),snap.a+snap.delta*t).add(controls.target)
   controls.update()
   if(t===1)snap=null
- }else if(scope.mode==='iso'&&!measuring&&get('spin')){
+ }else if(isOrbit(scope.mode)&&!measuring&&get('spin')){
   controls.autoRotate=true
   controls.autoRotateSpeed=get('speed')*(get('reverse')?-1:1)
   controls.update(dt)

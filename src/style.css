@@ -29,7 +29,8 @@ header button,#prompt button{background:transparent;font-size:17px;width:32px}
 #openPanel{border:1px solid;height:30px;background:var(--bg);padding:0 10px}
 nav{padding:4px 0;gap:2px}
 nav button{padding-inline:3px;letter-spacing:.02em}
-nav [data-view=outside]{flex-grow:1.4}
+nav [data-view]{flex:1 0 auto;padding-inline:2px;font-size:10px}
+@media(max-width:800px),(pointer:coarse){nav [data-view]{font-size:clamp(10px,3vw,12px)}}
 nav button,.pair button,form input,#list button:first-child{flex:1}
 details{border-top:1px solid var(--rule);padding:0 8px}
 details[open]{padding-bottom:6px}
@@ -159,7 +160,7 @@ summary svg,.step{display:none}
  .open #prompt{bottom:calc(56px + var(--edge));left:max(8px,env(safe-area-inset-left));transform:none}
 }
 
-.beforeFurniture{pointer-events:none}
+.beforeLayer{pointer-events:none}
 #walk .pair{margin-top:6px}
 
 /* Layer headings expand independently of their visibility switches. */

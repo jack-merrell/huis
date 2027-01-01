@@ -61,9 +61,13 @@ export async function squareRender(renderer,camera,draw,annotations,progress){
  const original=camera.projectionMatrix.clone()
  const square=original.clone()
  // Remove the mobile control sheet offset while retaining lens shift.
- const panel=camera.isOrthographicCamera&&camera.view?.enabled?camera.view:null
+ const panel=(camera.isOrthographicCamera||camera.userData.orbit)&&camera.view?.enabled?camera.view:null
  const width=size.x-2*(panel?.offsetX||0),height=size.y-2*(panel?.offsetY||0)
- if(panel)square.elements[12]=square.elements[13]=0
+ if(panel&&camera.isPerspectiveCamera){
+  square.elements[8]-=2*panel.offsetX/size.x
+  square.elements[9]+=2*panel.offsetY/size.y
+ }
+ else if(panel)square.elements[12]=square.elements[13]=0
  const span=Math.max(width,height)
  square.premultiply(new Matrix4().makeScale(size.x/span,size.y/span,1))
  const crop=new Matrix4()

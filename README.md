@@ -1,8 +1,10 @@
 # Huis
 
-An interactive Three.js apartment model with orthographic, plan and first-person views, adjustable sections and measurement tools.
+An interactive Three.js apartment model with orthographic, perspective, plan and first-person views, adjustable sections and measurement tools.
 
-Use **View → Room** in 3D, Plan or elevation views. Select **Whole flat** or reset View to leave isolation. Walk and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
+**View → Iso** is the default. **Perspective** orbits the same target with a 38 mm lens. Adjust Focal length from 24 mm for stronger perspective to 70 mm for a flatter view. The camera moves along the orbit radius to keep the subject framed. Drag to orbit and scroll or pinch to zoom. Saved views include the projection and lens.
+
+Use **View → Room** in Iso, Perspective, Plan or elevation views. Select **Whole flat** or reset View to leave isolation. Walk and Outside return to the full model. Saved views include the selected room. Room boundaries are defined in `src/rooms.js` in metres.
 
 **View → Walk** lets you walk with WASD, the arrow keys or the touch pad. Drag to look around. Enable **Correct verticals** to level the camera and adjust focal length. Drag vertically to shift the frame. **Save photo · PNG** captures either view with the current lighting and no controls.
 
@@ -22,7 +24,7 @@ Room dimensions, manual distances and all five designs use the same end marks, t
 
 **Preferences → Saved views** lets you save, recall and delete views. New views capture the camera, design focus, cutaway, layers, hidden objects, designs, rendering controls, lamp switches, daylight instant, labels, guides and measurements. Recall freezes sunlight at the saved time. Choose **Now** to resume live daylight. Older views can only restore the settings they recorded. Resetting preferences keeps saved views.
 
-**Layers** has expandable Furniture, Light fixtures, Fittings & appliances and Designs lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Checkboxes change visibility. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
+**Layers** has expandable Furniture, Light fixtures, Fittings & appliances and Designs lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Layer and object visibility changes fade over 220 ms unless reduced motion is enabled. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
 
 **Layers → Furniture** fades loose furniture, artwork and portable lamps together. Reduced motion switches instantly.
 

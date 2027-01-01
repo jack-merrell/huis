@@ -9,10 +9,12 @@ export const designs={
  focusHall:{room:'Hall',layer:'hallCabinet',extras:['hallAccessories'],dims:'designDims',slice:'front',depth:59,target:[5.55,1.215,-2.8],offset:[3.7,1.1,-6],size:[2.3,3.5]}
 }
 
+export const isOrbit=mode=>mode==='iso'||mode==='perspective'
+
 // Normal camera changes preserve room isolation. Design framing is temporary.
 export function nextView(previous,mode,{room=previous.focus?'':previous.room,focus=null,presentation='focus',only=false}={}){
- if(mode==='iso'&&Object.hasOwn(designs,focus))return {mode,room:designs[focus].room,focus,presentation:['isolate','sheet'].includes(presentation)?presentation:'focus'}
- if(only&&mode==='iso')return {mode,room:'',focus:null,only:true}
+ if(isOrbit(mode)&&Object.hasOwn(designs,focus))return {mode,room:designs[focus].room,focus,presentation:['isolate','sheet'].includes(presentation)?presentation:'focus'}
+ if(only&&isOrbit(mode))return {mode,room:'',focus:null,only:true}
  const isolated=mode!=='outside'&&mode!=='fps'&&footprints.has(room)
  return {mode,room:isolated?room:'',focus:null}
 }
