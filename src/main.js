@@ -1,3 +1,4 @@
+import {annotationImage} from './exportAnnotations.js'
 import {squareRender} from './squareRender.js'
 import {thermalFields} from './thermal.js'
 import {createPrintPass} from './printPass.js'
@@ -430,9 +431,9 @@ function label(text,cls=''){
 }
 const stage=$('stage')
 let widthPx, heightPx
-function project(p){
+function project(p,width=widthPx,height=heightPx){
  const v=p.clone().project(camera)
- return new T.Vector2((v.x+1)*widthPx/2,(1-v.y)*heightPx/2)
+ return new T.Vector2((v.x+1)*width/2,(1-v.y)*height/2)
 }
 function place(el,p,angle=0){
  el.style.transform='translate('+p.x+'px,'+p.y+'px) translate(-50%,-50%) rotate('+angle+'rad)'
@@ -487,6 +488,58 @@ function resetLinework(){
  for(const id of ['paper','ink','stroke']) $(id).value=$(id).defaultValue
  applyStyle()
 }
+function layoutAnnotations(width,height,labels){
+ const anchorAt=p=>project(p,width,height)
+ for(const [id,design] of Object.entries(designs)){
+  const visible=includesDesign(scope,id)
+  dimensionDrawers[id](visible&&$(design.layer).checked&&$(design.dims).checked,camera,width,height,separation())
+ }
+ const placed=[]
+ const size=+$('labelSize').value
+ const direction=camera.getWorldDirection(vec())
+ let drawing=''
+ if(!scope.room&&!flight&&!elevations[scope.mode]&&!separation()&&$('dims').checked&&!inside()&&scope.mode!=='outside'){
+  for(const d of dimensions){
+   const lift=scope.mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
+   const a=anchorAt(d.a.clone().setY(lift)),b=anchorAt(d.b.clone().setY(lift))
+   const halfWidth=dimensionText(d.mm,true).length*size*.32+3
+   if(a.distanceTo(b)<halfWidth*2+9)continue
+   const x=(a.x+b.x)/2,y=(a.y+b.y)/2
+   if(placed.some(r=>Math.abs(x-r.x)<halfWidth+r.halfWidth&&Math.abs(y-r.y)<size+4))continue
+   placed.push({x,y,halfWidth})
+   drawing+=dimension(a,b,null,d.mm,true)
+  }
+ }
+ if(points.length===1){
+  const {x,y}=anchorAt(points[0])
+  drawing+=`<circle cx="${x}" cy="${y}" r="2" fill="currentColor"/>`
+ }else if(points.length===2){
+  const mm=points[0].distanceTo(points[1])*1000
+  drawing+=dimension(anchorAt(points[0]),anchorAt(points[1]),null,mm)
+  $('message').textContent=dimensionText(mm)+' · '+(scope.mode==='plan'?'Plan':'3D')
+ }
+ if(drawing||sceneDimensions.firstChild)sceneDimensions.innerHTML=drawing
+ for(const [el,p] of rooms){
+  el.hidden=!inRoom(p)||!!flight||!!elevations[scope.mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
+  if(el.hidden)continue
+  const anchor=anchorAt(p)
+  // Stack nearby labels on narrow views. IBM Plex Mono is 0.6 em per glyph.
+  const halfWidth=2+el.textContent.length*size*.34
+  let y=anchor.y
+  for(let i=1;placed.some(r=>Math.abs(anchor.x-r.x)<halfWidth+r.halfWidth+2&&Math.abs(y-r.y)<size+4);i++){
+   y=anchor.y+(i%2?-1:1)*Math.ceil(i/2)*(size+4)
+  }
+  anchor.y=y
+  placed.push({x:anchor.x,y,halfWidth})
+  if(labels)labels.push({text:el.textContent.toUpperCase(),x:anchor.x,y,halfWidth})
+  else place(el,anchor)
+ }
+}
+function exportAnnotations(width,height){
+ const labels=[]
+ layoutAnnotations(width,height,labels)
+ return annotationImage(width,height,labels,+$('labelSize').value)
+}
 let exporting=false
 function draw(tileOrigin){
  dirty=false
@@ -497,49 +550,7 @@ function draw(tileOrigin){
  }
  const room=selectedRoom()
  for(const refresh of contours)refresh(camera)
- for(const [id,design] of Object.entries(designs)){
-  const visible=includesDesign(scope,id)
-  dimensionDrawers[id](visible&&$(design.layer).checked&&$(design.dims).checked,camera,widthPx,heightPx,separation())
- }
- const placed=[]
- const size=+$('labelSize').value
- const direction=camera.getWorldDirection(vec())
- let drawing=''
- if(!scope.room&&!flight&&!elevations[scope.mode]&&!separation()&&$('dims').checked&&!inside()&&scope.mode!=='outside'){
-  for(const d of dimensions){
-   const lift=scope.mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
-   const a=project(d.a.clone().setY(lift)),b=project(d.b.clone().setY(lift))
-   const halfWidth=dimensionText(d.mm,true).length*size*.32+3
-   if(a.distanceTo(b)<halfWidth*2+9)continue
-   const x=(a.x+b.x)/2,y=(a.y+b.y)/2
-   if(placed.some(r=>Math.abs(x-r.x)<halfWidth+r.halfWidth&&Math.abs(y-r.y)<size+4))continue
-   placed.push({x,y,halfWidth})
-   drawing+=dimension(a,b,null,d.mm,true)
-  }
- }
- if(points.length===1){
-  const {x,y}=project(points[0])
-  drawing+=`<circle cx="${x}" cy="${y}" r="2" fill="currentColor"/>`
- }else if(points.length===2){
-  const mm=points[0].distanceTo(points[1])*1000
-  drawing+=dimension(project(points[0]),project(points[1]),null,mm)
-  $('message').textContent=dimensionText(mm)+' · '+(scope.mode==='plan'?'Plan':'3D')
- }
- if(drawing||sceneDimensions.firstChild)sceneDimensions.innerHTML=drawing
- for(const [el,p] of rooms){
-  el.hidden=!inRoom(p)||!!flight||!!elevations[scope.mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
-  if(el.hidden)continue
-  const anchor=project(p)
-  // Stack nearby labels on narrow views. IBM Plex Mono is 0.6 em per glyph.
-  const halfWidth=2+el.textContent.length*size*.34
-  let y=anchor.y
-  for(let i=1;placed.some(r=>Math.abs(anchor.x-r.x)<halfWidth+r.halfWidth+2&&Math.abs(y-r.y)<size+4);i++){
-   y=anchor.y+(i%2?-1:1)*Math.ceil(i/2)*(size+4)
-  }
-  anchor.y=y
-  placed.push({x:anchor.x,y,halfWidth})
-  place(el,anchor)
- }
+ if(!tileOrigin)layoutAnnotations(widthPx,heightPx)
  const perspective=camera.isPerspectiveCamera
  document.querySelector('.scale').hidden=perspective
  const focalPixels=heightPx*camera.zoom/(2*Math.tan(T.MathUtils.degToRad(camera.fov??interior.fov)/2))
@@ -568,7 +579,7 @@ function draw(tileOrigin){
   sectionPlanes[0].constant+=.0001
  }
  const guideVisible=grid?.visible
- if((thermal||tileOrigin)&&grid)grid.visible=false
+ if(thermal&&grid)grid.visible=false
  renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
   const printed=['riso','water'].includes($('lightStyle').value)
@@ -1069,7 +1080,7 @@ $('squareRender').onclick=async()=>{
  dialog.showModal()
  exporting=true
  try{
-  const blob=await squareRender(renderer,camera,draw,(i,n)=>dialog.textContent='Rendering 8K · '+i+' / '+n)
+  const blob=await squareRender(renderer,camera,draw,exportAnnotations,(i,n)=>dialog.textContent='Rendering 8K · '+i+' / '+n)
   const link=document.createElement('a')
   link.href=URL.createObjectURL(blob)
   link.download='huis-8k.png'
@@ -1089,7 +1100,7 @@ $('capture').onclick=()=>{
  stop()
  if(measuring)toggleMeasure()
  draw()
- downloadPhoto(canvas)
+ downloadPhoto(canvas,exportAnnotations(widthPx,heightPx))
 }
 $('settings').onchange=e=>{
  if(e.target.id==='findItem')return

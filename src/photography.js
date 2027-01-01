@@ -6,7 +6,14 @@ export function photoProjection(camera,width,height,lens,shift){
  camera.setViewOffset(width,height,0,-height*shift/100,width,height)
 }
 
-export function downloadPhoto(canvas){
+export async function downloadPhoto(source,annotations){
+ const canvas=document.createElement('canvas')
+ canvas.width=source.width
+ canvas.height=source.height
+ const ctx=canvas.getContext('2d')
+ ctx.drawImage(source,0,0)
+ const overlay=await annotations
+ if(overlay)ctx.drawImage(overlay,0,0,canvas.width,canvas.height)
  canvas.toBlob(blob=>{
   if(!blob)return
   const link=document.createElement('a')

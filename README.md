@@ -6,7 +6,7 @@ Use **View → Room** in 3D, Plan or elevation views. Select **Whole flat** or r
 
 **View → Walk** lets you walk with WASD, the arrow keys or the touch pad. Drag to look around. Enable **Correct verticals** to level the camera and adjust focal length. Drag vertically to shift the frame. **Save photo · PNG** captures either view with the current lighting and no controls.
 
-**Rendering → Save 8K square · PNG** exports an 8192 × 8192 scene with the current style and camera. The square expands the shorter axis to keep the visible frame. Controls, compass, labels, guides and selection highlights are excluded.
+**Rendering → Save 8K square · PNG** exports an 8192 × 8192 scene with the current style and camera. The square expands the shorter axis to keep the visible frame. Enabled drawing guides, dimensions and room names are included. Controls, compass, ruler and selection highlights are excluded.
 
 **Layers → Floors** hides all apartment floors, including the slab, balcony, entrance gallery, thresholds and tile joints. Expand Floors to toggle Floor joints independently. Switching floors back on restores the chosen joint setting. Saved views include floor visibility. Floors start visible on reload.
 

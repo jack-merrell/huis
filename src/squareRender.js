@@ -54,7 +54,7 @@ async function encode(render){
  return new Blob(parts,{type:'image/png'})
 }
 
-export async function squareRender(renderer,camera,draw,progress){
+export async function squareRender(renderer,camera,draw,annotations,progress){
  const gl=renderer.getContext()
  const size=renderer.getSize(new Vector2())
  const originalRatio=renderer.getPixelRatio()
@@ -68,6 +68,16 @@ export async function squareRender(renderer,camera,draw,progress){
  square.premultiply(new Matrix4().makeScale(size.x/span,size.y/span,1))
  const crop=new Matrix4()
  try{
+  camera.updateMatrixWorld()
+  camera.projectionMatrix.copy(square)
+  camera.projectionMatrixInverse.copy(square).invert()
+  const overlay=await annotations(side/ratio,side/ratio)
+  const ctx=overlay&&document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+  if(ctx){
+   ctx.canvas.width=ctx.canvas.height=tile
+   // Match the bottom-up scanline order of readPixels.
+   ctx.setTransform(1,0,0,-1,0,tile)
+  }
   renderer.setDrawingBufferSize(extent/ratio,extent/ratio,ratio)
   return await encode(async(x,y,pixels)=>{
    progress(1+(y/tile)*(side/tile)+x/tile,(side/tile)**2)
@@ -77,7 +87,11 @@ export async function squareRender(renderer,camera,draw,progress){
    camera.projectionMatrix.multiplyMatrices(crop,square)
    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
    draw(new Vector2(x-pad,side-y-tile-pad))
-   gl.readPixels(pad,pad,tile,tile,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+   if(ctx){
+    ctx.drawImage(renderer.domElement,pad,pad,tile,tile,0,0,tile,tile)
+    ctx.drawImage(overlay,-x,-y,side,side)
+    pixels.set(ctx.getImageData(0,0,tile,tile).data)
+   }else gl.readPixels(pad,pad,tile,tile,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('Tile capture failed')
   })
  }finally{
