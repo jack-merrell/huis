@@ -1,11 +1,12 @@
-import {FramebufferTexture,RGBFormat,LinearFilter,ShaderMaterial,Vector2} from 'three'
+import {FramebufferTexture,WebGLRenderTarget,RGBFormat,LinearFilter,ShaderMaterial,Vector2} from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
-export const cinematicFields=['rgbShift','lensGlow','vignette','filmWarmth','filmGrain']
+export const cinematicFields=['focusBlur','rgbShift','lensGlow','vignette','filmWarmth','filmGrain']
 
 // Work in the final display colours. The HUD and exported annotations are
 // separate layers and stay crisp. Padded export tiles use full-image UVs.
-export function cinematicPass(renderer,get){
+export function cinematicPass(renderer,get,depthView){
+ let blur
  const u={
   frame:{value:null},size:{value:new Vector2()},origin:{value:new Vector2()},extent:{value:new Vector2()},
   ...Object.fromEntries(cinematicFields.map(id=>[id,{value:0}]))
@@ -70,6 +71,75 @@ export function cinematicPass(renderer,get){
    tex.minFilter=tex.magFilter=LinearFilter
   }
   renderer.copyFramebufferToTexture(tex)
-  quad.render(renderer)
+  if(u.focusBlur.value){
+   blur??=miniature(renderer)
+   const radius=Math.min(36,Math.min(u.extent.value.x,u.extent.value.y)*.026)*u.focusBlur.value
+   u.frame.value=blur(tex,size,radius,depthView())
+  }
+  try{quad.render(renderer)}finally{u.frame.value=tex}
+ }
+}
+
+// Tilt the plane towards the floor in camera space so overhead shots still
+// have a strip of sharp detail. The focus point itself stays on that plane.
+function miniature(renderer){
+ const uniforms={
+  image:{value:null},depths:{value:null},inverseProjection:{value:null},
+  focus:{value:null},stepUV:{value:new Vector2()},radius:{value:0}
+ }
+ const quad=new FullScreenQuad(new ShaderMaterial({
+  uniforms,depthTest:false,depthWrite:false,
+  vertexShader:`varying vec2 coord;
+   void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`
+   uniform sampler2D image,depths;
+   uniform mat4 inverseProjection;
+   uniform vec3 focus;
+   uniform vec2 stepUV;
+   uniform float radius;
+   varying vec2 coord;
+   void main(){
+    float depth=texture2D(depths,coord).r;
+    vec4 view=inverseProjection*vec4(coord*2.-1.,depth*2.-1.,1.);
+    vec3 delta=view.xyz/view.w-focus;
+    float distanceFromPlane=abs(delta.z-.48*delta.y);
+    float width=clamp(-focus.z*.14,.65,4.5);
+    float blur=radius*smoothstep(.03,1.,distanceFromPlane/width);
+    vec3 color=texture2D(image,coord).rgb;
+    if(blur>.25){
+     float weight=1.;
+     for(int i=1;i<=12;i++){
+      float t=float(i)/12.;
+      vec2 offset=stepUV*blur*t;
+      float w=exp(-2.6*t*t);
+      color+=w*(texture2D(image,coord+offset).rgb+texture2D(image,coord-offset).rgb);
+      weight+=2.*w;
+     }
+     color/=weight;
+    }
+    gl_FragColor=vec4(color,1.);
+   }`
+ }))
+ const options={depthBuffer:false}
+ const horizontal=new WebGLRenderTarget(1,1,options)
+ const vertical=new WebGLRenderTarget(1,1,options)
+ return (frame,size,radius,{camera,depths,focus})=>{
+  uniforms.depths.value=depths
+  uniforms.inverseProjection.value=camera.projectionMatrixInverse
+  uniforms.focus.value=focus
+  uniforms.radius.value=radius
+  horizontal.setSize(size.x,size.y)
+  vertical.setSize(size.x,size.y)
+  try{
+   uniforms.image.value=frame
+   uniforms.stepUV.value.set(1/size.x,0)
+   renderer.setRenderTarget(horizontal)
+   quad.render(renderer)
+   uniforms.image.value=horizontal.texture
+   uniforms.stepUV.value.set(0,1/size.y)
+   renderer.setRenderTarget(vertical)
+   quad.render(renderer)
+   return vertical.texture
+  }finally{renderer.setRenderTarget(null)}
  }
 }

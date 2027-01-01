@@ -16,6 +16,8 @@ Use **View → Room** in Iso, Perspective, Plan or elevation views. Select **Who
 
 **Cutaway** controls how much of the apartment is exposed. With **Follow camera** on, **Section** cuts through the walls as you orbit. For the whole flat in Iso or Perspective, choose **Dollhouse** to remove the nearest exterior walls and their fittings while keeping internal partitions and furniture intact. Cut from sets a fixed direction. Layer gap separates the building elements vertically.
 
+**Layers → Door position** sits directly under Walls. Choose Open, Ajar or Closed. Enable Walls to use the selector.
+
 **Layers → Walls** hides the apartment walls, door and window assemblies and section outlines together. Floors, furniture and the ceiling remain independently controlled. Walls start visible on reload. Saved views remember their visibility.
 
 **Preferences → Remember settings on reload** is off by default. Enable it to retain settings across visits. Named views remain available independently.
@@ -136,7 +138,7 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 **Denoise** suppresses isolated bright samples and smooths nearby tones. Lower it to bring back fine texture. Adjusting this setting or the cinematic effects reuses the current trace.
 
-**Rendering → Cinematic effects** adds RGB shift, glow, vignette, warmth and film grain to the image before labels and controls. All five start at zero. Use ↺ to clear just the effects.
+**Rendering → Cinematic effects** adds depth of field, RGB shift, glow, vignette, warmth and film grain before labels and controls. All six start at zero. Increase Depth of field and tap a surface to focus. The tilted focus plane passes through the selected point as you orbit. Reset focus returns to automatic focus. Measurement takes priority when active. Use ↺ to clear just the effects.
 
 **Save traced frame · PNG** captures the current viewport with annotations. Tracing is capped at 0.9 megapixels before upscaling to the viewport. The 8K square export is available in the other styles. The trace uses the apartment meshes, Blender colours, maps, sun and switched lights. Window glass is treated as clear, and procedural finishes, live precipitation, section caps and the drawing grid are preview-only.
 

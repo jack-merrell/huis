@@ -69,8 +69,8 @@ export function createOcclusion(renderer,plane){
    }
   `
  }))
- return (parts,camera,strength,dots,color)=>{
-  if(!strength)return
+ function depth(parts,camera){
+  for(const proxy of surfaces.values())proxy.visible=false
   for(const mesh of parts){
    if(mesh.material.transparent)continue
    if(!surfaces.has(mesh)){
@@ -80,26 +80,35 @@ export function createOcclusion(renderer,plane){
     depthScene.add(proxy)
    }
    const proxy=surfaces.get(mesh)
+   proxy.geometry=mesh.geometry
    proxy.visible=mesh.visible
    proxy.matrix.copy(mesh.matrixWorld)
   }
   const size=renderer.getSize(uniforms.size.value)
   target.setSize(size.x,size.y)
   uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse)
+  try{
+   renderer.setRenderTarget(target)
+   renderer.render(depthScene,camera)
+   return target.depthTexture
+  }finally{renderer.setRenderTarget(null)}
+ }
+ function shade(parts,camera,strength,dots,color){
+  if(!strength)return
+  const texture=depth(parts,camera)
   uniforms.strength.value=strength
   uniforms.dots.value=dots
   uniforms.ink.value.set(color)
   uniforms.ratio.value=renderer.getPixelRatio()
   const clear=renderer.autoClear
   try{
-   renderer.setRenderTarget(target)
-   renderer.render(depthScene,camera)
-   renderer.setRenderTarget(null)
    renderer.autoClear=false
    quad.render(renderer)
+   return texture
   }finally{
    renderer.setRenderTarget(null)
    renderer.autoClear=clear
   }
  }
+ return {shade,depth}
 }

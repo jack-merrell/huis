@@ -603,7 +603,22 @@ function exportAnnotations(width,height){
  layoutAnnotations(width,height,labels)
  return annotationImage(width,height,labels,+$('labelSize').value)
 }
-const finishFrame=cinematicPass(renderer,id=>get(id))
+// Share the depth pass with ambient occlusion and all samples of a still trace.
+let frameDepth
+const finishFrame=cinematicPass(renderer,id=>get(id),()=>{
+ const stored=get('focusPoint').split(',').map(Number)
+ const focus=stored.length===3&&stored.every(Number.isFinite)
+  ?vec(...stored).applyMatrix4(camera.matrixWorldInverse)
+  :inside()?vec(0,0,-3):controls.target.clone().applyMatrix4(camera.matrixWorldInverse)
+ if(frameDepth)return {focus,depths:frameDepth,camera}
+ const room=selectedRoom()
+ const previous=renderer.clippingPlanes
+ renderer.clippingPlanes=[...(room?.planes??[]),...($('slice').value?sectionPlanes:[])]
+ try{
+  frameDepth=occlusion.depth(street.visible?parts.concat(street.children.filter(m=>m.isMesh)):parts,camera)
+  return {focus,depths:frameDepth,camera}
+ }finally{renderer.clippingPlanes=previous}
+})
 let exporting=false
 let tracer,traceModule,traceLoading=false,traceAt=0,traceStarted=false,traceFailed=false
 function previewPath(){
@@ -691,6 +706,7 @@ function draw(tileOrigin){
  renderScene(room,tileOrigin)
 }
 function renderScene(room,tileOrigin){
+ frameDepth=null
  renderBase(room,tileOrigin)
  finishFrame(tileOrigin)
 }
@@ -733,7 +749,7 @@ function renderBase(room,tileOrigin){
   if(xray||printed)return
   if(!flight&&scope.mode!=='outside'&&!['flat','study'].includes($('lightStyle').value)){
    const tonal=$('lightStyle').value==='tonal'
-   occlusion(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
+   frameDepth=occlusion.shade(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
   }
  }finally{renderer.clippingPlanes=[];if(grid)grid.visible=guideVisible}
 }
@@ -1019,16 +1035,26 @@ function toggleMeasure(){
  $('view').classList.toggle('measuring',measuring)
  clearMeasure()
 }
+function focusAt(point){
+ $('focusPoint').value=point?point.toArray().join(','):''
+ refreshEffects()
+ persist()
+}
+$('focusAuto').onclick=()=>focusAt(null)
 let down
-$('view').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
+$('view').addEventListener('pointerdown',e=>{down=e.isPrimary?[e.clientX,e.clientY]:null})
+$('view').addEventListener('pointercancel',()=>{down=null})
+$('view').addEventListener('pointermove',e=>{
+ if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)down=null
+})
 $('view').addEventListener('pointerup',e=>{
- if(!measuring||!down||e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
+ if((!measuring&&(!+get('focusBlur')||onSheet()))||!down||e.button!==0||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return
  const rect=stage.getBoundingClientRect()
  const pointer=new T.Vector2(e.clientX-rect.left,e.clientY-rect.top)
  ray.setFromCamera({x:pointer.x/widthPx*2-1,y:1-pointer.y/heightPx*2},camera)
  const hits=ray.intersectObjects(parts.filter(o=>o.visible).concat(street.visible?street.children:[]),false)
  const wall=h=>h.object.userData.group==='wall'
- const hit=hits.find(h=>inRoom(h.point)&&((!wall(h)&&!$('slice').value)||plane.distanceToPoint(h.point)>=0))
+ const hit=hits.find(h=>(measuring||!h.object.material.transparent)&&inRoom(h.point)&&((!wall(h)&&!$('slice').value)||plane.distanceToPoint(h.point)>=0))
  // A cut face has no triangles. Detect a solid at the plane by counting
  // wall entries and exits before the ray crosses the section.
  const cutPoint=cap.visible&&ray.ray.intersectPlane(plane,vec())
@@ -1040,11 +1066,13 @@ $('view').addEventListener('pointerup',e=>{
    if(wall(h))winding+=Math.sign(h.face.normal.dot(ray.ray.direction))
   }
   if(winding&&(!hit||limit<hit.distance)){
-   pick(cutPoint)
+   if(measuring)pick(cutPoint)
+   else focusAt(cutPoint)
    return
   }
  }
  if(!hit)return
+ if(!measuring)return focusAt(hit.point)
  const p=hit.point.clone()
  const vertices=hit.object.geometry.attributes.position
  let nearest=9
@@ -1141,6 +1169,7 @@ function sync(){
  $('sunlight').parentElement.hidden=flat||tonal||study
  $('interiorControls').hidden=wire||flat||study
  const stroke=$('stroke')
+ $('focusAuto').disabled=!get('focusPoint')
  $('pathControls').hidden=style!=='path'
  $('squareRender').parentElement.hidden=style==='path'
  $('capture').parentElement.hidden=style==='path'
@@ -1192,7 +1221,7 @@ $('randomPalette').onclick=()=>{
  persist()
 }
 const abstractionFields=['riso','card'].map(style=>style+'Abstraction')
-const artFields=[...cinematicFields,'pathSamples','pathBounces','pathDenoise',...studyFields,...abstractionFields,...thermalFields,'waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
+const artFields=[...cinematicFields,'focusPoint','pathSamples','pathBounces','pathDenoise',...studyFields,...abstractionFields,...thermalFields,'waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
@@ -1301,7 +1330,7 @@ function refreshEffects(){
  else if(!traceStarted)dirty=true
 }
 $('resetCinema').onclick=()=>{
- restore(cinematicFields,initial)
+ restore([...cinematicFields,'focusPoint'],initial)
  refreshEffects()
  persist()
 }
@@ -1680,7 +1709,7 @@ function showViews(){
    resetDesign()
    layerList.restore(v.hiddenItems)
    restore(overlays,initial)
-   restore([...cinematicFields,'pathDenoise',...abstractionFields,'studyRange'],initial)
+   restore([...cinematicFields,'focusPoint','pathDenoise',...abstractionFields,'studyRange'],initial)
    $('weatherMode').value='off'
    $('weatherOffset').value=0
    $('autoCut').value='section'

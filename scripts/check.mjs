@@ -801,12 +801,20 @@ assert(Math.abs(centreZ('HAY | Story Blue pouf')-centreZ('Forti | 180 × 200 mat
 {
  const {cinematicPass}=await import('../src/cinematic.js')
  const settings={}
- let copies=0,uniforms
+ let copies=0,uniforms,target,depthCalls=0
+ const steps=[]
  const pass=cinematicPass({
   getDrawingBufferSize:size=>size.set(2304,2304),
   copyFramebufferToTexture(){copies++},
-  render(mesh){uniforms=mesh.material.uniforms}
- },id=>settings[id]??0)
+  setRenderTarget(value){target=value},
+  render(mesh){
+   uniforms=mesh.material.uniforms
+   if(target)steps.push(uniforms.stepUV.value.clone())
+  }
+ },id=>settings[id]??0,()=>{
+  depthCalls++
+  return {camera:new T.OrthographicCamera(),focus:new T.Vector3(0,0,-2),depths:new T.Texture()}
+ })
  pass()
  assert.equal(copies,0)
  settings.filmWarmth=-40
@@ -818,4 +826,10 @@ assert(Math.abs(centreZ('HAY | Story Blue pouf')-centreZ('Forti | 180 × 200 mat
  assert.deepEqual(uniforms.origin.value.toArray(),[0,0])
  assert.deepEqual(uniforms.extent.value.toArray(),[2304,2304])
  assert.equal(copies,2)
+ assert.equal(depthCalls,0)
+ settings.focusBlur=60
+ pass()
+ assert.equal(depthCalls,1)
+ assert.equal(target,null)
+ assert.deepEqual(steps.map(s=>s.toArray()),[[1/2304,0],[0,1/2304]])
 }

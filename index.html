@@ -140,9 +140,8 @@
 </div>
 </section>
 <div id="structure">
-<div class="layerHead"><button class="branch" aria-controls="wallsList" aria-expanded="false">Walls</button>
-<input aria-label="Show walls" id="walls" type="checkbox" checked autocomplete="off"></div>
-<div id="wallsList" class="children" hidden><label>Door position<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label></div>
+<label>Walls<input aria-label="Show walls" id="walls" type="checkbox" checked autocomplete="off"></label>
+<label>Door position<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label>
 <div class="layerHead"><button class="branch" aria-controls="floorsList" aria-expanded="false">Floors</button>
 <input aria-label="Show floors" id="floors" type="checkbox" checked autocomplete="off"></div>
 <div id="floorsList" class="children" hidden><label>Floor joints<input id="joints" type="checkbox" checked autocomplete="off"></label></div>
@@ -293,6 +292,10 @@
 </div>
 <div class="layerHead"><button class="branch" aria-controls="cinematic" aria-expanded="false">Cinematic effects</button><button class="localReset" type="button" id="resetCinema" title="Reset effects" aria-label="Reset cinematic effects">↺</button></div>
 <div id="cinematic" hidden>
+<div data-range="focusBlur Depth_of_field 0 100 1 0 %"></div>
+<input id="focusPoint" type="hidden" value="">
+<small>Increase blur, then tap the scene to focus.</small>
+<div class="pair"><button type="button" id="focusAuto">Reset focus</button></div>
 <div data-range="rgbShift RGB_shift 0 100 1 0 %"></div>
 <div data-range="lensGlow Glow 0 100 1 0 %"></div>
 <div data-range="vignette Vignette 0 100 1 0 %"></div>
