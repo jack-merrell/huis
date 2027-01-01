@@ -144,7 +144,7 @@
 </details>
 <details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
 <div class="groupBody">
-<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="riso">Risograph</option><option value="water">Watercolour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="thermal">Thermal Camera</option><option value="xray">X-ray</option></select></label>
+<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="riso">Risograph</option><option value="card">Papercraft</option><option value="pencil">Pencil</option><option value="water">Watercolour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="thermal">Thermal Camera</option><option value="xray">X-ray</option></select></label>
 <div class="pair"><button type="button" id="squareRender">Save 8K square · PNG</button></div>
 <dialog id="renderProgress" aria-live="polite"></dialog>
 <div id="heatControls" hidden>
@@ -164,6 +164,21 @@
 <label>Ink 3<output id="ink3Code"></output><span class="swatch"><input type="color" id="ink3" value="#eab637"></span></label>
 <div data-range="register Misregistration 0 6 0.1 1.3 px"></div>
 <div data-range="grain Grain 0 100 1 32 %"></div>
+</div>
+<div id="cardControls" hidden>
+<div class="subhead">Papercraft</div>
+<div data-range="cardColour Colour_saturation 0 150 1 78 %"></div>
+<div data-range="foldInk Fold_line_darkness 0 100 1 52 %"></div>
+<div data-range="facets Facet_amount 0 100 1 65 %"></div>
+<div data-range="cardSoft Shadow_softness 0 100 1 46 %"></div>
+</div>
+<div id="pencilControls" hidden>
+<div class="subhead">Pencil</div>
+<div data-range="graphite Pencil_darkness 0 100 1 68 %"></div>
+<div data-range="hatching Hatch_density 0 100 1 56 %"></div>
+<div data-range="smudge Smudge_amount 0 100 1 38 %"></div>
+<div data-range="pencilWobble Line_wobble 0 100 1 32 %"></div>
+<div data-range="pencilPaper Paper_texture 0 100 1 50 %"></div>
 </div>
 <div id="waterControls" hidden>
 <div class="subhead">Watercolour</div>

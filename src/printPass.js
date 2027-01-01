@@ -125,6 +125,67 @@ vec3 water(vec2 p,float tooth){
  vec3 c=mix(paper,paint,clamp(depth+stroke*.2,0.,1.));
  return c*(1.-.09*edge*wash)+tooth*textureAmount*.16;
 }
+uniform bool pencil,card;
+uniform float graphite,hatching,smudge,pencilWobble,pencilPaper;
+uniform float cardColour,foldInk,cardSoft;
+
+// Fade fine strokes into a tone when they fall below pixel resolution.
+float hatch(float t){
+ float width=fwidth(t);
+ float stroke=1.-smoothstep(.025,.13+.3*width,abs(fract(t)-.5));
+ return mix(stroke,.16,smoothstep(.18,.75,width));
+}
+vec3 sketch(vec2 p,float tooth){
+ vec2 drift=vec2(noise(p/12.),noise(p/9.+17.))-.5;
+ vec2 shift=pencilWobble*(2.4*drift+.38*tooth);
+ float base=value(sampleAt(shift));
+ float pressure=noise(p/7.+6.);
+ float nearInk=0.,rub=0.,contrast=0.;
+ for(int i=0;i<8;i++){
+  float a=float(i)*2.4;
+  vec2 dir=vec2(cos(a),sin(a));
+  float v=value(sampleAt(shift+dir*(.28+.65*pressure)));
+  nearInk+=1.-smoothstep(.02,.32,v);
+  contrast=max(contrast,abs(v-base));
+  rub+=1.-value(sampleAt(shift+dir*vec2(1.35,.72)*smudge*(1.+float(i)*.55)));
+ }
+ nearInk*=.125;
+ rub*=.125;
+ float tone=1.-base;
+ float lineWeight=1.-smoothstep(.04,.34,base);
+ float contact=nearInk*(.46+pressure)+contrast*.15;
+ float freq=.095+.29*hatching;
+ vec2 q=p+drift*2.+tooth*.35;
+ float marks=hatch(dot(q,vec2(.79,.61))*freq)*smoothstep(.06,.45,tone)
+            +hatch(dot(q,vec2(-.55,.84))*freq*.88)*smoothstep(.35,.68,tone);
+ float lead=.37*tone+.52*lineWeight+contact+.62*marks*sqrt(hatching);
+ lead+=smudge*(rub*.46-tone*.18);
+ lead*=.86+.28*pressure+tooth*.23;
+ return vec3(.975+tooth*pencilPaper*.16-clamp(lead*graphite*1.38,0.,.95));
+}
+
+vec3 papercraft(vec2 p,float tooth){
+ vec2 cut=.44*(vec2(noise(p/5.),noise(p/6.+7.))-.5)+.12*tooth;
+ vec4 tap=texture2D(source,vUv+cut*pixel);
+ vec3 stock=sRGBTransferOETF(tap).rgb;
+ float shade=0.,score=0.;
+ vec3 surround=vec3(0);
+ for(int i=0;i<8;i++){
+  float a=float(i)*2.4;
+  vec2 dir=vec2(cos(a),sin(a));
+  vec4 s=texture2D(source,vUv+pixel*(cut+dir*(.4+cardSoft*(.7+.67*float(i)))));
+  shade+=1.-smoothstep(.3,.71,s.a);
+  vec3 neighbour=sampleAt(cut+dir*.82);
+  surround+=neighbour;
+  score+=smoothstep(.06,.38,value(stock)-value(neighbour));
+ }
+ float lineMask=1.-smoothstep(.015,.18,value(stock));
+ vec3 c=mix(stock,surround*.125,lineMask);
+ c=mix(vec3(value(c)),c,cardColour);
+ float shadow=mix(1.-smoothstep(.3,.71,tap.a),shade*.125,cardSoft);
+ float crease=clamp(lineMask+.085*score,0.,1.);
+ return mix(c,vec3(.105,.085,.07),crease*foldInk)*(1.-.21*shadow-.014*score)+tooth*.026;
+}
 void main(){
  // Reconstruct the visible surface from the existing print pass. Project all
  // three axes at equal scale so vertical walls carry the same marks as floors.
@@ -137,18 +198,19 @@ void main(){
  float tooth=(noise(p*3.)-.5)*(1.-smoothstep(.35,1.5,footprint))
             +(noise(p*1.3)-.5)*(1.-smoothstep(1.,3.,footprint))
             +.55*(noise(p/4.)-.5);
- gl_FragColor=vec4(riso?printInk(tooth):water(p,tooth),1.);
+ gl_FragColor=vec4(pencil?sketch(p,tooth):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth),1.);
 }
 `
 
 // Sample the finished flat drawing so clipping, stencils and linework stay intact.
 // Use an sRGB attachment to retain detail in dark inks.
+const drawingFields=['graphite','hatching','smudge','pencilWobble','pencilPaper','cardColour','foldInk','cardSoft']
 export function createPrintPass(renderer){
  const pigments=Array.from({length:5},()=>new T.Color())
  const uniforms={pigments:{value:pigments},source:{value:null},pixel:{value:new T.Vector2()}}
  const size=new T.Vector2()
  for(const key of ['paper','line','ink1','ink2','ink3'])uniforms[key]={value:new T.Color()}
- for(const key of ['riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','mottle','speckle','wobble','licence'])uniforms[key]={value:0}
+ for(const key of [...drawingFields,'pencil','card','riso','thirdInk','registerPx','grain','wash','bleed','textureAmount','softness','mottle','speckle','wobble','licence'])uniforms[key]={value:0}
  const quad=new FullScreenQuad(new T.ShaderMaterial({
   uniforms,depthTest:false,depthWrite:false,fragmentShader,
   vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
@@ -176,6 +238,9 @@ export function createPrintPass(renderer){
   uniforms.clipToWorld.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   uniforms.pixel.value.set(renderer.getPixelRatio()/size.x,renderer.getPixelRatio()/size.y)
   for(const id of ['paper','line','ink1','ink2','ink3'])uniforms[id].value.set($(id==='line'?'ink':id).value).convertLinearToSRGB()
+  uniforms.card.value=$('lightStyle').value==='card'
+  uniforms.pencil.value=$('lightStyle').value==='pencil'
+  for(const id of drawingFields)uniforms[id].value=+$(id).value/100
   uniforms.riso.value=$('lightStyle').value==='riso'
   uniforms.thirdInk.value=$('thirdInk').checked
   uniforms.registerPx.value=+$('register').value

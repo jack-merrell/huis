@@ -582,7 +582,7 @@ function draw(tileOrigin){
  if(thermal&&grid)grid.visible=false
  renderer.clippingPlanes=room?(slicing?[...room.planes,...sectionPlanes]:room.planes):slicing?sectionPlanes:[]
  try{
-  const printed=['riso','water'].includes($('lightStyle').value)
+  const printed=['riso','water','pencil','card'].includes($('lightStyle').value)
   if(thermal){
    const sheet=narrow.matches&&$('controls').getBoundingClientRect()
    const w=sheet?.width&&widthPx>heightPx?sheet.left:widthPx
@@ -893,6 +893,13 @@ function sync(){
  $('appearance').hidden=thermal
  $('stage').classList.toggle('thermal',thermal)
  $('stage').classList.toggle('inverted',thermal&&get('heatPalette')==='black')
+ const pencil=style==='pencil'
+ const card=style==='card'
+ $('cardControls').hidden=!card
+ $('pencilControls').hidden=!pencil
+ for(const id of ['paper','ink'])$(id).closest('label').hidden=pencil||card&&id==='ink'
+ $('labels').style.color=pencil?'#303030':''
+ $('labels').style.setProperty('--paper',pencil?'#fafafa':$('paper').value)
  $('risoControls').hidden=style!=='riso'
  $('waterControls').hidden=style!=='water'
  $('ink3').closest('label').hidden=!$('thirdInk').checked
@@ -900,7 +907,7 @@ function sync(){
   $(id+'Code').value=$(id).value.toUpperCase()
   $(id).parentElement.style.setProperty('--sample',$(id).value)
  }
- const flat=['flat','riso','water'].includes(style), wire=style==='xray', tonal=style==='tonal'
+ const flat=['flat','riso','water','pencil','card'].includes(style), wire=style==='xray', tonal=style==='tonal'
  $('wallTint').parentElement.hidden=style!=='default'&&style!=='diagram'
  $('toneControls').hidden=!tonal
  $('toneAO').parentElement.hidden=scope.mode==='outside'
@@ -916,10 +923,10 @@ function sync(){
  $('flatStroke').parentElement.hidden=!flat
  if(flat||tonal){
   stroke.value=$(tonal?'toneStroke':'flatStroke').value
- }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||['flat','riso','water'].includes(previousStyle)||previousStyle==='tonal'||style==='default')){
+ }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||['flat','riso','water','pencil','card'].includes(previousStyle)||previousStyle==='tonal'||style==='default')){
   stroke.value=style==='shaded'?0:stroke.defaultValue
  }
- if(flat||tonal||style!==previousStyle)ink.setStyle($('ink').value,+stroke.value,$('paper').value)
+ if(flat||tonal||style!==previousStyle)ink.setStyle(pencil||card?'#000000':$('ink').value,+stroke.value,pencil?'#ffffff':$('paper').value)
  previousStyle=style
  $('labels').style.setProperty('--type',$('labelSize').value+'px')
  $('gridDetails').hidden=!+$('grid').value
@@ -956,7 +963,7 @@ $('randomPalette').onclick=()=>{
  dirty=true
  persist()
 }
-const artFields=[...thermalFields,'ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
+const artFields=[...thermalFields,'cardColour','foldInk','facets','cardSoft','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
@@ -994,7 +1001,7 @@ function persist(){
  write('rememberOptIn',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
- if(['shaded','flat','tonal','riso','water'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
+ if(['shaded','flat','tonal','riso','water','pencil','card'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
  if(settings.lightStyle==='xray')settings.lightStyle='default'
  write('preferences',get('remember')?settings:{})
 }

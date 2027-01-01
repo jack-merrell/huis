@@ -292,10 +292,10 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  function now(){live=true;show(DateTime.now().setZone(zone))}
  $('now').onclick=now
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
- const unlit=()=>['flat','water','riso'].includes(style.value)||style.value==='tonal'||style.value==='xray'
+ const unlit=()=>['flat','water','riso','pencil','card'].includes(style.value)||style.value==='tonal'||style.value==='xray'
  let lastStyle=style.value==='shaded'?'shaded':'diagram'
  let resumeSun=true
- if(!['flat','tonal','riso','water','thermal'].includes(style.value))style.value='default'
+ if(!['flat','tonal','riso','water','pencil','card','thermal'].includes(style.value))style.value='default'
  function syncStyle(){
   if(unlit()||style.value==='thermal')return
   if(style.value!=='default')lastStyle=style.value
@@ -353,9 +353,9 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   uniforms.diagramInk.value.set($('ink').value)
   uniforms.diagramMode.value=$('lightStyle').value==='diagram'
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
-  const painting=['riso','water'].includes(style.value)
+  const painting=['riso','water','pencil','card'].includes(style.value)
   const solid=style.value==='flat'||painting
-  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{water:style.value==='water',saturation:1,paperMix:0,contrast:1,artwork:true}:{
+  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{card:style.value==='card',facets:+$('facets').value/100,pencil:style.value==='pencil',water:style.value==='water',saturation:1,paperMix:0,contrast:1,artwork:true}:{
    saturation:+$('saturation').value/100,paperMix:+$('paperMix').value/100,
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })
@@ -363,7 +363,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   if(pendingPrints.length&&(style.value==='diagram'||style.value==='shaded'||(tonal&&$('toneArt').checked)||(solid&&(painting||$('artwork').checked)))){
    for(const load of pendingPrints.splice(0))load()
   }
-  const studio=tonal&&$('toneLight').value==='studio'
+  const studio=style.value==='pencil'||style.value==='card'||tonal&&$('toneLight').value==='studio'
   const daylight=tonal|| (solid?!painting&&$('flatShadows').checked:!unlit()&&$('sunlight').checked)
   const lamps=$('lighting').checked&&(tonal?$('toneLamps').checked:!unlit()&&style.value!=='default'&&$('lamps').checked)
   if(tonal){
@@ -385,7 +385,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   previous=key
   const active=!tonal&&!solid&&(daylight||lamps)
   const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
-  scene.background=backdrop?renderSky(backdrop):paperColor
+  scene.background=style.value==='pencil'?white:backdrop?renderSky(backdrop):paperColor
   $('instrument').style.setProperty('--compass',backdrop?.compass??'')
   $('stage').querySelector('.scale').style.setProperty('--scale-ink',backdrop?.scale??'')
   sun.position.copy(sun.target.position).addScaledVector(studio?studioDirection:solar.direction,18)

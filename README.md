@@ -136,6 +136,10 @@ Start with continuous shading or choose 8, 5 or 3 tones for stepped fills. Occlu
 
 This is an illustration, not a temperature measurement or a building energy model. Room offsets, conduction, panel output, air plumes and lamp heating are estimates. Switching heating off shows a compressed cooldown over four seconds. The small bedroom radiator follows the window width with an estimated 700 mm height and a single 22 mm deep ribbed panel to clear the storage door.
 
+**Pencil** draws in graphite using material brightness and studio shadows. Adjust pencil darkness, hatch density, smudge amount, line wobble and paper texture.
+
+**Papercraft** gives surfaces a matte card finish. Adjust colour saturation, fold line darkness, facet amount and shadow softness. Both styles use the Flat Colour stroke width, save their settings with views and support square PNG export.
+
 **Risograph** separates the flat drawing into navy and coral inks. Choose custom colours or enable a third ink. Misregistration shifts the plates in screen pixels and Grain adjusts the paper and ink texture. Overlapping plates multiply their colours.
 
 **Watercolour** spreads pigment beyond ink outlines with Bleed. Pale furniture takes a deeper wash in plan view. Set Artistic licence to zero for material hues. Choose North Sea, Orchard, Terracotta, Dusk, Wildflower or Lagoon. Washes cover the whole model, including pale doors, ceilings and fittings. Adjacent wall faces take different washes. Randomise colours selects a new seeded mix. Imperfections adds optional uneven washes, speckles and edge wobble. These marks and the grain in both print styles follow the apartment as the camera moves. The blank paper stays fixed. Saved views retain these settings, the palette and seed. Both styles use the Flat Colour stroke width.

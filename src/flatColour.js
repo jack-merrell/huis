@@ -4,10 +4,13 @@ import * as T from 'three'
 // No light response, normal maps, or surface grain enter the colour calculation.
 export function createFlatColour(){
  const palette={
-  water:{value:false},sheet:{value:new T.Color()},lineInk:{value:new T.Color()},
+  card:{value:false},facets:{value:0},pencil:{value:false},water:{value:false},sheet:{value:new T.Color()},lineInk:{value:new T.Color()},
   saturation:{value:.75},paperMix:{value:.15},contrast:{value:.9},artwork:{value:true}
  }
  function update(paper,ink,settings){
+  palette.card.value=!!settings.card
+  palette.facets.value=settings.facets??0
+  palette.pencil.value=!!settings.pencil
   palette.water.value=!!settings.water
   palette.sheet.value.copy(paper)
   palette.lineInk.value.copy(ink)
@@ -26,7 +29,8 @@ export function createFlatColour(){
     #include <shadowmask_pars_fragment>
     uniform vec3 sheet,lineInk;
     uniform float saturation,paperMix,contrast;
-    uniform bool artwork,water;
+    uniform bool artwork,water,pencil,card;
+    uniform float facets;
    `)
    .replace('#include <map_fragment>',`
     #ifdef PRINT
@@ -48,10 +52,25 @@ export function createFlatColour(){
      float band=sin(PI*veneer)*(1.-smoothstep(.25,1.,fwidth(veneer)));
      rgb=mix(rgb,sqrt(lineInk),.16*max(0.,band));
     #endif
-    rgb=mix(rgb,sqrt(lineInk),.13*(1.-step(.5,getShadowMask())));
+    float shadow=1.-step(.5,getShadowMask());
+    if(pencil){
+     // Reserve black for linework. Oblique planes and cast shadows take more lead.
+     vec3 n=inverseTransformDirection(normal,viewMatrix);
+     float shade=1.-max(0.,dot(n,normalize(vec3(-.72,1.,.43))));
+     rgb=vec3(max(.29,.52+.48*grey-.19*shade-.26*shadow));
+    }else if(card){
+     // Use the triangle plane, even on meshes with smoothed vertex normals.
+     vec3 face=inverseTransformDirection(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),viewMatrix);
+     float light=dot(face,normalize(vec3(-.72,1.,.43)))*.5+.5;
+     float bands=12.-9.*facets;
+     float plane=floor(light*bands+.5)/bands;
+     rgb=mix(rgb,vec3(.99,.975,.94),.24)*(.96+(.12+.32*facets)*(plane-.72));
+    }else rgb=mix(rgb,sqrt(lineInk),.13*shadow);
     vec3 outgoingLight=rgb*rgb;
     #include <opaque_fragment>
     // Print-buffer alpha distinguishes painted geometry from bare paper (1).
+    // Card alpha records cast shadows separately from the matte stock.
+    if(card)gl_FragColor.a=.75-.5*shadow;
     if(water){
      #ifdef WALL_WASH
      vec3 axis=abs(inverseTransformDirection(normal,viewMatrix));

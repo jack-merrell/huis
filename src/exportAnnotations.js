@@ -5,8 +5,9 @@ import font from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal
 export async function annotationImage(width,height,labels,size){
  const dimensions=Array.from(document.querySelectorAll('#labels svg'),svg=>svg.innerHTML).join('')
  if(!dimensions&&!labels.length)return null
- const paper=document.getElementById('paper').value
- const ink=document.getElementById('ink').value
+ const pencil=document.getElementById('lightStyle').value==='pencil'
+ const paper=pencil?'#fafafa':document.getElementById('paper').value
+ const ink=pencil?'#303030':document.getElementById('ink').value
  const rooms=labels.map(({text,x,y,halfWidth})=>{
   const h=size*1.15+2
   return `<g transform="translate(${x} ${y})">
