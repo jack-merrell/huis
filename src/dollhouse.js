@@ -30,3 +30,65 @@ export function shellSide(p,i){
  if(Math.min(d,e,f)>7.84)return balcony
  return 0
 }
+
+// Crossfade two cuts at the SAME camera pose. A snapshot of the last frame
+// would double every edge as soon as the camera moved.
+export function facadeFade(canvas,parts){
+ const overlay=canvas.ownerDocument.createElement('canvas')
+ overlay.style.pointerEvents='none'
+ const ctx=overlay.getContext('2d')
+ let oldCut=null
+ function clear(){
+  overlay.remove()
+  if(!oldCut)return
+  for(const {shell,outline} of oldCut.shells){
+   shell.dispose()
+   outline.dispose()
+  }
+  oldCut=null
+ }
+ const duration=320
+ function change(from,to,now){
+  if(from===to)return
+  const reverse=oldCut?.mask===to
+  const elapsed=reverse?Math.max(0,duration-(now-oldCut.start)):0
+  if(oldCut&&!reverse&&now-oldCut.start<duration/2)return
+  clear()
+  const shells=[]
+  for(const mesh of parts){
+   if(!mesh.userData.filterShell)continue
+   const line=mesh.children.find(child=>child.isLineSegments2)
+   shells.push({mesh,line,shell:mesh.geometry.clone(),outline:line.geometry.clone()})
+  }
+  oldCut={mask:from,start:now-elapsed,shells}
+ }
+ function paint(now,render){
+  if(!oldCut)return false
+  const t=Math.min(1,(now-oldCut.start)/duration)
+  if(t>=1){clear();return false}
+  const restore=[]
+  for(const {mesh,line,shell,outline} of oldCut.shells){
+   const face=mesh.geometry,ink=line.geometry
+   restore.push(()=>{mesh.geometry=face;line.geometry=ink})
+   mesh.geometry=shell
+   line.geometry=outline
+  }
+  for(const mesh of parts){
+   const {facadeSide,eligible}=mesh.userData
+   if(!facadeSide)continue
+   const visible=mesh.visible
+   restore.push(()=>{mesh.visible=visible})
+   mesh.visible=eligible&&!(oldCut.mask&facadeSide)
+  }
+  try{
+   render()
+   if(overlay.width!==canvas.width)overlay.width=canvas.width
+   if(overlay.height!==canvas.height)overlay.height=canvas.height
+   ctx.drawImage(canvas,0,0)
+   overlay.style.opacity=1-t*t*(3-2*t)
+   if(!overlay.isConnected)canvas.after(overlay)
+  }finally{for(const reset of restore)reset()}
+  return true
+ }
+ return {change,paint,clear}
+}

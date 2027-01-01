@@ -1,5 +1,5 @@
 import {createWallClock,isClockHand} from '../src/wallClock.js'
-import {nearFacades} from '../src/dollhouse.js'
+import {nearFacades,facadeFade} from '../src/dollhouse.js'
 import {precipitationZ} from '../src/atmosphere.js'
 import {minutesAt,simplification,durationLabel} from '../src/sketchTime.js'
 import {climate} from '../src/thermal.js'
@@ -63,6 +63,25 @@ const pictureSide=nearFacades({x:-1,z:0})
 assert.equal(nearFacades({x:-.1,z:-.995}),entranceSide)
 assert.equal(nearFacades({x:-.1,z:-.995},pictureSide),entranceSide|pictureSide)
 assert.equal(nearFacades({x:-.05,z:-.999},pictureSide),entranceSide)
+// Reversing an orbit should preserve the current blend and layer visibility.
+{
+ const overlay={style:{},getContext:()=>({drawImage(){}}),remove(){this.isConnected=false}}
+ const canvas={ownerDocument:{createElement:()=>overlay},after(){overlay.isConnected=true}}
+ const fitting={visible:false,userData:{facadeSide:entranceSide,eligible:true}}
+ const hidden={visible:false,userData:{facadeSide:entranceSide,eligible:false}}
+ const fade=facadeFade(canvas,[fitting,hidden])
+ fade.change(0,entranceSide,0)
+ fade.paint(80,()=>{assert(fitting.visible&&!hidden.visible)})
+ assert(!fitting.visible)
+ const opacity=overlay.style.opacity
+ fade.change(entranceSide,0,80)
+ fitting.visible=true
+ fade.paint(80,()=>assert(!fitting.visible))
+ assert.equal(overlay.style.opacity,1-opacity)
+ assert(fitting.visible)
+ assert(!fade.paint(161,()=>assert.fail()))
+ assert(!overlay.isConnected)
+}
 for(const [id,side] of [['D01  Entrance | closed leaf',entranceSide],['D07  Balcony | door glass',balconySide],
  ['Study window | glass 1',balconySide],['Bedroom window | glass 1',entranceSide],
  ['Morrison | seconds',balconySide],['VÄRSNÄS | glass',0],['Picture | Upper left',pictureSide],['D02  Study | open leaf',0],['HAY | Story Blue pouf',0]]){

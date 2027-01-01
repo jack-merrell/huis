@@ -1,5 +1,5 @@
 import {createWallClock} from './wallClock.js'
-import {nearFacades} from './dollhouse.js'
+import {nearFacades,facadeFade} from './dollhouse.js'
 import {designDrawing} from './designDrawing.js'
 import {weatherDetails} from './atmosphere.js'
 import {studyFields} from './sunStudy.js'
@@ -356,7 +356,7 @@ function cutDirection(){
  if(Math.hypot(dx,dz)>1e-7)viewNormal.set(dx,0,dz).normalize()
  return viewNormal
 }
-let hiddenFacades=0
+let hiddenFacades=0,wasDoll=false
 function dollhouseActive(){
  return followView()&&!scope.room&&!scope.only&&$('autoCut').value==='dollhouse'
 }
@@ -377,7 +377,12 @@ function updateLayers(){
  const roof=$('roof').checked
  openStudy=$('lightStyle').value==='study'&&!roof
  const doll=dollhouseActive()
- hiddenFacades=doll?nearFacades(cutDirection(),hiddenFacades):0
+ const nextFacades=doll?nearFacades(cutDirection(),hiddenFacades):0
+ if(wasDoll&&doll&&!exporting&&!loading&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  facadeTransition.change(hiddenFacades,nextFacades,performance.now())
+ else facadeTransition.clear()
+ wasDoll=doll
+ hiddenFacades=nextFacades
  const auto=followView()&&!doll
  const slice=$('slice').value
  const gap=separation()
@@ -432,10 +437,13 @@ function updateLayers(){
   // The worker still includes their full height as wall geometry.
   const support=openStudy&&mesh.userData.ids[0].startsWith('Gallery | post')
   mesh.userData.filterShell?.(hiddenFacades)
-  const removed=hiddenFacades&mesh.userData.facadeSide
-  if(removed||support||only&&!allowed.includes(layer)||!only&&detailLevel>=mesh.userData.detailLimit){
+  if(support||only&&!allowed.includes(layer)||!only&&detailLevel>=mesh.userData.detailLimit){
    mesh.visible=false
    for(const mask of mesh.userData.cutMasks??[])mask.visible=false
+  }
+  if(mesh.userData.facadeSide){
+   mesh.userData.eligible=mesh.visible
+   if(hiddenFacades&mesh.userData.facadeSide)mesh.visible=false
   }
   for(const child of mesh.children){
    if(child.isLineSegments2)child.visible=(only||detailLevel<mesh.userData.lineLimit)&&(child!==floorJoints||$('joints').checked)
@@ -627,6 +635,11 @@ function draw(tileOrigin){
   grid.position.set(Math.round(controls.target.x),-.20-2*separation(),Math.round(controls.target.z))
   grid.material.uniforms.ratio.value=renderer.getPixelRatio()
  }
+ if(exporting||tileOrigin)facadeTransition.clear()
+ else if(facadeTransition.paint(performance.now(),()=>renderScene(room)))dirty=true
+ renderScene(room,tileOrigin)
+}
+function renderScene(room,tileOrigin){
  const thermal=get('lightStyle')==='thermal'
  ink.showInk(!thermal)
  lights.update(paperColor,separation(),furnished,camera,designsAlone()?'design':scope.mode)
@@ -998,6 +1011,7 @@ function pick(p){
 }
 const narrow=matchMedia('(max-width:800px), (pointer:coarse)')
 const canvas=$('view'),keys=new Set(),stick=$('stick')
+const facadeTransition=facadeFade(canvas,parts)
 let drag=null,joy=[0,0],snap=null,grid=null
 function panel(open){
  document.body.classList.toggle('open',open)
