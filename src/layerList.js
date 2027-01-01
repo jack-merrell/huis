@@ -1,3 +1,4 @@
+import {designs,designLayers} from './viewState.js'
 import {itemHidden} from './layerItems.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id)
@@ -24,7 +25,7 @@ export function setupLayerList(redraw){
   redraw()
  }
  function highlight(renderer,camera){
-  if(!selection||document.body.classList.contains('clean')||!$('settings').open||!document.body.classList.contains('open'))return
+  if(!selection||selection.options?.querySelector('[aria-pressed=true]')||document.body.classList.contains('clean')||!$('settings').open||!document.body.classList.contains('open'))return
   overlay.children.forEach((mesh,i)=>mesh.visible=selection.parts[i].visible)
   const clear=renderer.autoClear
   renderer.autoClear=false
@@ -60,9 +61,7 @@ export function setupLayerList(redraw){
   const rows=[]
   for(const label of document.querySelectorAll('#designList>label')){
    const box=label.querySelector('input'),options=label.nextElementSibling
-   const layers=[box.id]
-   if(box.id==='hallCabinet')layers.push('hallAccessories')
-   if(box.id==='bedroomDesk')layers.push('deskAccessories','deskDrawers')
+   const layers=designLayers(designs[options.querySelector('.designModes').dataset.design])
    const name=label.textContent
    box.setAttribute('aria-label','Show '+name)
    const row=addRow($('designList'),name,box,parts.filter(p=>layers.includes(p.userData.layer)))

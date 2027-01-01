@@ -129,7 +129,7 @@ export function createAtmosphere(scene,bearing){
  }
  function update(w,solar,camera,mode,style,parts){
   const skyView=mode==='fps'||mode==='outside'
-  const heat=style==='thermal'
+  const heat=style==='thermal'||mode==='design'
   const cloud=(w?.cloud_cover??0)/100
   sun.visible=skyView&&solar.altitude>0
   if(sun.visible){

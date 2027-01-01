@@ -32,7 +32,7 @@ export function batches(model){
   const fitted=source==='Kitchen | Keuken'||source==='Kitchen | Aluminium angle'||
    /^K11 |^Recess side |^(Vanity|Berging) \| /.test(id)
   const tileDetail=/^(Bath \| Badkamer \| Floor joint|WC & services \| floor tile)/.test(id)
-  const layer=tileDetail?'joints':fitted?'equipment':sourceLayer
+  const layer=id.startsWith('K03  ')?'breakfastBar':id.startsWith('Wine |')?'barWine':tileDetail?'joints':fitted?'equipment':sourceLayer
   const item=layerItem(layer,source,id)
   const portable=layer==='lighting'&&portableLamp(id)
   for(const [key,start,count] of ranges){

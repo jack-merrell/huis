@@ -22,6 +22,8 @@
 <body class="loading">
 <main id="stage">
 <canvas id="view" tabindex="0" aria-label="Apartment model"></canvas><div id="labels"></div>
+<svg id="drawingMarks" hidden aria-label="Measured design drawings"></svg>
+<button id="leaveDesign" hidden title="Return to apartment"></button>
 <div id="instrument">
 <svg viewBox="-40 -40 80 80" width="76" height="76">
 <g id="rose"><g id="ticks"></g><text y="-28" text-anchor="middle">N</text>
@@ -87,6 +89,42 @@
 <div class="groupBody">
 
 <input id="findItem" type="search" placeholder="Find an object…" aria-label="Find an object" autocomplete="off">
+<section id="designs"><div class="layerHead"><button class="branch" aria-controls="designList" aria-expanded="false">Designs <small>05</small></button><button class="localReset" type="button" id="resetDesign" title="Reset designs" aria-label="Reset designs">↺</button></div>
+<div id="designList" class="children" hidden>
+<div><label>Designs only<input id="designsOnly" type="checkbox" autocomplete="off"></label></div>
+<label>00 · Breakfast bar<input id="breakfastBar" type="checkbox" autocomplete="off" checked></label>
+<div id="barOptions" hidden>
+<div class="pair designModes" data-design="focusBar"><button id="focusBar" data-mode="focus">Focus</button><button data-mode="isolate">Isolate</button><button data-mode="sheet">Plan</button></div>
+<label>Dimensions<input id="barDims" type="checkbox" autocomplete="off"></label>
+<label>Wine rack &amp; bottles<input id="barWine" type="checkbox" autocomplete="off" checked></label>
+</div>
+<label>01 · Hall cupboard<input id="hallCabinet" type="checkbox" autocomplete="off" checked></label>
+<div id="cabinetOptions" hidden>
+<div class="pair designModes" data-design="focusHall"><button id="focusHall" data-mode="focus">Focus</button><button data-mode="isolate">Isolate</button><button data-mode="sheet">Plan</button></div>
+<label>Upper doors open<input id="upperDoors" type="checkbox" autocomplete="off"></label>
+<label>Washer doors open<input id="lowerDoors" type="checkbox" autocomplete="off"></label>
+<label>Dimensions<input id="designDims" type="checkbox" autocomplete="off"></label>
+<label>Accessories<input id="hallAccessories" type="checkbox" checked autocomplete="off"></label>
+</div>
+<label>02 · Bedroom desk<input id="bedroomDesk" type="checkbox" autocomplete="off" checked></label>
+<div id="deskOptions" hidden>
+<div class="pair designModes" data-design="focusDesk"><button id="focusDesk" data-mode="focus">Focus</button><button data-mode="isolate">Isolate</button><button data-mode="sheet">Plan</button></div>
+<label>Drawers open<input id="deskOpen" type="checkbox" autocomplete="off"></label>
+<label>Dimensions<input id="deskDims" type="checkbox" autocomplete="off"></label>
+<label>Accessories<input id="deskAccessories" type="checkbox" checked autocomplete="off"></label>
+</div>
+<label>03 · Dining bookshelf<input id="bookshelf" type="checkbox" autocomplete="off" checked></label>
+<div id="bookOptions" hidden>
+<div class="pair designModes" data-design="focusBooks"><button id="focusBooks" data-mode="focus">Focus</button><button data-mode="isolate">Isolate</button><button data-mode="sheet">Plan</button></div>
+<label>Dimensions<input id="bookDims" type="checkbox" autocomplete="off"></label>
+</div>
+<label>04 · Kitchen worktop<input id="kitchenWorktop" type="checkbox" autocomplete="off" checked></label>
+<div id="worktopOptions" hidden>
+<div class="pair designModes" data-design="focusWorktop"><button id="focusWorktop" data-mode="focus">Focus</button><button data-mode="isolate">Isolate</button><button data-mode="sheet">Plan</button></div>
+<label>Dimensions<input id="worktopDims" type="checkbox" autocomplete="off"></label>
+</div>
+</div>
+</section>
 <div id="structure">
 <div class="layerHead"><button class="branch" aria-controls="wallsList" aria-expanded="false">Walls</button>
 <input aria-label="Show walls" id="walls" type="checkbox" checked autocomplete="off"></div>
@@ -111,35 +149,7 @@
 <input aria-label="Show fittings and appliances" id="equipment" type="checkbox" checked autocomplete="off"></div>
 <div id="equipmentList" class="children" hidden></div>
 </section>
-<section id="designs"><div class="layerHead"><button class="branch" aria-controls="designList" aria-expanded="false">Designs <small>04</small></button><button class="localReset" type="button" id="resetDesign" title="Reset designs" aria-label="Reset designs">↺</button></div>
-<div id="designList" class="children" hidden>
-<label>01 · Hall cupboard<input id="hallCabinet" type="checkbox" autocomplete="off" checked></label>
-<div id="cabinetOptions" hidden>
-<div class="pair"><button id="focusHall">Focus cupboard</button></div>
-<label>Upper doors open<input id="upperDoors" type="checkbox" autocomplete="off"></label>
-<label>Washer doors open<input id="lowerDoors" type="checkbox" autocomplete="off"></label>
-<label>Dimensions<input id="designDims" type="checkbox" autocomplete="off"></label>
-<label>Accessories<input id="hallAccessories" type="checkbox" checked autocomplete="off"></label>
-</div>
-<label>02 · Bedroom desk<input id="bedroomDesk" type="checkbox" autocomplete="off" checked></label>
-<div id="deskOptions" hidden>
-<div class="pair"><button id="focusDesk">Focus desk</button></div>
-<label>Drawers open<input id="deskOpen" type="checkbox" autocomplete="off"></label>
-<label>Dimensions<input id="deskDims" type="checkbox" autocomplete="off"></label>
-<label>Accessories<input id="deskAccessories" type="checkbox" checked autocomplete="off"></label>
-</div>
-<label>03 · Dining bookshelf<input id="bookshelf" type="checkbox" autocomplete="off" checked></label>
-<div id="bookOptions" hidden>
-<div class="pair"><button id="focusBooks">Focus bookshelf</button></div>
-<label>Dimensions<input id="bookDims" type="checkbox" autocomplete="off"></label>
-</div>
-<label>04 · Kitchen worktop<input id="kitchenWorktop" type="checkbox" autocomplete="off" checked></label>
-<div id="worktopOptions" hidden>
-<div class="pair"><button id="focusWorktop">Focus worktop</button></div>
-<label>Dimensions<input id="worktopDims" type="checkbox" autocomplete="off"></label>
-</div>
-</div>
-</section>
+
 <small id="noItems" hidden>No matching objects</small>
 </div>
 </details>

@@ -45,8 +45,9 @@ for(const part of parts.filter(p=>p.layer==='architecture')){
  assert(part.floorPart||/^(wall|roof)/.test(part.key),part.ids.join(', '))
 }
 const barWall=parts.find(p=>p.ids.includes('K03  Solid plastered half-wall'))
-assert.equal(barWall.item,'Breakfast bar')
-assert.equal(barWall.layer,'equipment')
+assert.equal(parts.filter(p=>p.layer==='breakfastBar').flatMap(p=>p.ids).length,3)
+assert(parts.some(p=>p.layer==='barWine'&&p.ids.includes('Wine | Bottle')))
+assert.equal(barWall.layer,'breakfastBar')
 const blocked=wallTest(model.wall01)
 for(const [x,y,expected] of [[5.15,6,true],[3.3,4.36,false],[1,4.36,true],[8.185,5.91,false],[10.1,6,true],[7.54,2,true],[7.18,4.04,false]]){
  assert.equal(blocked(x,-y),expected,'Wall clearance at '+x+', '+y)
@@ -493,7 +494,7 @@ for(const id of [
 }
 for(const part of parts){
  for(const id of part.ids){
-  if(/^K\d\d /.test(id))assert.equal(part.layer,'equipment',id)
+  if(/^K\d\d /.test(id))assert.equal(part.layer,id.startsWith('K03 ')?'breakfastBar':'equipment',id)
   if(/^K\d\d[ .]|^Recess side |^Window recess /.test(id))assert(!part.floorPart,id)
  }
 }

@@ -23,8 +23,7 @@ const names={
  'Doon 65 | pair at bar':'Doon bar stools',
  'Window recess | three plywood shelves':'Kitchen shelves',
  'Hall | Bosch WGG244FSNL':'Bosch washing machine',
- 'Breakfast bar | living room side':'Breakfast bar',
- 'Kitchen | Aluminium angle':'Breakfast bar',
+ 'Kitchen | Aluminium angle':'Kitchen aluminium angle',
  'Audio | Technics SL-1210MK7':'Technics turntable',
  'Audio | Left monitor and stand':'Left speaker',
  'Audio | Right monitor and stand':'Right speaker',
@@ -52,7 +51,6 @@ export function layerItem(layer,source,id){
  if(layer!=='equipment'&&layer!=='furniture')return
  if(id.startsWith('Dvu |'))return 'Dvu cushions'
  if(id.startsWith('Lobi |'))return 'Lobi sofa'
- if(id.startsWith('Wine |'))return 'Wine rack'
  if(id.startsWith('OMAR |'))return 'OMAR book rack'
  if(id.startsWith('HAY |'))return 'HAY pouf'
  if(id.startsWith('Forti |'))return 'Forti bed'
@@ -67,7 +65,6 @@ export function layerItem(layer,source,id){
 // Keep supported objects with their hosts without changing their own switches.
 const supports={
  'Dvu cushions':'Lobi sofa',
- 'Wine rack':'Breakfast bar',
  'FADO shelf lamp':'Kitchen shelves',
  'PS speaker lamp':'Left speaker',
  'DEJSA table lamp':'IKEA PS bedside table',

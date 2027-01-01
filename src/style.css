@@ -254,3 +254,18 @@ summary svg,.step{display:none}
 @media(max-width:800px),(pointer:coarse){
  .open:not(.fps) #instrument .readout{background:color-mix(in srgb,var(--paper) 93%,transparent);color:var(--ink);padding:1px 3px}
 }
+
+.designModes{gap:2px;margin-bottom:4px}
+.designModes button{letter-spacing:.03em}
+#leaveDesign{position:absolute;top:92px;left:18px;white-space:pre;background:var(--paper);color:var(--ink);border:1px solid currentColor;text-transform:uppercase;letter-spacing:.06em;font-size:10px;padding:0 9px}
+.clean #leaveDesign,.drawingSheet :is(#labels,#instrument,.scale,#studyScale,#heatHUD,#stick,#prompt,#squareRender){display:none}
+.drawingSheet #leaveDesign{top:14px}
+.drawingSheet #view{cursor:default}
+#drawingMarks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--ink);fill:currentColor;font-size:10px;letter-spacing:.04em}
+#drawingMarks>text{font-size:10px}
+#drawingMarks>path{stroke:currentColor;stroke-width:.55;opacity:.45}
+@media(max-width:800px),(pointer:coarse){
+ #leaveDesign{left:10px;top:70px;height:34px}
+ .drawingSheet #leaveDesign{top:10px}
+ #drawingMarks>text{font-size:9px}
+}

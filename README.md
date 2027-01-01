@@ -18,7 +18,7 @@ Use **View → Room** in 3D, Plan or elevation views. Select **Whole flat** or r
 
 **Preferences → Measurements & guides** controls labels, dimensions and the drawing grid. The grid, measurements and labels follow **Rendering → Linework → Line colour**. Choose lines, dots, crosses or dashes with spacing from 50 mm to 2 m. Major lines can mark every 2, 5 or 10 intervals. Dense subdivisions fade as you zoom out.
 
-Room dimensions, manual distances and all four designs use the same end marks, type size and units. Auto shows apartment spans in metres and detailed dimensions in millimetres. Select millimetres or metres to use one unit throughout. Turn on individual design dimensions under **Layers → Designs**.
+Room dimensions, manual distances and all five designs use the same end marks, type size and units. Auto shows apartment spans in metres and detailed dimensions in millimetres. Select millimetres or metres to use one unit throughout. Turn on individual design dimensions under **Layers → Designs**.
 
 **Preferences → Saved views** lets you save, recall and delete views. New views capture the camera, design focus, cutaway, layers, hidden objects, designs, rendering controls, lamp switches, daylight instant, labels, guides and measurements. Recall freezes sunlight at the saved time. Choose **Now** to resume live daylight. Older views can only restore the settings they recorded. Resetting preferences keeps saved views.
 
@@ -179,7 +179,11 @@ Open `blender/apartment.blend` and choose **06 Photorealistic | Cycles** from th
 
 ## Designs
 
-**Layers → Designs → 01 · Hall cupboard** enables the optional birch plywood study for the session. Focus cupboard sections the hall for inspection. The upper and washer doors operate independently. Named views remember the design state.
+**Layers → Designs** lists the five designs first. Designs only hides the apartment around the enabled designs. Select a design name for three toggles. Focus frames it in place, Isolate shows it with its enabled accessories, and Plan lays out front and side elevations, a top view and an axonometric drawing. The sheet shows closed joinery without accessories. Press the active button again, × or Escape to return to the flat.
+
+**00 · Breakfast bar** includes the plywood top, edge and supporting wall. The wine rack and bottles have a separate accessory switch. Stools remain under Furniture.
+
+**01 · Hall cupboard** enables the optional birch plywood study for the session. Focus sections the hall for inspection. The upper and washer doors operate independently. Named views remember the design state.
 
 In Blender, enable the excluded collection **DESIGNS | 01 Hall cupboard** in the Outliner in scene 01 or 06. Each leaf pivots around its hinge. The exporter includes this collection without changing its saved visibility. The one-time modelling script is `blender/hall_cupboard.py`.
 

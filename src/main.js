@@ -1,3 +1,4 @@
+import {designDrawing} from './designDrawing.js'
 import {weatherDetails} from './atmosphere.js'
 import {studyFields} from './sunStudy.js'
 import {abstractionLevel,timedStyle,minutesAt,durationLabel} from './sketchTime.js'
@@ -6,7 +7,7 @@ import {squareRender} from './squareRender.js'
 import {thermalFields} from './thermal.js'
 import {classify} from './abstraction.js'
 import {createPrintPass} from './printPass.js'
-import {designs,nextView,includesDesign} from './viewState.js'
+import {designs,nextView,includesDesign,designLayers} from './viewState.js'
 import {itemHidden} from './layerItems.js'
 import {setupLayerList} from './layerList.js'
 import {createXray} from './xray.js'
@@ -15,7 +16,7 @@ import {hinges,doorRotation,doorAssembly} from './doors.js'
 import {photoProjection,downloadPhoto,fadeFurnishings} from './photography.js'
 import {mapPlywood} from './plywood.js'
 import {footprints,installRoomClipping} from './rooms.js'
-import {dimension,dimensionText,sceneDimensions,drawDesign,drawDesk,drawBooks,drawWorktop} from './designDimensions.js'
+import {dimension,dimensionText,sceneDimensions,drawDesign,drawDesk,drawBooks,drawWorktop,drawBar} from './designDimensions.js'
 import {setupGroups,setupRanges} from './controls.js'
 import {createOcclusion} from './occlusion.js'
 import {pose,flightPose,frameCamera} from './cameraFlight.js'
@@ -59,7 +60,7 @@ const isolate=$('isolate')
 for(const name of footprints.keys())isolate.add(new Option(name,name))
 let loading=true,arrival=null
 let scope=nextView({},'iso')
-const dimensionDrawers={focusDesk:drawDesk,focusBooks:drawBooks,focusWorktop:drawWorktop,focusHall:drawDesign}
+const dimensionDrawers={focusBar:drawBar,focusDesk:drawDesk,focusBooks:drawBooks,focusWorktop:drawWorktop,focusHall:drawDesign}
 const selectedRoom=()=>scope.focus?undefined:footprints.get(scope.room)
 const inRoom=p=>!selectedRoom()||selectedRoom().contains(p)
 isolate.onchange=()=>{
@@ -83,6 +84,10 @@ function spread(mesh,gap){
  mesh.position.y=mesh.userData.baseY+level*gap
 }
 const parts=[]
+const drawSheet=designDrawing(renderer,parts)
+const allDesignLayers=Object.values(designs).flatMap(designLayers)
+const designsAlone=()=>scope.presentation==='isolate'||scope.only
+const onSheet=()=>scope.presentation==='sheet'
 const printPass=createPrintPass(renderer)
 let floorJoints
 const ink=createLinework(plane)
@@ -378,7 +383,9 @@ function updateLayers(){
  cap.position.copy(center)
  cap.quaternion.setFromUnitVectors(planeAxis,plane.normal)
  const floors=$('floors').checked
- const walls=$('walls').checked
+ const only=designsAlone()
+ const allowed=scope.focus?designLayers(designs[scope.focus]):allDesignLayers
+ const walls=$('walls').checked&&!only
  cap.visible=walls&&!full&&(!!slice||height>0||tilt>0)
  if(floorJoints)floorJoints.visible=floors&&$('joints').checked
  for(const mesh of stencilMeshes)mesh.visible=cap.visible
@@ -396,17 +403,18 @@ function updateLayers(){
   else if(layer==='deskDrawers'||layer==='deskAccessories'){
    mesh.visible=$('bedroomDesk').checked&&(layer==='deskDrawers'||$('deskAccessories').checked)
   }else if(layer!=='architecture')mesh.visible=$(layer).checked&&(layer!=='hallAccessories'||$('hallCabinet').checked)
+  if(layer==='barWine')mesh.visible=mesh.visible&&$('breakfastBar').checked
   if(mesh.userData.floorPart)mesh.visible=floors&&(layer!=='joints'||$('joints').checked)
   if(mesh.userData.item&&itemHidden(layerList.hidden,mesh.userData.item))mesh.visible=false
   // Gallery supports belong to the soffit in the open Sun Study drawing.
   // The worker still includes their full height as wall geometry.
   const support=openStudy&&mesh.userData.ids[0].startsWith('Gallery | post')
-  if(support||detailLevel>=mesh.userData.detailLimit){
+  if(support||only&&!allowed.includes(layer)||!only&&detailLevel>=mesh.userData.detailLimit){
    mesh.visible=false
    for(const mask of mesh.userData.cutMasks??[])mask.visible=false
   }
   for(const child of mesh.children){
-   if(child.isLineSegments2)child.visible=detailLevel<mesh.userData.lineLimit&&(child!==floorJoints||$('joints').checked)
+   if(child.isLineSegments2)child.visible=(only||detailLevel<mesh.userData.lineLimit)&&(child!==floorJoints||$('joints').checked)
   }
  }
  sync()
@@ -443,7 +451,7 @@ $('section').oninput=e=>{
  else $('follow').checked=false
  editPlane()
 }
-$('reset').onclick=()=>{if(scope.focus)return exitFocus();resetSection();frameSpread();editPlane()}
+$('reset').onclick=()=>{if(scope.focus||scope.only)return exitFocus();resetSection();frameSpread();editPlane()}
 function label(text,cls=''){
  const el=document.createElement('div')
  el.textContent=text
@@ -520,7 +528,7 @@ function layoutAnnotations(width,height,labels){
  const size=+$('labelSize').value
  const direction=camera.getWorldDirection(vec())
  let drawing=''
- if(!scope.room&&!flight&&!elevations[scope.mode]&&!separation()&&$('dims').checked&&!inside()&&scope.mode!=='outside'){
+ if(!designsAlone()&&!scope.room&&!flight&&!elevations[scope.mode]&&!separation()&&$('dims').checked&&!inside()&&scope.mode!=='outside'){
   for(const d of dimensions){
    const lift=scope.mode==='iso'?2.43*T.MathUtils.smoothstep(direction.dot(d.outward),0,.18):0
    const a=anchorAt(d.a.clone().setY(lift)),b=anchorAt(d.b.clone().setY(lift))
@@ -542,7 +550,7 @@ function layoutAnnotations(width,height,labels){
  }
  if(drawing||sceneDimensions.firstChild)sceneDimensions.innerHTML=drawing
  for(const [el,p] of rooms){
-  el.hidden=!inRoom(p)||!!flight||!!elevations[scope.mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
+  el.hidden=designsAlone()||!inRoom(p)||!!flight||!!elevations[scope.mode]||!!separation()||!$('names').checked||$('roof').checked||inside()
   if(el.hidden)continue
   const anchor=anchorAt(p)
   // Stack nearby labels on narrow views. IBM Plex Mono is 0.6 em per glyph.
@@ -565,6 +573,14 @@ function exportAnnotations(width,height){
 let exporting=false
 function draw(tileOrigin){
  dirty=false
+ if(onSheet()){
+  const panel=$('controls').getBoundingClientRect()
+  const portrait=narrow.matches&&heightPx>=widthPx
+  const w=panel.width&&!portrait?panel.left:widthPx
+  const h=panel.height&&portrait?panel.top:heightPx
+  drawSheet(designs[scope.focus],widthPx,heightPx,w,h)
+  return
+ }
  camera.updateMatrixWorld()
  if(openStudy!==($('lightStyle').value==='study'&&!$('roof').checked)||detailLevel!==abstractionLevel()||(!flight && followView() && plane.normal.distanceToSquared(cutDirection())>1e-14)){
   updateLayers()
@@ -589,12 +605,12 @@ function draw(tileOrigin){
  }
  const thermal=get('lightStyle')==='thermal'
  ink.showInk(!thermal)
- lights.update(paperColor,separation(),furnished,camera,scope.mode)
+ lights.update(paperColor,separation(),furnished,camera,designsAlone()?'design':scope.mode)
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  const slicing=!!$('slice').value
  const xray=$('lightStyle').value==='xray'
  const shaded=!xray&&$('lightStyle').value==='shaded'
- reflect?.(renderer,camera,shaded&&!room&&!slicing&&!separation()&&!flight&&['iso','fps'].includes(scope.mode),shaded)
+ reflect?.(renderer,camera,shaded&&!designsAlone()&&!room&&!slicing&&!separation()&&!flight&&['iso','fps'].includes(scope.mode),shaded)
  // Leave the stencil cap and its traced border just inside the retained half.
  if(slicing){
   sectionPlanes[0].copy(plane)
@@ -602,7 +618,7 @@ function draw(tileOrigin){
  }
  // Lower the remaining partitions after furniture has gone. Preserve any
  // camera cut and keep this extra plane out of the saved section controls.
- const reduceWalls=detailLevel>83&&scope.mode==='iso'&&!room&&!slicing&&!$('roof').checked
+ const reduceWalls=!designsAlone()&&detailLevel>83&&scope.mode==='iso'&&!room&&!slicing&&!$('roof').checked
  if(reduceWalls)sectionPlanes[0].set(vec(0,-1,0),2.43-2.29*T.MathUtils.smoothstep(detailLevel,83,100))
  const guideVisible=grid?.visible
  if(thermal&&grid)grid.visible=false
@@ -666,8 +682,8 @@ function resize(){
 // opening the sheet never changes the orbit target or the saved zoom.
 function frameViewport(){
  if(!widthPx||!camera.isOrthographicCamera)return
- const panel=narrow.matches&&$('controls').getBoundingClientRect()
- const portrait=heightPx>=widthPx
+ const panel=(narrow.matches||scope.focus||scope.only)&&$('controls').getBoundingClientRect()
+ const portrait=narrow.matches&&heightPx>=widthPx
  const w=panel?.width&&!portrait?panel.left:widthPx
  const h=panel?.height&&portrait?panel.top:heightPx
  if(w<=0||h<=0)return
@@ -698,7 +714,7 @@ function flyTo(next){
  const start=flight?.current??pose(camera,controls.target)
  const hadStreet=street.visible,wasOutside=scope.mode==='outside'
  const oldPlane=plane.clone(), cut=cap.visible
- const animate=scope.mode!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const animate=!onSheet()&&scope.mode!==next&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  setView(next)
  if(!animate)return
  flight={start,current:start,end:pose(camera,controls.target),oldPlane,cut,hadStreet,wasOutside,
@@ -762,11 +778,24 @@ function setView(next,options){
  stop()
  if(measuring)toggleMeasure()
  const changed=scope.mode!==next
- const leavingFocus=!!scope.focus
+ const leavingFocus=!!scope.focus||scope.only
  scope=nextView(scope,next,options)
  const fps=inside(),iso=scope.mode==='iso',outside=scope.mode==='outside'
  const design=designs[scope.focus]
  isolate.value=scope.room
+ const sheet=onSheet()
+ document.body.classList.toggle('drawingSheet',sheet)
+ $('drawingMarks').toggleAttribute('hidden',!sheet)
+ $('designsOnly').checked=!!scope.only
+ $('leaveDesign').hidden=!design&&!scope.only
+ if(design||scope.only){
+  const title=design?$(scope.focus).closest('.designModes').dataset.title:'Designs only'
+  $('leaveDesign').textContent=title+'  ×'
+ }
+ for(const button of document.querySelectorAll('.designModes button')){
+  const active=button.parentElement.dataset.design===scope.focus&&button.dataset.mode===scope.presentation
+  button.setAttribute('aria-pressed',String(active))
+ }
  showStreet(streetView())
  $('elevation').value=elevations[scope.mode]?scope.mode:'iso'
  controls.maxPolarAngle=outside?Math.PI*.55:Math.PI/2
@@ -782,16 +811,16 @@ function setView(next,options){
  if(design){
   resetSection()
   $('follow').checked=false
-  $('slice').value=design.slice
+  $('slice').value=scope.presentation==='focus'?design.slice:''
   $('depth').value=design.depth
   $(design.layer).checked=true
- }else if(leavingFocus){
+ }else if(leavingFocus||scope.only){
   resetSection()
  }else if(changed||fps){
   resetSection(iso||elevations[scope.mode]?$('explode').value:0)
  }
  camera=fps?interior:axonometric
- controls.enabled=!fps
+ controls.enabled=!fps&&!sheet
  controls.object=camera
  // Centre the projected silhouette, including the balcony and gallery posts.
  controls.target.set(iso?5.01:5.095,1.22-separation()/2,iso?-4.035:-4.98)
@@ -816,7 +845,9 @@ function setView(next,options){
   controls.update()
  }
  resize()
- if(design)frameDesign(design)
+ if(scope.presentation==='isolate'){
+  frameDesign({...design,target:design.isolateTarget??design.target})
+ }else if(design)frameDesign(design)
  else if(selectedRoom())frameRoom(selectedRoom())
  updateLayers()
  updateGrid()
@@ -1156,6 +1187,7 @@ $('capture').onclick=()=>{
 }
 $('settings').onchange=e=>{
  if(e.target.id==='findItem')return
+ if(e.target.id==='designsOnly')return setView('iso',{room:'',only:e.target.checked})
  if(scope.focus&&e.target.id===designs[scope.focus].layer&&!e.target.checked)exitFocus()
  if(e.target.id==='furniture'){
   endFlight()
@@ -1174,7 +1206,7 @@ guideToggle.onclick=()=>{
 }
 $('guides').oninput=()=>{updateGrid();dirty=true}
 $('guides').onchange=()=>{updateLayers();updateGrid()}
-const designFields=['hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories','bookshelf','bookDims','kitchenWorktop','worktopDims']
+const designFields=['breakfastBar','barDims','barWine','hallCabinet','lowerDoors','upperDoors','designDims','hallAccessories','bedroomDesk','deskOpen','deskDims','deskAccessories','bookshelf','bookDims','kitchenWorktop','worktopDims']
 function resetDesign(){
  for(const id of designFields)$(id).checked=$(id).defaultChecked
  for(const mesh of drawerMeshes)mesh.position.z=0
@@ -1183,11 +1215,21 @@ function resetDesign(){
  updateLayers()
 }
 function exitFocus(){
- if(scope.focus)setView('iso')
+ if(scope.focus||scope.only)setView('iso',{room:''})
 }
 $('resetDesign').onclick=()=>{exitFocus();resetDesign()}
-for(const id of Object.keys(designs)){
- $(id).onclick=()=>setView('iso',scope.focus===id?{}:{focus:id})
+$('leaveDesign').onclick=exitFocus
+for(const group of document.querySelectorAll('.designModes')){
+ const focus=group.dataset.design
+ group.dataset.title=group.parentElement.previousElementSibling.textContent.trim()
+ for(const button of group.children){
+  button.onclick=()=>{
+   const presentation=button.dataset.mode
+   if(scope.focus===focus&&scope.presentation===presentation)return exitFocus()
+   if(presentation==='sheet'&&narrow.matches)panel(false)
+   setView('iso',{focus,presentation})
+  }
+ }
 }
 function frameDesign({target,offset,size}){
  controls.target.set(...target)
@@ -1337,7 +1379,7 @@ addEventListener('keydown',e=>{
   stop()
   if(measuring)toggleMeasure()
   else if(document.body.classList.contains('clean'))clean()
-  else if(scope.focus)exitFocus()
+  else if(scope.focus||scope.only)exitFocus()
   else if(!closeGroup())panel(false)
   document.activeElement.blur()
   return
@@ -1427,7 +1469,7 @@ function showViews(){
   const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button')
   go.textContent=v.name
   go.onclick=()=>{
-   setView(v.mode,{room:v.fields.isolate??'',focus:v.focus});setDoors(v.doors??(v.closed?'closed':'open'))
+   setView(v.mode,{room:v.fields.isolate??'',focus:v.focus,presentation:v.presentation,only:v.only});setDoors(v.doors??(v.closed?'closed':'open'))
    resetDesign()
    layerList.restore(v.hiddenItems)
    restore(overlays,initial)
@@ -1463,7 +1505,7 @@ $('save').onsubmit=e=>{
  endFlight()
  bookmarks.push({
   name:$('title').value.trim()||'View '+(bookmarks.length+1),
-  mode:scope.mode,focus:scope.focus,position:camera.position.toArray(),
+  mode:scope.mode,focus:scope.focus,presentation:scope.presentation,only:scope.only,position:camera.position.toArray(),
   target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,
   light:lights.snapshot(),hiddenItems:[...layerList.hidden],doors:get('doors'),
   measuring,points:points.map(p=>p.toArray()),fields:{...snapshot(fields),isolate:scope.room}
@@ -1527,6 +1569,7 @@ let last=performance.now()
 renderer.setAnimationLoop(now=>{
  if(exporting)return
  if(loading||context.isContextLost()||!widthPx||!heightPx)return
+ if(onSheet()){if(dirty)draw();return}
  if(arrival)approach(T.MathUtils.clamp((now-arrival.start)/1350,0,1))
  animateDoors()
  const dt=T.MathUtils.clamp((now-last)/1000,0,.15)

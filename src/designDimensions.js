@@ -193,3 +193,21 @@ export function drawWorktop(enabled,camera,width,height,gap){
  if(a.distanceTo(foot)>50)lines+=dimension(a,foot,new Vector2(-1,0),'895')
  worktopSvg.innerHTML=lines
 }
+
+const barSvg=svg.cloneNode(false)
+barSvg.setAttribute('aria-label','Breakfast bar dimensions')
+svg.after(barSvg)
+export function drawBar(enabled,camera,width,height,gap){
+ if(!enabled){barSvg.replaceChildren();return}
+ const project=(x,y,z)=>{
+  const p=new Vector3(x,y-gap,z).project(camera)
+  return new Vector2((1+p.x)*width/2,(1-p.y)*height/2)
+ }
+ const a=project(10.19,1.08,-3.9697),b=project(8.58509,1.08,-3.9697)
+ const back=project(8.58509,1.08,-3.47078),foot=project(10.19,0,-3.9697)
+ let lines=''
+ if(a.distanceTo(b)>50)lines+=dimension(a,b,new Vector2(0,-1),1605)
+ if(b.distanceTo(back)>15)lines+=dimension(b,back,new Vector2(1,0),499)
+ if(a.distanceTo(foot)>50)lines+=dimension(a,foot,new Vector2(-1,0),1080)
+ barSvg.innerHTML=lines
+}
