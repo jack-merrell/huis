@@ -56,6 +56,8 @@ export function createFlatColour(){
      #ifdef WALL_WASH
      vec3 axis=abs(inverseTransformDirection(normal,viewMatrix));
      gl_FragColor.a=axis.y>.7?.6:axis.x>.7?.2:.4;
+     #elif defined(FURNITURE_WASH)
+     gl_FragColor.a=.72;
      #else
      gl_FragColor.a=.8;
      #endif
@@ -72,6 +74,7 @@ export function createFlatColour(){
    map:print||textile?lit.map:null,alphaMap:lit.alphaMap,alphaTest:lit.alphaTest
   })
   if(mesh.userData.facade)mat.defines={WALL_WASH:1}
+  if(mesh.userData.layer==='furniture')mat.defines={FURNITURE_WASH:1}
   if(print)mat.defines={PRINT:1}
   if(mesh.geometry.hasAttribute('ply'))mat.defines={...mat.defines,FLAT_PLY:1}
   if(wool)mat.color.fromArray(wool)

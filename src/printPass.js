@@ -19,6 +19,7 @@ uniform vec2 pixel,paperOffset;
 uniform vec3 pigments[5];
 uniform vec3 paper,ink1,ink2,ink3,line;
 uniform bool thirdInk,riso;
+uniform float planWeight;
 uniform float grain,registerPx,wash,bleed,textureAmount,softness,licence,mottle,speckle,wobble;
 
 float hash(vec2 p){
@@ -48,26 +49,9 @@ vec3 printInk(float tooth){
  }
  return c+tooth*grain*(.07+.32*max(navy,coral));
 }
-vec3 water(vec2 p,float tooth){
- vec2 fibre=vec2(noise(p/5.),noise(p/5.+37.))-.5;
- vec2 shift=fibre*bleed*.78;
- if(wobble>0.)shift+=wobble*5.*(vec2(noise(p/12.+51.),noise(p/14.-13.))-.5);
- vec3 base=sampleAt(shift);
- vec3 spread=vec3(0),soft=vec3(0);
- for(int i=0;i<8;i++){
-  float theta=float(i)*2.4;
-  vec2 dir=vec2(cos(theta),sin(theta));
-  spread+=sampleAt(shift+dir*bleed*(.42+float(i)*.11));
-  soft+=sampleAt(shift+dir*softness*1.35);
- }
- spread*=.125;
- soft*=.125;
- float edge=length(base-spread);
- float stroke=1.-smoothstep(.01,.19,distance(base,line));
- vec3 paint=mix(base,soft,softness*stroke*(.7+fibre.x*.4));
- paint=mix(paint,spread,.27);
- float pigment=smoothstep(.01,.22,length(paint-paper));
- float mask=texture2D(source,vUv+shift*pixel).a;
+vec3 colourWash(vec3 paint,float mask,float stroke,out float pigment){
+ pigment=smoothstep(.01,.22,length(paint-paper));
+
  float lightness=value(paint);
  vec3 tint=mix(pigments[0],pigments[1],smoothstep(.1,.52,lightness));
  tint=mix(tint,pigments[2],smoothstep(.04,.24,paint.r-paint.b));
@@ -81,9 +65,53 @@ vec3 water(vec2 p,float tooth){
   tint=mix(pigments[3],pigments[4],smoothstep(.2,.45,mask));
   tint=mix(tint,pigments[2],smoothstep(.03,.32,paint.r-paint.b)*.65);
  }
- paint=mix(paint,tint,licence*pigment*(1.-stroke)*.92);
+ // Deepen pale furniture against light floors as the camera faces down.
+ float furniture=1.-smoothstep(.01,.035,abs(mask-.72));
+ float accent=planWeight*furniture*smoothstep(.58,.9,lightness)*(1.-stroke);
+ tint=mix(tint,pigments[1],.75*accent);
+ return mix(paint,tint,licence*pigment*(1.-stroke)*.92)*(1.-.13*accent);
+}
+vec3 water(vec2 p,float tooth){
+ vec2 fibre=vec2(noise(p/5.),noise(p/5.+37.))-.5;
+ vec2 shift=vec2(0);
+ if(wobble>0.)shift+=wobble*5.*(vec2(noise(p/12.+51.),noise(p/14.-13.))-.5);
+ vec4 centreSample=texture2D(source,vUv+shift*pixel);
+ vec3 base=sRGBTransferOETF(centreSample).rgb;
+ float mask=centreSample.a;
+ vec3 run=vec3(0);
+ float wet=0.;
+ float reach=bleed*(1.55+.85*fibre.x+.6*fibre.y);
+ vec3 spread=vec3(0),soft=vec3(0);
+ for(int i=0;i<8;i++){
+  float theta=float(i)*2.4+fibre.x*2.;
+  vec2 dir=vec2(cos(theta),sin(theta));
+  float radius=.22+float(i)*.12;
+  vec4 tap=texture2D(source,vUv+(shift+dir*reach*radius)*pixel);
+  vec3 colour=sRGBTransferOETF(tap).rgb;
+  spread+=colour;
+  // Pale plaster can match the paper before the palette is applied.
+  float boundary=max(smoothstep(.015,.22,distance(colour,base)),smoothstep(.04,.12,abs(mask-tap.a)));
+  float weight=(1.-.65*radius)*smoothstep(.06,.3,distance(colour,line))*boundary*step(tap.a,.9);
+  float load;
+  vec3 incoming=colourWash(colour,tap.a,0.,load);
+  run+=weight*incoming;
+  wet+=weight;
+  soft+=sampleAt(shift+dir*softness*1.35);
+ }
+ spread*=.125;
+ soft*=.125;
+ float edge=length(base-spread);
+ float stroke=1.-smoothstep(.01,.19,distance(base,line));
+ vec3 paint=mix(base,soft,softness*stroke*(.7+fibre.x*.4));
+ float pigment;
+ paint=colourWash(paint,mask,stroke,pigment);
+ // Wick neighbouring colour across the stationary ink, excluding ink itself.
+ float amount=(1.-exp(-wet))*(.56+.38*fibre.y)*(1.-stroke);
+ // Let pigment travel further into bare paper than into another painted object.
+ amount*=mask>.95?1.18:.68;
+ paint=mix(paint,run/max(wet,.001),amount);
  float pool=max(0.,value(spread)-value(base));
- float depth=wash*(.95+.27*(noise(p/18.)-.5)+.22*fibre.x+.55*pool);
+ float depth=wash*(.95+.27*(noise(p/18.)-.5)+.22*fibre.x+.28*pool);
 
  if(mottle>0.)depth*=1.+mottle*(1.3*(noise(p/38.)-.5)+.6*(noise(p/9.)-.5));
  if(speckle>0.){
@@ -95,7 +123,7 @@ vec3 water(vec2 p,float tooth){
   paint*=1.-.55*spot*step(seed,.32*speckle)*pigment;
  }
  vec3 c=mix(paper,paint,clamp(depth+stroke*.2,0.,1.));
- return c*(1.-.19*edge*wash)+tooth*textureAmount*.16;
+ return c*(1.-.09*edge*wash)+tooth*textureAmount*.16;
 }
 void main(){
  // Reconstruct the visible surface from the existing print pass. Project all
@@ -132,6 +160,7 @@ export function createPrintPass(renderer){
  uniforms.clipToWorld={value:new T.Matrix4()}
  target.texture.colorSpace=T.SRGBColorSpace
  uniforms.source.value=target.texture
+ uniforms.planWeight={value:0}
  uniforms.paperOffset={value:new T.Vector2()}
  return (scene,camera,highlight,origin)=>{
   uniforms.paperOffset.value.set(origin?.x||0,origin?.y||0).divideScalar(renderer.getPixelRatio())
@@ -143,6 +172,7 @@ export function createPrintPass(renderer){
    highlight(renderer,camera)
   }finally{renderer.setRenderTarget(null)}
   renderer.clippingPlanes=[]
+  uniforms.planWeight.value=T.MathUtils.smoothstep(camera.matrixWorld.elements[9],.82,.99)
   uniforms.clipToWorld.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   uniforms.pixel.value.set(renderer.getPixelRatio()/size.x,renderer.getPixelRatio()/size.y)
   for(const id of ['paper','line','ink1','ink2','ink3'])uniforms[id].value.set($(id==='line'?'ink':id).value).convertLinearToSRGB()
