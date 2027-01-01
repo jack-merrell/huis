@@ -1,3 +1,4 @@
+import {createSunStudy} from './sunStudy.js'
 import {abstractionLevel} from './sketchTime.js'
 import {createThermal} from './thermal.js'
 import {fixtureItem,itemHidden} from './layerItems.js'
@@ -100,8 +101,10 @@ function flatweave(geometry, tint){
  return tex
 }
 
-export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
+export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress){
  const thermal=createThermal(renderer,redraw)
+ const study=createSunStudy(redraw,progress)
+ let studyParts,studying=false
  const sky=new T.HemisphereLight(0xfff9ef,0xbdb8b2,0)
  const sun=new T.DirectionalLight(0xfff4df,0)
  sun.target.position.set(5,1,-5)
@@ -147,6 +150,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  const studioDirection=new T.Vector3(-.72,1,.43).normalize()
  const glass=[],covers=[],pendingPrints=[]
  function prepare(parts){
+  studyParts??=parts
   for(const mesh of parts){
    const flat=mesh.material
    if(flat.transparent){
@@ -282,6 +286,9 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   time=t
   solar=solarPosition(t,bearing)
   $('sunDate').value=t.toISODate()
+  const season=$('studySeason')
+  season.value=t.toFormat('MM-dd')
+  if(season.selectedIndex<0)season.value=''
   $('sunTime').value=t.toFormat('HH:mm')
   $('minutes').value=t.hour*60+t.minute
   $('minutes').style.setProperty('--fill',100*$('minutes').value/1439+'%')
@@ -292,11 +299,17 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
  }
  function now(){live=true;show(DateTime.now().setZone(zone))}
  $('now').onclick=now
+ $('studySeason').oninput=()=>{
+  const preset=$('studySeason').value
+  if(!preset){$('sunDate').focus();return}
+  $('sunDate').value=time.year+'-'+preset
+  $('sunDate').dispatchEvent(new Event('input',{bubbles:true}))
+ }
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
- const unlit=()=>['flat','water','riso','pencil','card','crayon'].includes(style.value)||style.value==='tonal'||style.value==='xray'
+ const unlit=()=>['study','flat','water','riso','pencil','card','crayon'].includes(style.value)||style.value==='tonal'||style.value==='xray'
  let lastStyle=style.value==='shaded'?'shaded':'diagram'
  let resumeSun=true
- if(!['flat','tonal','riso','water','pencil','card','crayon','thermal'].includes(style.value))style.value='default'
+ if(!['study','flat','tonal','riso','water','pencil','card','crayon','thermal'].includes(style.value))style.value='default'
  function syncStyle(){
   if(unlit()||style.value==='thermal')return
   if(style.value!=='default')lastStyle=style.value
@@ -376,6 +389,10 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
    })
    for(const {wash} of glass)wash.color.copy(paperColor).lerp(ink,.3)
   }
+  const exposure=style.value==='study'
+  if(exposure)study.update(studyParts,time,solar,t=>solarPosition(t,bearing))
+  else if(studying)study.clear()
+  studying=exposure
   const heat=style.value==='thermal'
   if(heat)thermal.update(hiddenItems,solar,daylight,gap)
   const power=+$('power').value/100
@@ -400,12 +417,16 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   for(const cover of covers)cover.visible=!solid&&!tonal
   for(const face of glass){
    const {mesh,flat,pane,wash}=face
-   mesh.material=heat?(face.heat??=thermal.material(mesh,flat)):tonal?wash:solid?pane:flat
+   mesh.material=exposure?pane:heat?(face.heat??=thermal.material(mesh,flat)):tonal?wash:solid?pane:flat
   }
   for(const face of faces){
    const {mesh,flat,lit,tinted,control,colors}=face
    if(mesh.userData.group==='roof')mesh.castShadow=!studio
    if(mesh.userData.solidFloor)mesh.geometry.setAttribute('color',solid?mesh.userData.solidFloor:colors)
+   if(exposure){
+    mesh.material=face.study??=study.material(lit,mesh)
+    continue
+   }
    if(heat){
     mesh.material=face.heat??=thermal.material(mesh,lit)
     continue

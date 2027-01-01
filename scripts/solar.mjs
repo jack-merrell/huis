@@ -69,3 +69,31 @@ assert.equal(tonalShader.uniforms.stepsInk.value,5)
 assert.equal(tonalShader.uniforms.depthInk.value,.7)
 assert.ok(tonalShader.uniforms.pigment.value.equals(blue))
 assert.ok(tonalShader.uniforms.sheet.value.equals(paper))
+
+import {area,side,interval,statistics} from '../src/sunGrid.js'
+assert.equal(interval(545,570,540),10)
+assert.equal(interval(545,570,570),0)
+assert.deepEqual(statistics([0,179,180,240],[1,2,3]),[4,200/3])
+
+// A floating square shades the centre of the floor. Reverse the sun to
+// move the shadow, then narrow the window without sending geometry again.
+globalThis.self={}
+let result
+globalThis.postMessage=msg=>{if(msg.pixels)result=msg}
+await import('../src/sunWorker.js')
+const direction=[.6,.8,0],other=[-.6,.8,0]
+const centre=area/2+side/2
+const run=data=>self.onmessage({data:{start:0,end:30,...data}})
+run({geometry:new Float32Array([0,0,-1, 2,0,-1, 2,0,1, 0,0,-1, 2,0,1, 0,0,1]),
+ floor:new Uint8Array(area),directions:[[0,direction],[15,other]]})
+assert.equal(result.minutes,30)
+assert.equal(result.pixels[centre],128)
+assert.equal(result.pixels[centre-60],255)
+run({start:5,end:15})
+assert.equal(result.minutes,10)
+assert.equal(result.pixels[centre],0)
+run({instant:other})
+assert.equal(result.pixels[centre],255)
+run({instant:[]})
+assert.equal(result.pixels[centre],0)
+console.log('Sun Study occlusion, intervals, cached windows and instant sun passed')

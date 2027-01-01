@@ -1,3 +1,4 @@
+import {studyFields} from './sunStudy.js'
 import {abstractionLevel,timedStyle,minutesAt,durationLabel} from './sketchTime.js'
 import {annotationImage} from './exportAnnotations.js'
 import {squareRender} from './squareRender.js'
@@ -616,7 +617,7 @@ function draw(tileOrigin){
   else renderer.render(scene,camera)
   if(!printed&&!tileOrigin)layerList.highlight(renderer,camera)
   if(xray||printed)return
-  if(!flight&&scope.mode!=='outside'&&$('lightStyle').value!=='flat'){
+  if(!flight&&scope.mode!=='outside'&&!['flat','study'].includes($('lightStyle').value)){
    const tonal=$('lightStyle').value==='tonal'
    occlusion(parts,camera,+$(tonal?'toneAO':'ao').value/100,!tonal&&!shaded,shaded?0x000000:$('ink').value)
   }
@@ -907,6 +908,11 @@ const layerList=setupLayerList(()=>{dirty=true})
 let previousStyle='default'
 function sync(){
  const style=$('lightStyle').value
+ const study=style==='study'
+ $('studyControls').hidden=$('studyScale').hidden=$('studyResults').hidden=!study
+ $('studyCustom').hidden=get('studyWindow')!=='custom'
+ const cumulative=study&&get('studyMode')==='total'
+ $('sunTime').parentElement.hidden=$('minutes').parentElement.hidden=$('solar').hidden=cumulative
  const thermal=style==='thermal'
  $('heatControls').hidden=$('heatHUD').hidden=!thermal
  $('appearance').hidden=thermal
@@ -942,8 +948,8 @@ function sync(){
  $('lamps').parentElement.hidden=tonal
  $('artControls').hidden=style!=='flat'
  $('dayControls').hidden=wire||tonal&&$('toneLight').value!=='sun'||flat&&(style!=='flat'||!$('flatShadows').checked)
- $('sunlight').parentElement.hidden=flat||tonal
- $('interiorControls').hidden=wire||flat
+ $('sunlight').parentElement.hidden=flat||tonal||study
+ $('interiorControls').hidden=wire||flat||study
  const stroke=$('stroke')
  stroke.parentElement.hidden=flat||tonal
  $('toneStroke').parentElement.hidden=!tonal
@@ -980,7 +986,7 @@ function sync(){
  $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=scope.mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||!!$('slice').value
- $('ao').parentElement.hidden=scope.mode==='outside'||flat||wire||tonal||thermal
+ $('ao').parentElement.hidden=scope.mode==='outside'||flat||wire||tonal||thermal||study
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
@@ -992,7 +998,7 @@ $('randomPalette').onclick=()=>{
  persist()
 }
 const abstractionFields=['riso','card'].map(style=>style+'Abstraction')
-const artFields=[...abstractionFields,...thermalFields,'scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
+const artFields=[...studyFields,...abstractionFields,...thermalFields,'scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
@@ -1288,7 +1294,7 @@ addEventListener('focus',refreshFrame)
 const balconyBearing=164
 $('latitude').textContent=site.latitude.toFixed(5)+'°'
 $('longitude').textContent=site.longitude.toFixed(5)+'°'
-const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true},layerList.hidden)
+const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true},layerList.hidden,progress)
 $('resetLighting').onclick=()=>{$('sketchTime').value=$('sketchTime').defaultValue;restore(artFields,initial);lights.reset();resetLinework();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')

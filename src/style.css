@@ -225,3 +225,21 @@ summary svg,.step{display:none}
 #renderProgress::backdrop{background:var(--paper)}
 
 #timeSpent span{height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#studyScale{position:absolute;left:16px;bottom:54px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;width:164px;background:var(--paper);color:var(--ink);padding:5px;font-size:10px;pointer-events:none}
+#studyScale i{grid-column:1/-1;height:7px;background:linear-gradient(to right,#172c85,#087ec6,#16b783,#e3dd42,#ff9226,#cf2529)}
+#studyMid{text-align:center}
+#studyHigh{text-align:right}
+#studyResults table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0}
+#studyResults th,#studyResults td{border-bottom:1px solid var(--rule);font-weight:500;padding:4px 0;text-align:right}
+#studyResults th:first-child{text-align:left}
+#studyResults small{display:block;line-height:1.5}
+.clean #studyScale,.loading #studyScale{display:none}
+.studying #loadingDial{opacity:1}
+.studying #rose>:not(#ticks){opacity:0}
+.studying #ticks{opacity:.42}
+@media(prefers-reduced-motion:no-preference){.studying #searchNeedle{animation:seek 1.65s linear infinite!important}}
+@media(max-width:800px),(pointer:coarse){
+ #studyScale{left:10px;bottom:64px}
+ @media(orientation:portrait){.open #studyScale{left:auto;right:10px;bottom:calc(var(--sheet) + var(--edge) + 8px)}}
+ #studyResults th,#studyResults td{padding:6px 0}
+}

@@ -40,6 +40,7 @@
  <div><span class="code">AMS</span> <time id="clock"></time></div>
 </div>
 </div>
+<div id="studyScale" hidden><i></i><span id="studyLow">0 h</span><span id="studyMid"></span><span id="studyHigh">…</span></div>
 <div id="heatHUD" hidden>
 <div id="heatSpot"><span id="heatReading">— °C</span></div>
 <div id="heatScale"><span id="heatMax"></span><i id="heatRamp"></i><span id="heatMin"></span></div>
@@ -144,7 +145,7 @@
 </details>
 <details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
 <div class="groupBody">
-<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="riso">Risograph</option><option value="card">Papercraft</option><option value="crayon">Crayon</option><option value="pencil">Pencil</option><option value="water">Watercolour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="thermal">Thermal Camera</option><option value="xray">X-ray</option></select></label>
+<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="riso">Risograph</option><option value="card">Papercraft</option><option value="crayon">Crayon</option><option value="pencil">Pencil</option><option value="water">Watercolour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="study">Sun Study</option><option value="thermal">Thermal Camera</option><option value="xray">X-ray</option></select></label>
 <div class="pair"><button type="button" id="squareRender">Save 8K square · PNG</button></div>
 <dialog id="renderProgress" aria-live="polite"></dialog>
 <div id="heatControls" hidden>
@@ -238,6 +239,13 @@
 <label>Flat shadows<input type="checkbox" id="flatShadows" autocomplete="off"></label>
 </div>
 <div title="Ambient occlusion · contact shadows" data-range="ao Occlusion 0 100 1 0 %"></div>
+<div id="studyControls" hidden>
+<div class="subhead">Sun Study · Amsterdam</div>
+<label>Mode<select id="studyMode"><option value="total">Sun hours</option><option value="instant">Instant</option></select></label>
+<label>Season<select id="studySeason"><option value="">Custom date</option><option value="03-20">Spring</option><option value="06-21">Summer</option><option value="09-22">Autumn</option><option value="12-21">Winter</option></select></label>
+<label>Window<select id="studyWindow"><option value="day">Whole day</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option><option value="custom">Custom</option></select></label>
+<div id="studyCustom" hidden><label>From<input type="time" id="studyFrom" value="09:00"></label><label>To<input type="time" id="studyTo" value="17:00"></label></div>
+</div>
 <div id="dayControls">
 <div class="subhead">Daylight</div>
 <label>Sunlight<input type="checkbox" id="sunlight" autocomplete="off"></label>
@@ -245,6 +253,12 @@
 <label>Amsterdam time<input type="time" id="sunTime"></label>
 <div class="timeTrack"><input type="range" aria-label="Time of day" min="0" max="1439" id="minutes"></div>
 <div class="row"><output id="solar"></output><button id="now">Now ↺</button></div>
+</div>
+<div id="studyResults" hidden>
+<div class="subhead">Floor exposure · selected window</div>
+<small id="studyStatus" role="status"></small>
+<table><thead><tr><th>Room</th><th>Max h</th><th>≥ 3 h</th></tr></thead><tbody id="studyTable"></tbody></table>
+<small>Estimated direct sun every 15 min. Clear sky, transparent glass. Cutaways keep the ceiling and walls in the calculation.</small>
 </div>
 <div id="interiorControls">
 <div class="subhead">Indoor lighting</div>
