@@ -1,3 +1,4 @@
+import {minutesAt,simplification,durationLabel} from '../src/sketchTime.js'
 import {climate} from '../src/thermal.js'
 import {fixtureItem,itemHidden} from '../src/layerItems.js'
 import {mapFinishes} from '../src/finishes.js'
@@ -12,6 +13,15 @@ import * as T from 'three'
 import {mapPlywood} from '../src/plywood.js'
 import {glassPlane} from '../src/windows.js'
 import {createLinework} from '../src/linework.js'
+
+for(const [stop,label,level] of [[0,'1 min',100],[265,'10 min',54],[470,'1 h',14],[1000,'100 h',0]]){
+ const minutes=minutesAt(stop)
+ assert.equal(durationLabel(minutes),label)
+ assert.equal(simplification(minutes),level)
+}
+for(let stop=5;stop<=1000;stop+=5){
+ assert(simplification(minutesAt(stop))<=simplification(minutesAt(stop-5)))
+}
 
 const model=JSON.parse(readFileSync('public/model.json'))
 const parts=batches(model)

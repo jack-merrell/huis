@@ -1,3 +1,4 @@
+import {abstractionLevel,timedStyle,minutesAt,durationLabel} from './sketchTime.js'
 import {annotationImage} from './exportAnnotations.js'
 import {squareRender} from './squareRender.js'
 import {thermalFields} from './thermal.js'
@@ -337,7 +338,6 @@ function cutDirection(){
  return viewNormal
 }
 let lastGap=0
-const abstractionLevel=()=>Number($($('lightStyle').value+'Abstraction')?.value??0)
 let detailLevel=0
 let furnished=true
 function updateLayers(){
@@ -492,7 +492,7 @@ function applyStyle(){
    Rail:.63,Aqua:.22,Road:.19,Iron:.64,Paving:.08,Tile:.18,Zinc:.15}[id]??0
   mesh.userData.paperColor.set(paper).lerp(new T.Color(color),tone)
  }
- if(!$(get('lightStyle')+'Abstraction'))ink.setStyle(color,+$('stroke').value,paper)
+ if(!timedStyle(get('lightStyle'))&&!$(get('lightStyle')+'Abstraction'))ink.setStyle(color,+$('stroke').value,paper)
  dirty=true
 }
 $('appearance').oninput=applyStyle
@@ -921,6 +921,12 @@ function sync(){
  for(const id of ['paper','ink'])$(id).closest('label').hidden=pencil||(card||crayon)&&id==='ink'
  $('labels').style.color=pencil?'#303030':''
  $('labels').style.setProperty('--paper',pencil?'#fafafa':$('paper').value)
+ $('timeSpent').hidden=!timedStyle(style)
+ const time=$('sketchTime')
+ const duration=durationLabel(minutesAt(time.value))
+ $('duration').value=duration
+ time.setAttribute('aria-valuetext',duration)
+ time.style.setProperty('--fill',time.value/10+'%')
  $('risoControls').hidden=style!=='riso'
  $('waterControls').hidden=style!=='water'
  $('ink3').closest('label').hidden=!$('thirdInk').checked
@@ -985,7 +991,7 @@ $('randomPalette').onclick=()=>{
  dirty=true
  persist()
 }
-const abstractionFields=['water','pencil','crayon','riso','card'].map(style=>style+'Abstraction')
+const abstractionFields=['riso','card'].map(style=>style+'Abstraction')
 const artFields=[...abstractionFields,...thermalFields,'scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
@@ -1178,6 +1184,7 @@ function frameDesign({target,offset,size}){
 $('defaults').onclick=()=>{
  layerList.restore()
  resetDesign()
+ $('sketchTime').value=$('sketchTime').defaultValue
  lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
  $('remember').checked=false
  setView('iso',{room:''});resetSection();frameSpread()
@@ -1282,7 +1289,7 @@ const balconyBearing=164
 $('latitude').textContent=site.latitude.toFixed(5)+'°'
 $('longitude').textContent=site.longitude.toFixed(5)+'°'
 const lights=setupLighting(scene,renderer,balconyBearing,()=>{dirty=true},layerList.hidden)
-$('resetLighting').onclick=()=>{restore(artFields,initial);lights.reset();resetLinework();updateLayers();persist()}
+$('resetLighting').onclick=()=>{$('sketchTime').value=$('sketchTime').defaultValue;restore(artFields,initial);lights.reset();resetLinework();updateLayers();persist()}
 const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 $('ticks').innerHTML=Array.from({length:72},(_,i)=>i?'<path stroke="currentColor" stroke-width="'+(i%18?1:2)+'" transform="rotate('+5*i+')" d="M0 -33v'+(i%18?i%3?2:5:8)+'"/>':'').join('')
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',second:'2-digit'})

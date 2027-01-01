@@ -156,6 +156,11 @@
 <div data-range="heatRange Sensitivity 8 80 2 40 °C"></div>
 <div data-range="heatNoise Noise 0 100 1 20 %"></div>
 </div>
+<div id="timeSpent" class="row" data-time hidden>
+<label for="sketchTime">Time spent</label>
+<input type="range" id="sketchTime" min="0" max="1000" value="1000" step="5">
+<span><output id="duration" for="sketchTime">100 h</output></span>
+</div>
 <div id="risoControls" hidden>
 <div class="subhead">Risograph</div>
 <div data-range="risoAbstraction Abstraction 0 100 1 0 %"></div>
@@ -168,7 +173,6 @@
 </div>
 <div id="crayonControls" hidden>
 <div class="subhead">Crayon</div>
-<div data-range="crayonAbstraction Abstraction 0 100 1 0 %"></div>
 <div data-range="scribble Scribble_amount 0 100 1 72 %"></div>
 <div data-range="waxWobble Wobble 0 100 1 55 %"></div>
 <div data-range="waxBrightness Colour_brightness 0 100 1 78 %"></div>
@@ -185,7 +189,6 @@
 </div>
 <div id="pencilControls" hidden>
 <div class="subhead">Pencil</div>
-<div data-range="pencilAbstraction Abstraction 0 100 1 0 %"></div>
 <div data-range="graphite Pencil_darkness 0 100 1 68 %"></div>
 <div data-range="hatching Hatch_density 0 100 1 56 %"></div>
 <div data-range="smudge Smudge_amount 0 100 1 38 %"></div>
@@ -194,7 +197,6 @@
 </div>
 <div id="waterControls" hidden>
 <div class="subhead">Watercolour</div>
-<div data-range="waterAbstraction Abstraction 0 100 1 0 %"></div>
 <div data-range="wash Wash_strength 0 100 1 67 %"></div>
 <div data-range="bleed Bleed 0 6 0.1 2 px"></div>
 <div data-range="texture Paper_texture 0 100 1 45 %"></div>

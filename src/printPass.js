@@ -1,3 +1,4 @@
+import {abstractionLevel} from './sketchTime.js'
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
@@ -251,6 +252,13 @@ void main(){
             +(noise(p*1.3)-.5)*(1.-smoothstep(1.,3.,footprint))
             +.55*(noise(p/4.)-.5);
  vec3 result=crayon?waxDrawing(p,tooth,z):pencil?sketch(p,tooth):card?papercraft(p,tooth):riso?printInk(tooth):water(p,tooth);
+ // A few long silhouette strokes establish the footprint before detail arrives.
+ if(!card&&!riso&&abstraction>.75&&z<1.){
+  float edge=max(texture2D(depths,vUv+pixel*vec2(1.5,0.)).r,
+                 texture2D(depths,vUv+pixel*vec2(0.,-1.5)).r);
+  float pressure=smoothstep(.75,.97,abstraction)*step(1.,edge);
+  result=mix(result,pencil?vec3(.18):line,pressure*.68);
+ }
  gl_FragColor=vec4(result,1.);
 }
 `
@@ -287,7 +295,7 @@ export function createPrintPass(renderer){
  return (scene,camera,highlight,origin)=>{
   const style=$('lightStyle').value
   quad.material=material(style)
-  uniforms.abstraction.value=+$(style+'Abstraction').value/100
+  uniforms.abstraction.value=abstractionLevel(style)/100
   uniforms.paperOffset.value.set(origin?.x||0,origin?.y||0).divideScalar(renderer.getPixelRatio())
   renderer.getDrawingBufferSize(size)
   // A coarser sample footprint softens edges without displacing them.

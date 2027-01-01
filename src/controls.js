@@ -1,3 +1,4 @@
+import {minutesAt} from './sketchTime.js'
 import {createElement, Camera, Slice, Sun, Layers, Settings2} from 'lucide'
 
 const $=id=>document.getElementById(id)
@@ -74,7 +75,7 @@ function guardScroll(slider){
  slider.addEventListener('pointerup',commit)
 }
 
-function stepButtons(slider,title){
+function stepButtons(slider,title,display=Number){
  guardScroll(slider)
  for(const direction of [-1,1]){
   const button=document.createElement('button')
@@ -84,8 +85,13 @@ function stepButtons(slider,title){
   button.setAttribute('aria-label',(direction<0?'Decrease ':'Increase ')+title)
   button.onclick=()=>{
    const before=slider.value
-   if(direction<0)slider.stepDown()
-   else slider.stepUp()
+   // Skip adjacent logarithmic stops with the same displayed duration.
+   let prior
+   do{
+    prior=slider.value
+    if(direction<0)slider.stepDown()
+    else slider.stepUp()
+   }while(slider.value!==prior&&display(slider.value)===display(before))
    if(before===slider.value)return
    for(const type of ['input','change'])slider.dispatchEvent(new Event(type,{bubbles:true}))
   }
@@ -111,6 +117,7 @@ export function setupRanges(){
    slider.dispatchEvent(new Event('input',{bubbles:true}))
   }
  }
+ stepButtons($('sketchTime'),'Time spent',minutesAt)
  stepButtons($('minutes'),'time of day')
  return rows
 }

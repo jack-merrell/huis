@@ -44,7 +44,7 @@ input:checked{background:var(--fg);box-shadow:inset 0 0 0 2px var(--bg)}
 input[type=range]{appearance:none;padding:0;flex:1;height:24px;margin:0;background:linear-gradient(to right,var(--fg) var(--fill),#c4c4c4 var(--fill)) center/100% 3px no-repeat}
 input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--fg);width:8px;height:16px}
 input[type=range]::-moz-range-thumb{background:var(--fg);width:8px;height:16px;border:0;border-radius:0}
-.row[data-range] span{display:flex;align-items:center;background:var(--field);width:66px;justify-content:flex-end;padding-right:4px;font-size:10px}
+.row:is([data-range],[data-time]) span{display:flex;align-items:center;background:var(--field);width:66px;justify-content:flex-end;padding-right:4px;font-size:10px}
 input[type=number]{width:42px;appearance:textfield;text-align:right;padding:0 3px;height:20px;font-size:11px}
 input::-webkit-inner-spin-button{appearance:none}
 .swatch{display:flex;color-scheme:only light;background:linear-gradient(var(--sample),var(--sample));box-shadow:inset 0 0 0 1px #0003}
@@ -127,10 +127,10 @@ summary svg,.step{display:none}
  .subhead,#anglesRead,small,#solar{font-size:12px}
  .subhead{padding-top:12px}
  #anglesRead{min-height:36px}
- .row[data-range],.timeTrack{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0 8px;padding-block:4px 8px}
- .row[data-range]{grid-template-rows:44px 48px;border-bottom:1px solid var(--rule)}
- .row[data-range] label{grid-area:1/1/2/4;width:auto;min-height:44px;justify-self:start}
- .row[data-range] span{grid-area:1/1/2/4;justify-self:end;width:98px;padding-right:8px;font-size:12px}
+ .row:is([data-range],[data-time]),.timeTrack{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0 8px;padding-block:4px 8px}
+ .row:is([data-range],[data-time]){grid-template-rows:44px 48px;border-bottom:1px solid var(--rule)}
+ .row:is([data-range],[data-time]) label{grid-area:1/1/2/4;width:auto;min-height:44px;justify-self:start}
+ .row:is([data-range],[data-time]) span{grid-area:1/1/2/4;justify-self:end;width:98px;padding-right:8px;font-size:12px}
  input[type=number]{width:72px;height:44px;padding-right:5px}
  .step{display:block;font-size:20px}
  input[type=range],#minutes{width:100%;height:48px;touch-action:pan-y;margin:0;background-size:100% 5px}
@@ -223,3 +223,5 @@ summary svg,.step{display:none}
 }
 #renderProgress{background:var(--bg);color:var(--fg);border:1px solid var(--rule);padding:16px}
 #renderProgress::backdrop{background:var(--paper)}
+
+#timeSpent span{height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}

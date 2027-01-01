@@ -1,3 +1,4 @@
+import {abstractionLevel} from './sketchTime.js'
 import {createThermal} from './thermal.js'
 import {fixtureItem,itemHidden} from './layerItems.js'
 import {createTonal} from './tonal.js'
@@ -355,7 +356,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems){
   uniforms.pixelRatioDiagram.value=renderer.getPixelRatio()
   const painting=['riso','water','pencil','card','crayon'].includes(style.value)
   const solid=style.value==='flat'||painting
-  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{simplify:+$(style.value+'Abstraction').value/100,card:style.value==='card',facets:+$('facets').value/100,pencil:style.value==='pencil',water:style.value==='water'||style.value==='crayon',saturation:1,paperMix:0,contrast:1,artwork:true}:{
+  if(solid)illustration.update(paperColor,uniforms.diagramInk.value,painting?{simplify:abstractionLevel(style.value)/100,card:style.value==='card',facets:+$('facets').value/100,pencil:style.value==='pencil',water:style.value==='water'||style.value==='crayon',saturation:1,paperMix:0,contrast:1,artwork:true}:{
    saturation:+$('saturation').value/100,paperMix:+$('paperMix').value/100,
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })
