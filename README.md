@@ -130,7 +130,11 @@ The remaining Python scripts are historical edits for specific scene revisions. 
 
 ## Rendering
 
-**Rendering → Style** groups Two Tone, Tonal, Flat Colour, Diagram, Shaded and X-ray. X-ray shows edges through surfaces and can be saved in a view. It resets on reload.
+**Rendering → Style** groups Two Tone, Tonal, Flat Colour, Diagram, Shaded, Path Tracing and X-ray. X-ray shows edges through surfaces and can be saved in a view. It resets on reload.
+
+**Path Tracing** uses [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) for progressive global illumination. Stop orbiting for 400 ms to start. Increase Samples to reduce noise and Bounces for more indirect light. Changing the view starts a new exposure. The renderer loads on demand and requires WebGL 2 floating-point render targets.
+
+**Save traced frame · PNG** captures the current viewport with annotations. Tracing is capped at 0.9 megapixels before upscaling to the viewport. The 8K square export is available in the other styles. The trace uses the apartment meshes, Blender colours, maps, sun and switched lights. Window glass is treated as clear, and procedural finishes, live precipitation, section caps and the drawing grid are preview-only.
 
 **Tonal** shades the apartment between the Paper colour and Line colour in Rendering → Linework. Try ink `#2346A0` on paper `#F1F0EA` for Delft blue. Studio keeps the light fixed at any hour and lets it pass through the ceiling. Amsterdam sun follows the daylight controls and stops casting shadows at night. Lamps lighten surfaces towards the paper colour.
 

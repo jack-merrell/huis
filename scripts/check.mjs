@@ -778,3 +778,20 @@ assert.deepEqual(story.max.toArray(),[2.657,.406,-6.29])
 const centreZ=id=>indexedBounds(id).getCenter(new T.Vector3()).z
 assert(Math.abs(centreZ(pouf)-centreZ('Lobi | Left cushion'))<1e-5)
 assert(Math.abs(centreZ('HAY | Story Blue pouf')-centreZ('Forti | 180 × 200 mattress'))<1e-5)
+
+// Traced cuts must remove occluders as well as clipping the visible surface.
+{
+ const {clippedGeometry}=await import('../src/pathScene.js')
+ const mesh=new T.Mesh(new T.PlaneGeometry(2,2))
+ mesh.position.x=1
+ mesh.updateMatrixWorld()
+ const cut=new T.Plane(new T.Vector3(1,0,0),-1)
+ const clipped=clippedGeometry(mesh,null,[cut])
+ const {position,uv}=clipped.attributes
+ for(let i=0;i<position.count;i++){
+  assert(position.getX(i)>=1)
+  assert.equal(uv.getX(i),position.getX(i)/2)
+ }
+ assert.equal(clippedGeometry(mesh,null,[new T.Plane(cut.normal,-3)]),null)
+ assert.equal(mesh.geometry.index.count,6)
+}

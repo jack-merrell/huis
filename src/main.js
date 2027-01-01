@@ -603,7 +603,56 @@ function exportAnnotations(width,height){
  return annotationImage(width,height,labels,+$('labelSize').value)
 }
 let exporting=false
+let tracer,traceModule,traceLoading=false,traceAt=0,traceStarted=false,traceFailed=false
+function previewPath(){
+ const enabled=get('lightStyle')==='path'&&!onSheet()
+ traceStarted=false
+ $('savePath').disabled=true
+ if(!enabled){
+  tracer?.dispose()
+  tracer=null
+  traceFailed=false
+  return
+ }
+ if(traceFailed)return
+ $('pathStatus').textContent='Shaded preview'
+ traceAt=performance.now()+400
+}
+function refinePath(now){
+ if(now<traceAt||traceLoading||traceFailed||get('lightStyle')!=='path'||onSheet())return
+ const status=$('pathStatus')
+ const fail=error=>{
+  console.warn('Path tracing unavailable',error)
+  traceFailed=true
+  status.textContent='Tracing unavailable · Shaded preview'
+  dirty=true
+ }
+ try{
+  if(!renderer.extensions.has('EXT_color_buffer_float'))throw Error('Float targets required')
+  if(!traceModule){
+   status.textContent='Loading renderer…'
+   traceLoading=true
+   import('./pathTrace.js').then(m=>{traceModule=m}).catch(fail).finally(()=>{traceLoading=false})
+   return
+  }
+  tracer??=traceModule.createTracer(renderer)
+  if(!traceStarted){
+   status.textContent='Preparing light paths…'
+   tracer.start(scene,camera,selectedRoom(),$('slice').value?sectionPlanes:[],plane,+get('pathBounces'))
+   traceStarted=true
+  }
+  const n=tracer.sample(),limit=+get('pathSamples')
+  if(n)status.textContent=n+' / '+limit+' samples'
+  $('savePath').disabled=!n
+  if(n>=limit)traceAt=Infinity
+ }catch(error){fail(error)}
+}
+$('savePath').onclick=()=>{
+ tracer.present()
+ downloadPhoto(canvas,exportAnnotations(widthPx,heightPx))
+}
 function draw(tileOrigin){
+ previewPath()
  dirty=false
  if(onSheet()){
   const panel=$('controls').getBoundingClientRect()
@@ -646,7 +695,7 @@ function renderScene(room,tileOrigin){
  lights.tintSection(cap.material.color,paperColor,plane.normal)
  const slicing=!!$('slice').value
  const xray=$('lightStyle').value==='xray'
- const shaded=!xray&&$('lightStyle').value==='shaded'
+ const shaded=['shaded','path'].includes(get('lightStyle'))
  reflect?.(renderer,camera,shaded&&!designsAlone()&&!room&&!slicing&&!separation()&&!flight&&(isOrbit(scope.mode)||inside()),shaded)
  // Leave the stencil cap and its traced border just inside the retained half.
  if(slicing){
@@ -1086,13 +1135,16 @@ function sync(){
  $('sunlight').parentElement.hidden=flat||tonal||study
  $('interiorControls').hidden=wire||flat||study
  const stroke=$('stroke')
- stroke.parentElement.hidden=flat||tonal
+ $('pathControls').hidden=style!=='path'
+ $('squareRender').parentElement.hidden=style==='path'
+ $('capture').parentElement.hidden=style==='path'
+ stroke.parentElement.hidden=flat||tonal||style==='path'
  $('toneStroke').parentElement.hidden=!tonal
  $('flatStroke').parentElement.hidden=!flat
  if(flat||tonal){
   stroke.value=$(tonal?'toneStroke':'flatStroke').value
- }else if(style!==previousStyle&&(style==='shaded'||previousStyle==='shaded'||['flat','riso','water','pencil','card','crayon'].includes(previousStyle)||previousStyle==='tonal'||style==='default')){
-  stroke.value=style==='shaded'?0:stroke.defaultValue
+ }else if(style!==previousStyle&&(['path','shaded'].includes(style)||['path','shaded'].includes(previousStyle)||['flat','riso','water','pencil','card','crayon'].includes(previousStyle)||previousStyle==='tonal'||style==='default')){
+  stroke.value=['shaded','path'].includes(style)?0:stroke.defaultValue
  }
  const abstraction=abstractionLevel()
  if(flat||tonal||style!==previousStyle)ink.setStyle(pencil||card||crayon?'#000000':$('ink').value,+stroke.value*Math.max(0,1-abstraction/94),pencil?'#ffffff':study?'#405384':$('paper').value)
@@ -1122,7 +1174,7 @@ function sync(){
  $('depth').parentElement.hidden=aligned||!$('slice').value
  $('explode').parentElement.hidden=scope.mode==='plan'
  for(const id of ['height','tilt','bearing'])$(id).parentElement.hidden=covered||dollhouseActive()||!!$('slice').value
- $('ao').parentElement.hidden=scope.mode==='outside'||flat||wire||tonal||thermal||study
+ $('ao').parentElement.hidden=style==='path'||scope.mode==='outside'||flat||wire||tonal||thermal||study
  if($('section').hidden&&$('section').open)closeGroup()
 }
 // Inspection overlays belong to the current session and explicit saved views.
@@ -1134,7 +1186,7 @@ $('randomPalette').onclick=()=>{
  persist()
 }
 const abstractionFields=['riso','card'].map(style=>style+'Abstraction')
-const artFields=[...studyFields,...abstractionFields,...thermalFields,'waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
+const artFields=['pathSamples','pathBounces',...studyFields,...abstractionFields,...thermalFields,'waxWidth','waxFill','waxLines','scribble','waxWobble','waxBrightness','waxPaper','waxAge','cardColour','foldInk','facets','cardSoft','penWeight','inkDepth','warmth','graphite','hatching','smudge','pencilWobble','pencilPaper','ink1','ink2','thirdInk','ink3','register','grain','wash','bleed','texture','softness','mottle','speckle','wobble','licence','washPalette','paletteSeed',
  'toneLight','toneSteps','toneDepth','toneContrast','toneShadow','toneAO','toneStroke','toneArt','toneLamps',
  'saturation','paperMix','contrast','flatStroke','artwork','flatShadows']
 const guideFields=['grid','gridStyle','gridMajor','gridOpacity','endMark','dimUnits','labelSize']
@@ -1165,14 +1217,14 @@ if(get('remember')){
  if(!('wallTint' in saved))delete saved.lighting
  // Older snapshots stored the previous tint default even without user input.
  if(!saved.twoToneDefault)delete saved.wallTint
- if(saved.lightStyle==='shaded')delete saved.stroke
+ if(['path','shaded'].includes(saved.lightStyle))delete saved.stroke
  restore(prefs,saved)
 }
 function persist(){
  write('rememberOptIn',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
- if(['shaded','flat','tonal','riso','water','pencil','card','crayon'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
+ if(['path','shaded','flat','tonal','riso','water','pencil','card','crayon'].includes(settings.lightStyle))settings.stroke=$('stroke').defaultValue
  if(settings.lightStyle==='xray')settings.lightStyle='default'
  write('preferences',get('remember')?settings:{})
 }
@@ -1490,7 +1542,7 @@ function tick(){
  const forecast=get('weatherMode')==='forecast'&&get('lightStyle')!=='study'
  const time=forecast?$('sunTime').value:clock.format(new Date())
  $('clock').textContent=forecast?time+'  +'+get('weatherOffset')+' h':time
- if(wallClock.update(time))dirty=true
+ if(wallClock.update(time)&&get('lightStyle')!=='path')dirty=true
 }
 tick();setInterval(tick,1000)
 function instruments(){
@@ -1734,6 +1786,7 @@ renderer.setAnimationLoop(now=>{
  }
  const movingWeather=lights.animate(now)
  if(dirty)draw()
+ else if(get('lightStyle')==='path')refinePath(performance.now())
  else if(movingWeather){
   // Falling drops neither cast shadows nor move the building.
   renderer.shadowMap.autoUpdate=false

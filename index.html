@@ -169,7 +169,13 @@
 </details>
 <details id="illumination"><summary>Rendering<button class="localReset" type="button" id="resetLighting" title="Reset rendering" aria-label="Reset rendering">↺</button></summary>
 <div class="groupBody">
-<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="riso">Risograph</option><option value="card">Papercraft</option><option value="crayon">Crayon</option><option value="pencil">Pencil</option><option value="water">Watercolour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="study">Sun Study</option><option value="thermal">Thermal Camera</option><option value="xray">X-ray</option></select></label>
+<label>Style<select id="lightStyle"><option value="default">Two Tone</option><option value="tonal">Tonal</option><option value="flat">Flat Colour</option><option value="riso">Risograph</option><option value="card">Papercraft</option><option value="crayon">Crayon</option><option value="pencil">Pencil</option><option value="water">Watercolour</option><option value="diagram">Diagram</option><option value="shaded">Shaded</option><option value="path">Path Tracing</option><option value="study">Sun Study</option><option value="thermal">Thermal Camera</option><option value="xray">X-ray</option></select></label>
+<div id="pathControls" hidden>
+<div data-range="pathSamples Samples 4 256 4 32 spp"></div>
+<div data-range="pathBounces Bounces 1 6 1 3 rays"></div>
+<div class="subhead" id="pathStatus">Shaded preview</div>
+<div class="pair"><button type="button" id="savePath" disabled>Save traced frame · PNG</button></div>
+</div>
 <div class="pair"><button type="button" id="squareRender">Save 8K square · PNG</button></div>
 <dialog id="renderProgress" aria-live="polite"></dialog>
 <div id="heatControls" hidden>

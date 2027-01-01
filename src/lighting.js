@@ -334,9 +334,10 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
  }
  const style=$('lightStyle'), sunSwitch=$('sunlight'), lampSwitch=$('lamps')
  const unlit=()=>['study','flat','water','riso','pencil','card','crayon'].includes(style.value)||style.value==='tonal'||style.value==='xray'
- let lastStyle=style.value==='shaded'?'shaded':'diagram'
+ let lastStyle=['shaded','path'].includes(style.value)?style.value:'diagram'
  let resumeSun=true
- if(!['study','flat','tonal','riso','water','pencil','card','crayon','thermal'].includes(style.value))style.value='default'
+ if(style.value==='path')sunSwitch.checked=true
+ else if(!['study','flat','tonal','riso','water','pencil','card','crayon','thermal'].includes(style.value))style.value='default'
  function syncStyle(){
   if(unlit()||style.value==='thermal')return
   if(style.value!=='default')lastStyle=style.value
@@ -407,7 +408,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
    contrast:+$('contrast').value/100,artwork:$('artwork').checked
   })
   const tonal=style.value==='tonal'
-  if(pendingPrints.length&&(style.value==='diagram'||style.value==='shaded'||(tonal&&$('toneArt').checked)||(solid&&(painting||$('artwork').checked)))){
+  if(pendingPrints.length&&(style.value==='diagram'||['shaded','path'].includes(style.value)||(tonal&&$('toneArt').checked)||(solid&&(painting||$('artwork').checked)))){
    for(const load of pendingPrints.splice(0))load()
   }
   const studio=style.value==='pencil'||style.value==='card'||tonal&&$('toneLight').value==='studio'
@@ -435,7 +436,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   if(key===previous)return
   previous=key
   const active=!tonal&&!solid&&(daylight||lamps)
-  const backdrop=active&&style.value==='shaded'?skyGradient(solar,daylight):null
+  const backdrop=active&&['shaded','path'].includes(style.value)?skyGradient(solar,daylight):null
   if(backdrop&&cloud){
    const grey=new T.Color(backdrop.stops[1]).multiplyScalar(.72)
    backdrop.stops=backdrop.stops.map(c=>'#'+new T.Color(c).lerp(grey,cloud*.76).getHexString())
@@ -485,7 +486,7 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
     mesh.material=face.solid
     continue
    }
-   if(mesh.userData.facade)mesh.geometry.userData.tintWalls?.(style.value==='shaded'||$('wallTint').checked)
+   if(mesh.userData.facade)mesh.geometry.userData.tintWalls?.(['shaded','path'].includes(style.value)||$('wallTint').checked)
    if(tinted||mesh.userData.upholstery)lit.color=uniforms.diagramMode.value?flat.color:white
    mesh.material=active?lit:flat
    lit.emissiveIntensity=lamps&&control?.checked?power:0
