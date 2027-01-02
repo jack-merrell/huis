@@ -1,0 +1,16 @@
+{
+  "functions": {
+    "api/share.js": {
+      "includeFiles": "dist/index.html",
+      "maxDuration": 90
+    },
+    "api/preview.js": {
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**",
+      "maxDuration": 90
+    }
+  },
+  "rewrites": [
+    { "source": "/", "has": [{ "type": "query", "key": "view" }], "destination": "/api/share" },
+    { "source": "/", "has": [{ "type": "query", "key": "preview" }], "destination": "/api/preview" }
+  ]
+}

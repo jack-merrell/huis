@@ -1,3 +1,4 @@
+import {snapshot as socialSnapshot,sharePage} from '../src/social.js'
 import {viewHash,parseView} from '../src/viewLink.js'
 import {createWallClock,isClockHand} from '../src/wallClock.js'
 import {nearFacades,facadeFade} from '../src/dollhouse.js'
@@ -849,3 +850,12 @@ assert.throws(()=>parseView('#view/desk/1.bad'))
 assert.throws(()=>parseView(viewHash({...sharedDesk,position:[null]})))
 assert.throws(()=>parseView(viewHash({...sharedDesk,mode:'unknown'})))
 console.log('Named view URL round trip passed')
+const token=link.slice(6)
+const social=socialSnapshot(decodeURIComponent(token))
+assert.equal(social.token,token)
+const socialMarkup=sharePage(readFileSync('index.html','utf8'),social)
+assert(socialMarkup.includes('property="og:image" content="https://mijnhuis.vercel.app/?preview='+token+'"'))
+assert(socialMarkup.includes('property="og:url" content="https://mijnhuis.vercel.app/?view='+token+'"'))
+assert(!socialMarkup.includes('mijn-huis-45.png'))
+assert.throws(()=>socialSnapshot('broken'))
+assert(!sharePage(socialMarkup,{...social,name:'"><script>alert(1)</script>'}).includes('<script>alert(1)'))

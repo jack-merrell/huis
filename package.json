@@ -2,8 +2,10 @@
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@sparticuz/chromium": "^143.0.4",
     "lucide": "^0.468.0",
     "luxon": "^3.7.2",
+    "puppeteer-core": "^24.33.0",
     "suncalc": "^1.9.0",
     "three": "^0.180.0",
     "three-gpu-pathtracer": "^0.0.24",

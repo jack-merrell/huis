@@ -28,6 +28,8 @@ Room dimensions, manual distances and all five designs use the same end marks, t
 
 **Preferences → Saved views** lets you save, recall and delete views. New views capture the camera, design focus, cutaway, layers, hidden objects, designs, rendering controls, lamp switches, daylight instant, labels, guides and measurements. Recall freezes sunlight at the saved time. Choose **Now** to resume live daylight. Older views can only restore the settings they recorded. Resetting preferences keeps saved views.
 
+Use **Copy link to view** for the current scene or **Copy link** next to a saved name. The URL includes the name and compressed settings. Anyone with the link can see them. Vercel serves social metadata and renders a 1200 × 630 JPEG from the same view, cached for a week. Older fragment links still open, but need copying again for individual social previews. Local Vite previews restore the view without running the Vercel functions.
+
 **Layers** has expandable Furniture, Light fixtures, Fittings & appliances and Designs lists. Search by object name, or expand a group and select a name to highlight it. Select again to clear the highlight. Layer and object visibility changes fade over 220 ms unless reduced motion is enabled. Turning a parent off and on preserves the individual choices. Saved views include hidden items. Layers reset restores all objects and design defaults.
 
 **Layers → Furniture** fades loose furniture, artwork and portable lamps together. Reduced motion switches instantly.

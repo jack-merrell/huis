@@ -1,7 +1,7 @@
 import {viewHash,parseView} from './viewLink.js'
 import {cinematicPass,cinematicFields} from './cinematic.js'
 import {createWallClock} from './wallClock.js'
-import {nearFacades,facadeFade} from './dollhouse.js'
+import {nearFacades,facadeFade,wallEnds} from './dollhouse.js'
 import {designDrawing} from './designDrawing.js'
 import {weatherDetails} from './atmosphere.js'
 import {studyFields} from './sunStudy.js'
@@ -265,7 +265,14 @@ async function load(){
   }
   mesh.userData.group=key.slice(0,-2)
   if(key==='wall01'&&ids.includes('Walls | unified shell')){
-   applyBrickwork(geo,material,batch.colors)
+   const {positions,cuts}=wallEnds()
+   geo.userData.ends=cuts
+   geo.setAttribute('position',new T.Float32BufferAttribute([...values,...positions],3))
+   const colors=new Float32Array(batch.colors.length+positions.length)
+   colors.set(batch.colors)
+   for(let i=batch.colors.length;i<colors.length;i+=3)colors.set([.87962,.87137,.82279],i)
+   batch.colors=colors
+   applyBrickwork(geo,material,colors)
    mesh.userData.facade=true
   }
   const isWall=mesh.userData.group==='wall'
@@ -380,7 +387,7 @@ function updateLayers(){
  openStudy=$('lightStyle').value==='study'&&!roof
  const doll=dollhouseActive()
  const nextFacades=doll?nearFacades(cutDirection(),hiddenFacades):0
- if(wasDoll&&doll&&!exporting&&!loading&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ if(wasDoll&&doll&&!arrival&&!exporting&&!loading&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   facadeTransition.change(hiddenFacades,nextFacades,performance.now())
  else facadeTransition.clear()
  wasDoll=doll
@@ -1437,12 +1444,12 @@ function frameDesign({target,offset,size}){
  controls.update()
 }
 $('defaults').onclick=()=>{
- if(location.hash.startsWith('#view/'))history.replaceState(null,'',location.pathname+location.search)
+ if(sharedHash())history.replaceState(null,'',location.pathname)
  nameView('')
  layerList.restore()
  resetDesign()
  $('sketchTime').value=$('sketchTime').defaultValue
- lights.reset();restore([...prefs,...overlays],initial);setDoors('closed')
+ lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
  $('remember').checked=false
  setView('iso',{room:''});resetSection();frameSpread()
  applyStyle();updateGrid();updateLayers();persist()
@@ -1472,7 +1479,7 @@ $('resetLayers').onclick=()=>{
  exitFocus()
  layerList.restore()
  resetDesign()
- setDoors('closed')
+ setDoors('open')
  restore(['walls','floors','joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||scope.mode==='outside'
  updateLayers()
@@ -1709,9 +1716,17 @@ function nameView(name){
  document.title=name?name+' · '+baseTitle:baseTitle
  $('viewLink').hidden=true
 }
+function sharedHash(){
+ if(location.hash.startsWith('#view/'))return location.hash
+ if(location.search.startsWith('?view='))return '#view/'+location.search.slice(6)
+ return ''
+}
+function viewURL(v){
+ return new URL('?view='+viewHash(v).slice(6),location.href).href
+}
 function bookmarkURL(v){
- const hash=viewHash(v)
- if(location.hash!==hash)history.pushState(null,'',hash)
+ const url=viewURL(v)
+ if(location.href!==url)history.pushState(null,'',url)
  nameView(v.name)
 }
 function currentView(name){
@@ -1725,7 +1740,9 @@ function currentView(name){
  }
 }
 async function copyLink(button,v){
- const url=new URL(viewHash(v),location.href).href
+ const url=viewURL(v)
+ // Start the CDN render while the sender switches to their messaging app.
+ if(location.hostname==='mijnhuis.vercel.app')fetch(url.replace('?view=','?preview=')).catch(()=>{})
  const input=$('viewLink')
  input.hidden=true
  try{
@@ -1743,7 +1760,7 @@ async function copyLink(button,v){
 $('copyView').onclick=e=>copyLink(e.currentTarget,currentView($('title').value.trim()||viewName||'Huis'))
 function openView(v){
  endFlight()
- snap=arrival=null
+ stop()
  $('orbitLens').value=v.fields.orbitLens??38
  setView(v.mode,{room:v.fields.isolate??'',focus:v.focus,presentation:v.presentation,only:v.only});setDoors(v.doors??(v.closed?'closed':'open'))
  resetDesign()
@@ -1821,7 +1838,7 @@ function focusBalcony(){
 }
 focusBalcony()
 function routeView(){
- if(!location.hash.startsWith('#view/')){
+ if(!sharedHash()){
   nameView('')
   if(!location.hash)setView('iso',{room:''})
   else focusBalcony()
@@ -1829,7 +1846,7 @@ function routeView(){
  }
  openingLink=true
  try{
-  const v=parseView(location.hash)
+  const v=parseView(sharedHash())
   for(const id of fields){
    const input=$(id)
    if(input.options&&Object.hasOwn(v.fields,id)&&!Array.from(input.options).some(o=>o.value===String(v.fields[id])))throw Error('Unknown option '+id)
@@ -1839,12 +1856,15 @@ function routeView(){
  }catch(error){
   console.warn('Invalid view link',error)
   nameView('')
-  history.replaceState(null,'',location.pathname+location.search)
+  history.replaceState(null,'',location.pathname)
  }finally{openingLink=false}
 }
-addEventListener('hashchange',()=>{if(!loading)routeView()})
+addEventListener('popstate',()=>{if(!loading)routeView()})
 function approach(t){
  const eased=1-(1-t)**4
+ const rise=Math.max(.001,eased)
+ for(const mesh of arrival.walls)mesh.scale.y=rise
+ dirty=true
  // World heading is measured clockwise from -Z, offset by the balcony bearing.
  const heading=T.MathUtils.degToRad(-balconyBearing+(135+balconyBearing-360)*eased)
  const polar=T.MathUtils.lerp(.0001,Math.PI/3,eased)
@@ -1858,9 +1878,10 @@ function approach(t){
 async function start(){
  await load()
  resize()
- if(location.hash.startsWith('#view/'))routeView()
- if(scope.mode==='iso'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  arrival={end:camera.position.clone(),radius:camera.position.distanceTo(controls.target)}
+ if(sharedHash())routeView()
+ if(scope.mode==='iso'&&!sharedHash()&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const walls=parts.filter(({userData:d})=>d.group==='wall'||d.frame||d.glazing||d.door)
+  arrival={walls,end:camera.position.clone(),radius:camera.position.distanceTo(controls.target)}
   approach(0)
  }
  progress(98)

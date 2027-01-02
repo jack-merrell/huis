@@ -70,8 +70,9 @@ export function createLinework(plane) {
   // Retain the exported vertex attributes for shading and picking.
   function filterShell(mesh,line) {
     const geo=mesh.geometry
-    const sides=Array.from({length:geo.attributes.position.count/3},(_,i)=>shellSide(geo.attributes.position,3*i))
-    let last=0
+    const ends=geo.userData.ends??[]
+    const sides=Array.from({length:geo.attributes.position.count/3-ends.length},(_,i)=>shellSide(geo.attributes.position,3*i))
+    let last=ends.length?-1:0
     mesh.userData.filterShell=mask=>{
       if(mask===last)return
       last=mask
@@ -79,11 +80,19 @@ export function createLinework(plane) {
       sides.forEach((side,i)=>{
         if(!(mask&side))indices.push(3*i,3*i+1,3*i+2)
       })
+      ends.forEach((cut,i)=>{
+        const removed=mask&cut
+        if(removed&&(removed&(removed-1))===0){
+          const j=3*(sides.length+i)
+          indices.push(j,j+1,j+2)
+        }
+      })
       geo.dispose()
-      geo.setIndex(mask?indices:null)
+      geo.setIndex(mask||ends.length?indices:null)
       line.geometry.dispose()
       line.geometry=outlineGeometry(geo)
     }
+    mesh.userData.filterShell(0)
   }
 
   function outlineGeometry(geo){
@@ -120,7 +129,8 @@ export function createLinework(plane) {
       if(!mesh.visible)continue
       const positions=mesh.geometry.attributes.position
       if(mesh.userData.door)mesh.updateWorldMatrix(true,false)
-      for (let i=0; i<positions.count; i+=3) {
+      const count=positions.count-3*(mesh.geometry.userData.ends?.length??0)
+      for (let i=0; i<count; i+=3) {
         a.fromBufferAttribute(positions,i)
         b.fromBufferAttribute(positions,i+1)
         c.fromBufferAttribute(positions,i+2)

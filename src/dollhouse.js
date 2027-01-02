@@ -92,3 +92,25 @@ export function facadeFade(canvas,parts){
  }
  return {change,paint,clear}
 }
+
+// Cross sections where the unified shell meets a removable facade. Each
+// corner is exposed only when exactly one of its two returns is removed.
+export function wallEnds(){
+ const positions=[],cuts=[]
+ function end(sides,x,z,u,w,low=0,high=2.43){
+  positions.push(x,low,z,u,low,w,u,high,w, x,low,z,u,high,w,x,high,z)
+  cuts.push(sides,sides)
+ }
+ for(const [side,x,u] of [[left,-.25,0],[right,10.19,10.44]]){
+  end(side|gallery,x,0,u,0)
+  end(side|balcony,u,-9.36,x,-9.36)
+ }
+ end(left,0,-4.41,0,-4.31)
+ end(balcony,5.25,-7.9645,4.9,-8.02012)
+ end(gallery,2.73,0,2.86,0,2.04)
+ end(gallery,4.85,0,5.15,0)
+ end(gallery,6.13694,0,6.23253,0)
+ end(gallery,7.5,0,7.6,0,0,.932)
+ end(gallery,7.5,0,7.77752,0,.932)
+ return {positions,cuts}
+}
