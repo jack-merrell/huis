@@ -273,3 +273,4 @@ header #leaveDesign{width:auto;flex:1;text-align:left;font-size:11px;letter-spac
 
 #alignment .pair{margin:4px 0}
 #copyView,#viewLink{width:100%;margin-top:4px}
+#previewStatus:not(:empty){margin:6px 0;font-size:11px;text-align:center}

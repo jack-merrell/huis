@@ -1739,10 +1739,19 @@ function currentView(name){
   measuring,points:points.map(p=>p.toArray()),fields:{...snapshot(fields),isolate:scope.room}
  }
 }
+let copySequence=0
 async function copyLink(button,v){
  const url=viewURL(v)
  // Start the CDN render while the sender switches to their messaging app.
- if(location.hostname==='mijnhuis.vercel.app')fetch(url.replace('/s?view=','/api/preview?preview=')).catch(()=>{})
+ const sequence=++copySequence
+ const status=$('previewStatus')
+ const preview=location.hostname==='mijnhuis.vercel.app'
+  ?fetch(url.replace('/s?view=','/api/preview?preview=')).then(async response=>{
+    if(!response.ok||response.headers.get('content-type')!=='image/jpeg')return false
+    return (await response.blob()).size>0
+   }).catch(()=>false)
+  :null
+ status.textContent=preview?'Preparing preview…':''
  const input=$('viewLink')
  input.hidden=true
  try{
@@ -1755,6 +1764,12 @@ async function copyLink(button,v){
   input.value=url
   input.hidden=false
   input.select()
+ }
+ if(preview){
+  const ready=await preview
+  if(sequence!==copySequence)return
+  status.textContent=ready?'Preview ready':'Preview unavailable · Link still works'
+  setTimeout(()=>{if(sequence===copySequence)status.textContent=''},10000)
  }
 }
 $('copyView').onclick=e=>copyLink(e.currentTarget,currentView($('title').value.trim()||viewName||'Huis'))
