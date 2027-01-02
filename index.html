@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#f1f0ea">
-<style>html{color-scheme:only light;background:var(--paper,#f1f0ea)}</style>
+<meta name="theme-color" content="#e6e1d6">
+<style>html{color-scheme:only light;background:var(--paper,#e6e1d6)}</style>
 <meta name="description" content="A flat in Amsterdam, a working drawing.">
 <link rel="canonical" href="https://mijnhuis.vercel.app/">
 <meta property="og:type" content="website">
@@ -141,7 +141,7 @@
 </section>
 <div id="structure">
 <label>Walls<input aria-label="Show walls" id="walls" type="checkbox" checked autocomplete="off"></label>
-<label>Door position<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed">Closed</option></select></label>
+<label>Door position<select id="doors"><option value="open">Open</option><option value="ajar">Ajar</option><option value="closed" selected>Closed</option></select></label>
 <div class="layerHead"><button class="branch" aria-controls="floorsList" aria-expanded="false">Floors</button>
 <input aria-label="Show floors" id="floors" type="checkbox" checked autocomplete="off"></div>
 <div id="floorsList" class="children" hidden><label>Floor joints<input id="joints" type="checkbox" checked autocomplete="off"></label></div>
@@ -255,9 +255,9 @@
 <section id="appearance">
 <div class="layerHead"><button class="branch" aria-controls="lineOptions" aria-expanded="false">Linework</button><button class="localReset" type="button" id="resetStyle" title="Reset linework" aria-label="Reset linework">↺</button></div>
 <div id="lineOptions" hidden>
-<label>Paper colour<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#f1f0ea"></span></label>
-<label>Tint interior walls<input type="checkbox" id="wallTint" autocomplete="off"></label>
-<label>Line colour<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#252943"></span></label>
+<label>Paper colour<output id="paperCode"></output><span class="swatch paper"><input type="color" id="paper" value="#e6e1d6"></span></label>
+<label>Tint interior walls<input type="checkbox" id="wallTint" checked autocomplete="off"></label>
+<label>Line colour<output id="inkCode"></output><span class="swatch ink"><input type="color" id="ink" value="#0000ff"></span></label>
 <div data-range="toneStroke Stroke 0 2 0.05 0.40 px"></div>
 <div data-range="flatStroke Stroke 0 2 0.05 0.70 px"></div>
 <div data-range="stroke Stroke 0 2 0.05 0.50 px"></div>
@@ -340,7 +340,7 @@
 <details id="section"><summary>Cutaway<button class="localReset" type="button" id="reset" title="Reset cutaway" aria-label="Reset cutaway">↺</button></summary>
 <div class="groupBody">
 <label id="cutRow">Follow camera<input id="follow" type="checkbox" checked autocomplete="off"></label>
-<label id="autoRow">Mode<select id="autoCut"><option value="section">Section</option><option value="dollhouse">Dollhouse</option></select></label>
+<label id="autoRow">Mode<select id="autoCut"><option value="section">Section</option><option value="dollhouse" selected>Dollhouse</option></select></label>
 <label>Cut from<select id="slice"><option value="">Off</option><option value="front">Front</option><option value="rear">Rear</option><option value="left">Left</option><option value="right">Right</option><option value="top">Top</option></select></label>
 <div data-range="depth Cut_depth 0 100 0.1 50 %"></div>
 <div data-range="height Cut_height 0 2430 1 2430 mm"></div>
@@ -364,10 +364,10 @@
 <label>Units<select id="dimUnits"><option value="auto">Auto</option><option value="mm">Millimetres</option><option value="m">Metres</option></select></label>
 <div id="gridOptions">
 <div class="subhead">Drawing grid</div>
-<label>Spacing<select id="grid"><option value="0">Off</option><option value="0.05">50 mm</option><option value="0.1">100 mm</option><option value="0.2">200 mm</option><option value="0.25">250 mm</option><option value="0.5">500 mm</option><option value="1">1 m</option><option value="2">2 m</option></select></label>
+<label>Spacing<select id="grid"><option value="0">Off</option><option value="0.05">50 mm</option><option value="0.1">100 mm</option><option value="0.2">200 mm</option><option value="0.25">250 mm</option><option value="0.5">500 mm</option><option value="1" selected>1 m</option><option value="2">2 m</option></select></label>
 <div id="gridDetails" hidden>
 <label>Pattern<select id="gridStyle"><option value="0">Lines</option><option value="1">Dots</option><option value="2">Crosses</option><option value="3">Dashed</option></select></label>
-<label>Major lines<select id="gridMajor"><option value="0">None</option><option value="2">Every 2</option><option value="5" selected>Every 5</option><option value="10">Every 10</option></select></label>
+<label>Major lines<select id="gridMajor"><option value="0">None</option><option value="2">Every 2</option><option value="5">Every 5</option><option value="10">Every 10</option></select></label>
 <div data-range="gridOpacity Opacity 5 60 1 18 %"></div>
 </div>
 </div>
@@ -375,7 +375,10 @@
 </section>
 <section id="views">
 <div class="subhead">Saved views<button class="localReset" type="button" id="resetDraft" title="Clear view name" aria-label="Clear view name">Clear name</button></div>
-<form id="save"><input id="title" placeholder="View name" maxlength="30" aria-label="View name"><button>Save view</button></form><div id="list"></div>
+<form id="save"><input id="title" placeholder="View name" maxlength="30" aria-label="View name"><button>Save view</button></form>
+<button id="copyView">Copy link to view</button>
+<input id="viewLink" type="text" readonly hidden aria-label="Copy this view link">
+<div id="list"></div>
 </section>
 <button id="defaults">Restore all defaults ↺</button><button id="clean">Hide interface</button>
 </div>

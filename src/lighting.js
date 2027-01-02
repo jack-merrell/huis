@@ -392,7 +392,11 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
  $('lampList').oninput=()=>{previous=null;redraw()}
  $('lighting').addEventListener('change',()=>{if(!$('lighting').checked&&lampSwitch.checked){lampSwitch.checked=false;syncStyle()}})
  let clockMinute
- now()
+ function defaultTime(){
+  live=false
+  show(DateTime.fromISO('2027-01-02T10:21',{zone}))
+ }
+ defaultTime()
  setInterval(()=>{if(live&&Date.now()-clockMinute>=60000)now()},10000)
  const renderSky=createSkyTexture()
  function update(paperColor,gap,furnished,camera,mode){
@@ -529,6 +533,6 @@ export function setupLighting(scene,renderer,bearing,redraw,hiddenItems,progress
   $('lighting').checked=true
   for(const input of switches.values())input.checked=true
   $('power').value=100
-  now()
+  defaultTime()
  }}
 }

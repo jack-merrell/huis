@@ -1,3 +1,4 @@
+import {viewHash,parseView} from './viewLink.js'
 import {cinematicPass,cinematicFields} from './cinematic.js'
 import {createWallClock} from './wallClock.js'
 import {nearFacades,facadeFade} from './dollhouse.js'
@@ -66,7 +67,7 @@ installRoomClipping()
 renderer.localClippingEnabled=true
 const isolate=$('isolate')
 for(const name of footprints.keys())isolate.add(new Option(name,name))
-let loading=true,arrival=null
+let openingLink=false,loading=true,arrival=null
 let scope=nextView({},'iso')
 const dimensionDrawers={focusBar:drawBar,focusDesk:drawDesk,focusBooks:drawBooks,focusWorktop:drawWorktop,focusHall:drawDesign}
 const selectedRoom=()=>scope.focus?undefined:footprints.get(scope.room)
@@ -336,7 +337,7 @@ function showStreet(active){
 }
 const presets={outside:2430,iso:2430,plan:1180,fps:2430}
 function resetSection(spacing=0){
- $('autoCut').value='section'
+ $('autoCut').value='dollhouse'
  $('follow').checked=isOrbit(scope.mode)
  $('slice').value=''
  $('depth').value=50
@@ -1000,7 +1001,7 @@ function setView(next,options){
   camera.position.set(8.185,+$('eye').value/1000,-5.91)
   camera.lookAt(9.25,1.115,-3.53)
  }else{
-  camera.position.copy(controls.target).add(iso?vec(-12,12*Math.SQRT2,-12):vec(0,22,.0001))
+  camera.position.copy(controls.target).add(iso?vec(-12,12*Math.sqrt(2/3),-12):vec(0,22,.0001))
   controls.update()
  }
  resize()
@@ -1256,6 +1257,7 @@ if(get('remember')){
  restore(prefs,saved)
 }
 function persist(){
+ if(openingLink)return
  write('rememberOptIn',get('remember'))
  const settings=snapshot(prefs)
  settings.twoToneDefault=true
@@ -1435,10 +1437,12 @@ function frameDesign({target,offset,size}){
  controls.update()
 }
 $('defaults').onclick=()=>{
+ if(location.hash.startsWith('#view/'))history.replaceState(null,'',location.pathname+location.search)
+ nameView('')
  layerList.restore()
  resetDesign()
  $('sketchTime').value=$('sketchTime').defaultValue
- lights.reset();restore([...prefs,...overlays],initial);setDoors('open')
+ lights.reset();restore([...prefs,...overlays],initial);setDoors('closed')
  $('remember').checked=false
  setView('iso',{room:''});resetSection();frameSpread()
  applyStyle();updateGrid();updateLayers();persist()
@@ -1468,7 +1472,7 @@ $('resetLayers').onclick=()=>{
  exitFocus()
  layerList.restore()
  resetDesign()
- setDoors('open')
+ setDoors('closed')
  restore(['walls','floors','joints','furniture','lighting','equipment'],initial)
  $('roof').checked=inside()||scope.mode==='outside'
  updateLayers()
@@ -1697,59 +1701,99 @@ for(const view of bookmarks){
   view.fields.eye=view.fields.tripod??Math.round(view.position[1]*1000)
  }else if(view.mode==='fps')view.fields.verticals??=false
 }
-const fields=[...prefs,'weatherMode','weatherOffset',...designFields,...overlays,'slice','depth','explode','height','tilt','bearing','follow','autoCut','roof','spin','sunlight','lamps','power']
-function showViews(){
- $('list').replaceChildren()
- bookmarks.forEach((v,i)=>{
-  const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button')
-  go.textContent=v.name
-  go.onclick=()=>{
-   $('orbitLens').value=v.fields.orbitLens??38
-   setView(v.mode,{room:v.fields.isolate??'',focus:v.focus,presentation:v.presentation,only:v.only});setDoors(v.doors??(v.closed?'closed':'open'))
-   resetDesign()
-   layerList.restore(v.hiddenItems)
-   restore(overlays,initial)
-   restore([...cinematicFields,'focusPoint','pathDenoise',...abstractionFields,'studyRange'],initial)
-   $('weatherMode').value='off'
-   $('weatherOffset').value=0
-   $('autoCut').value='section'
-   restore(fields,v.fields)
-   // Applying a style interactively picks defaults for sunlight and stroke.
-   // A complete bookmark already supplies both, including intentional zeros.
-   if(v.light){
-    lights.restore(v.light)
-    previousStyle=get('lightStyle')
-   }else if(v.fields.lightStyle)$('lightStyle').oninput()
-   applyStyle()
-   if(v.measuring)toggleMeasure()
-   points=(v.points??[]).map(p=>vec(...p))
-   camera.position.fromArray(v.position)
-   camera.zoom=v.zoom
-   if(inside())camera.quaternion.fromArray(v.orientation)
-   else{controls.target.fromArray(v.target);controls.update()}
-   resize()
-   if(camera===dollhouse&&v.orbitZoom)moveOrbit(orbitDistance/v.orbitZoom)
-   updateLayers();updateGrid()
-   if(narrow.matches)panel(false)
-   canvas.focus()
-  }
-  remove.textContent='×'
-  remove.setAttribute('aria-label','Delete '+v.name)
-  remove.onclick=()=>{bookmarks.splice(i,1);write('views',bookmarks);showViews()}
-  row.append(go,remove);$('list').append(row)
- })
+const fields=[...prefs,'sketchTime','weatherMode','weatherOffset',...designFields,...overlays,'slice','depth','explode','height','tilt','bearing','follow','autoCut','roof','spin','sunlight','lamps','power']
+const baseTitle=document.title
+let viewName=''
+function nameView(name){
+ viewName=name
+ document.title=name?name+' · '+baseTitle:baseTitle
+ $('viewLink').hidden=true
 }
-$('save').onsubmit=e=>{
- e.preventDefault()
+function bookmarkURL(v){
+ const hash=viewHash(v)
+ if(location.hash!==hash)history.pushState(null,'',hash)
+ nameView(v.name)
+}
+function currentView(name){
  endFlight()
- bookmarks.push({
-  name:$('title').value.trim()||'View '+(bookmarks.length+1),
+ return {name,
   mode:scope.mode,focus:scope.focus,presentation:scope.presentation,only:scope.only,position:camera.position.toArray(),
   orbitZoom:camera===dollhouse?orbitDistance/camera.position.distanceTo(controls.target):undefined,
   target:controls.target.toArray(),orientation:camera.quaternion.toArray(),zoom:camera.zoom,
   light:lights.snapshot(),hiddenItems:[...layerList.hidden],doors:get('doors'),
   measuring,points:points.map(p=>p.toArray()),fields:{...snapshot(fields),isolate:scope.room}
+ }
+}
+async function copyLink(button,v){
+ const url=new URL(viewHash(v),location.href).href
+ const input=$('viewLink')
+ input.hidden=true
+ try{
+  await navigator.clipboard.writeText(url)
+  const label=button.textContent
+  button.disabled=true
+  button.textContent='Copied'
+  setTimeout(()=>{button.textContent=label;button.disabled=false},1600)
+ }catch{
+  input.value=url
+  input.hidden=false
+  input.select()
+ }
+}
+$('copyView').onclick=e=>copyLink(e.currentTarget,currentView($('title').value.trim()||viewName||'Huis'))
+function openView(v){
+ endFlight()
+ snap=arrival=null
+ $('orbitLens').value=v.fields.orbitLens??38
+ setView(v.mode,{room:v.fields.isolate??'',focus:v.focus,presentation:v.presentation,only:v.only});setDoors(v.doors??(v.closed?'closed':'open'))
+ resetDesign()
+ layerList.restore(v.hiddenItems)
+ restore(overlays,initial)
+ restore([...cinematicFields,'focusPoint','pathDenoise',...abstractionFields,'studyRange'],initial)
+ $('weatherMode').value='off'
+ $('weatherOffset').value=0
+ $('autoCut').value='section'
+ restore(fields,v.fields)
+ // Applying a style interactively picks defaults for sunlight and stroke.
+ // A complete bookmark already supplies both, including intentional zeros.
+ if(v.light){
+  lights.restore(v.light)
+  previousStyle=get('lightStyle')
+ }else if(v.fields.lightStyle)$('lightStyle').oninput()
+ applyStyle()
+ if(v.measuring)toggleMeasure()
+ points=(v.points??[]).map(p=>vec(...p))
+ camera.position.fromArray(v.position)
+ camera.zoom=v.zoom
+ if(inside())camera.quaternion.fromArray(v.orientation)
+ else{controls.target.fromArray(v.target);controls.update()}
+ resize()
+ if(camera===dollhouse&&v.orbitZoom)moveOrbit(orbitDistance/v.orbitZoom)
+ updateLayers();updateGrid()
+ if(narrow.matches)panel(false)
+ canvas.focus()
+}
+function showViews(){
+ $('list').replaceChildren()
+ bookmarks.forEach((v,i)=>{
+  const row=document.createElement('div'),go=document.createElement('button'),remove=document.createElement('button')
+  go.textContent=v.name
+  go.onclick=()=>{openView(v);bookmarkURL(v)}
+  const copy=document.createElement('button')
+  copy.textContent='Copy link'
+  copy.setAttribute('aria-label','Copy link to '+v.name)
+  copy.onclick=()=>copyLink(copy,v)
+  remove.textContent='×'
+  remove.setAttribute('aria-label','Delete '+v.name)
+  remove.onclick=()=>{bookmarks.splice(i,1);write('views',bookmarks);showViews()}
+  row.append(go,copy,remove);$('list').append(row)
  })
+}
+$('save').onsubmit=e=>{
+ e.preventDefault()
+ const v=currentView($('title').value.trim()||'View '+(bookmarks.length+1))
+ bookmarks.push(v)
+ bookmarkURL(v)
  $('title').value=''
  write('views',bookmarks);showViews()
 }
@@ -1776,12 +1820,34 @@ function focusBalcony(){
  panel(false)
 }
 focusBalcony()
-addEventListener('hashchange',focusBalcony)
+function routeView(){
+ if(!location.hash.startsWith('#view/')){
+  nameView('')
+  if(!location.hash)setView('iso',{room:''})
+  else focusBalcony()
+  return
+ }
+ openingLink=true
+ try{
+  const v=parseView(location.hash)
+  for(const id of fields){
+   const input=$(id)
+   if(input.options&&Object.hasOwn(v.fields,id)&&!Array.from(input.options).some(o=>o.value===String(v.fields[id])))throw Error('Unknown option '+id)
+  }
+  openView(v)
+  nameView(v.name)
+ }catch(error){
+  console.warn('Invalid view link',error)
+  nameView('')
+  history.replaceState(null,'',location.pathname+location.search)
+ }finally{openingLink=false}
+}
+addEventListener('hashchange',()=>{if(!loading)routeView()})
 function approach(t){
  const eased=1-(1-t)**4
  // World heading is measured clockwise from -Z, offset by the balcony bearing.
  const heading=T.MathUtils.degToRad(-balconyBearing+(135+balconyBearing-360)*eased)
- const polar=T.MathUtils.lerp(.0001,Math.PI/4,eased)
+ const polar=T.MathUtils.lerp(.0001,Math.PI/3,eased)
  camera.position.setFromSphericalCoords(arrival.radius,polar,-heading).add(controls.target)
  if(t===1){
   camera.position.copy(arrival.end)
@@ -1792,6 +1858,7 @@ function approach(t){
 async function start(){
  await load()
  resize()
+ if(location.hash.startsWith('#view/'))routeView()
  if(scope.mode==='iso'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   arrival={end:camera.position.clone(),radius:camera.position.distanceTo(controls.target)}
   approach(0)

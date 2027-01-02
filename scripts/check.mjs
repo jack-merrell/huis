@@ -1,3 +1,4 @@
+import {viewHash,parseView} from '../src/viewLink.js'
 import {createWallClock,isClockHand} from '../src/wallClock.js'
 import {nearFacades,facadeFade} from '../src/dollhouse.js'
 import {precipitationZ} from '../src/atmosphere.js'
@@ -470,6 +471,7 @@ function boundsOf(id,axis){
  const coords=model[key].slice(3*start,3*(start+count)).filter((_,i)=>i%3===axis)
  return [Math.min(...coords),Math.max(...coords)]
 }
+for(let i=1;i<=4;i++)assert(Math.abs(boundsOf('PAX | frame '+i,0)[1]-4.894)<1e-5)
 assert(!model.catalog['PS stone shelf'])
 assert(model.catalog['PS red upright']&&model.catalog['PS stone backing'])
 const countNamed=prefix=>Object.keys(model.catalog).filter(id=>id.startsWith(prefix)).length
@@ -833,3 +835,17 @@ assert(Math.abs(centreZ('HAY | Story Blue pouf')-centreZ('Forti | 180 × 200 mat
  assert.equal(target,null)
  assert.deepEqual(steps.map(s=>s.toArray()),[[1/2304,0],[0,1/2304]])
 }
+
+const sharedDesk={
+ name:'Lou / bureau · été',mode:'iso',focus:'focusDesk',presentation:'isolate',
+ position:[1,2,3],target:[2,1,-4],orientation:[0,0,0,1],zoom:2.35,
+ fields:{lightStyle:'water',paletteSeed:'0.72',sketchTime:'440',walls:false},
+ light:{instant:1798903260000,switches:{desk:false}},hiddenItems:['Chair'],points:[[0,0,1]]
+}
+const link=viewHash(sharedDesk)
+assert.equal(decodeURIComponent(link.split('/')[1]),sharedDesk.name)
+assert.deepEqual(parseView(link),sharedDesk)
+assert.throws(()=>parseView('#view/desk/1.bad'))
+assert.throws(()=>parseView(viewHash({...sharedDesk,position:[null]})))
+assert.throws(()=>parseView(viewHash({...sharedDesk,mode:'unknown'})))
+console.log('Named view URL round trip passed')
