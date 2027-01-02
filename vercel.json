@@ -10,7 +10,9 @@
     }
   },
   "rewrites": [
-    { "source": "/", "has": [{ "type": "query", "key": "view" }], "destination": "/api/share" },
-    { "source": "/", "has": [{ "type": "query", "key": "preview" }], "destination": "/api/preview" }
+    {
+      "source": "/s",
+      "destination": "/api/share"
+    }
   ]
 }

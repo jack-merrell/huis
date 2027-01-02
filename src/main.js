@@ -1444,7 +1444,7 @@ function frameDesign({target,offset,size}){
  controls.update()
 }
 $('defaults').onclick=()=>{
- if(sharedHash())history.replaceState(null,'',location.pathname)
+ if(sharedHash())history.replaceState(null,'','/')
  nameView('')
  layerList.restore()
  resetDesign()
@@ -1722,7 +1722,7 @@ function sharedHash(){
  return ''
 }
 function viewURL(v){
- return new URL('?view='+viewHash(v).slice(6),location.href).href
+ return new URL('/s?view='+viewHash(v).slice(6),location.href).href
 }
 function bookmarkURL(v){
  const url=viewURL(v)
@@ -1742,7 +1742,7 @@ function currentView(name){
 async function copyLink(button,v){
  const url=viewURL(v)
  // Start the CDN render while the sender switches to their messaging app.
- if(location.hostname==='mijnhuis.vercel.app')fetch(url.replace('?view=','?preview=')).catch(()=>{})
+ if(location.hostname==='mijnhuis.vercel.app')fetch(url.replace('/s?view=','/api/preview?preview=')).catch(()=>{})
  const input=$('viewLink')
  input.hidden=true
  try{
@@ -1856,7 +1856,7 @@ function routeView(){
  }catch(error){
   console.warn('Invalid view link',error)
   nameView('')
-  history.replaceState(null,'',location.pathname)
+  history.replaceState(null,'','/')
  }finally{openingLink=false}
 }
 addEventListener('popstate',()=>{if(!loading)routeView()})

@@ -10,8 +10,8 @@ export function snapshot(value){
 }
 export function sharePage(html,{name,token}){
  const title=(name+' · Mijn huis').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
- const page=origin+'/?view='+token
- const image=origin+'/?preview='+token
+ const page=origin+'/s?view='+token
+ const image=origin+'/api/preview?preview='+token
  return html.replaceAll(origin+'/mijn-huis-45.png',image)
   .replaceAll(origin+'/"',page+'"')
   .replace('image/png','image/jpeg')
